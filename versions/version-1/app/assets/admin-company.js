@@ -48,25 +48,50 @@
   function linkHtml(url) {
     return /^https?:\/\//i.test(url) ? '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(url) + '</a>' : esc(url);
   }
-  function kv(label, value, html) { return '<div class="kv"><span>' + esc(label) + '</span><div>' + (html || esc(value) || '-') + '</div></div>'; }
+  /* Line icons (24px grid, drawn with the current colour). */
+  var ICON = {
+    org: '<rect x="4" y="3" width="11" height="18" rx="1"/><path d="M15 9h4a1 1 0 0 1 1 1v11H15M8 7h1M11 7h1M8 11h1M11 11h1M8 15h1M11 15h1M9 21v-3h2v3"/>',
+    web: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+    pin: '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+    phone: '<path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
+    mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    coins: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/>',
+    image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',
+    link: '<path d="M10 14 21 3M15 3h6v6M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>'
+  };
+  function icon(name) {
+    return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ICON[name] + '</svg>';
+  }
+  function linkHtml(url) {
+    return /^https?:\/\//i.test(url)
+      ? '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer"><span class="u">' + esc(url) + '</span>' + icon('link') + '</a>'
+      : esc(url);
+  }
+  function lead(ic, label, value, html) {
+    return '<div class="lead"><span class="ib">' + icon(ic) + '</span><div><span>' + esc(label) + '</span><b>' + (html || esc(value) || '-') + '</b></div></div>';
+  }
+  function line(ic, label, value, html) {
+    return '<div class="li"><span class="ib">' + icon(ic) + '</span><span class="lk">' + esc(label) + '</span><div>' + (html || esc(value) || '-') + '</div></div>';
+  }
+  function box(ic, title, body) {
+    return '<section class="cbox"><h3><span class="ib">' + icon(ic) + '</span>' + esc(title) + '</h3><div class="cb">' + body + '</div></section>';
+  }
 
   function drawView() {
     var c = info;
+    var street = [c.address1, c.address2].filter(Boolean).join(', ');
     var place = [c.city, c.state, countryLabel(c.country)].filter(Boolean).join(', ');
-    var addr = [esc(c.name), esc([c.address1, c.address2].filter(Boolean).join(', ')), esc(place), esc(c.zip)].filter(Boolean).join('<br>');
-    var logo = c.logo
-      ? '<img class="logo" src="/api/logo?v=' + encodeURIComponent(c.logo.version) + '" alt="Company logo">'
-      : '';
-    $('ciView').innerHTML = '<div class="civ">' +
-      '<div>' + kv('Director', c.managingDir) + kv('Website', c.website, c.website && linkHtml(c.website)) + '</div>' +
-      '<div>' + (c.twitter ? kv('Twitter', '', linkHtml(c.twitter)) : '') + (c.linkedin ? kv('LinkedIn', '', linkHtml(c.linkedin)) : '') + '</div>' +
-      '<h3>Contact</h3>' +
-      '<div><address>' + addr + '</address></div>' +
-      '<div>' + kv('Phone', c.phone1) + (c.phone2 ? kv('Phone', c.phone2) : '') + (c.email1 ? kv('E-mail', c.email1) : '') +
-        (c.email2 ? kv('E-mail', c.email2) : '') + kv('Time-Zone', cleanTz(c.timezone)) +
-        kv('Currency', c.currency ? c.currency + (currencyName && currencyName.of(c.currency) ? ' - ' + currencyName.of(c.currency) : '') : '') +
-        kv('Company Logo', '', logo) + '</div>' +
-      '</div>';
+    var addr = '<address><b>' + esc(c.name) + '</b>' + [street, place, c.zip].filter(Boolean).map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</address>';
+    var logo = c.logo ? '<img class="logo" src="/api/logo?v=' + encodeURIComponent(c.logo.version) + '" alt="Company logo">' : '';
+    var currency = c.currency ? c.currency + (currencyName && currencyName.of(c.currency) ? ' - ' + currencyName.of(c.currency) : '') : '';
+    var leads = lead('org', 'Director', c.managingDir) + lead('web', 'Website', c.website, c.website && linkHtml(c.website)) +
+      (c.twitter ? lead('web', 'Twitter', '', linkHtml(c.twitter)) : '') + (c.linkedin ? lead('web', 'LinkedIn', '', linkHtml(c.linkedin)) : '');
+    var details = line('phone', 'Phone', c.phone1) + (c.phone2 ? line('phone', 'Phone', c.phone2) : '') +
+      (c.email1 ? line('mail', 'E-mail', c.email1) : '') + (c.email2 ? line('mail', 'E-mail', c.email2) : '') +
+      line('clock', 'Time-Zone', cleanTz(c.timezone)) + line('coins', 'Currency', currency) + line('image', 'Company Logo', '', logo);
+    $('ciView').innerHTML = '<div class="card leads">' + leads + '</div>' +
+      '<div class="cgrid">' + box('pin', 'Contact Address', addr) + box('phone', 'Contact Details', details) + '</div>';
     $('ciEdit').hidden = !canEdit;
   }
 

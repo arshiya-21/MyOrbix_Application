@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MyOrbix Administration</title>
 <link rel="icon" href="/assets/ox-inf.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/assets/admin.css">
+<link rel="stylesheet" href="/assets/admin.css?v=5">
 </head>
 <body>
 <main class="wrap">
@@ -49,8 +49,8 @@
 
   <!-- Customer Information (SandMan /customer/info) -->
   <section class="page" id="pg-info" hidden>
-    <div class="ph"><h1>Customer Information</h1><button type="button" class="btn ghost" id="ciEdit" hidden>Edit</button></div>
-    <div class="card" id="ciView"></div>
+    <div class="ph"><div class="ttl"><span class="ib"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg></span><div><h1>Customer Information</h1><p class="sub">Complete customer and contact details</p></div></div><button type="button" class="btn ghost" id="ciEdit" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg>Edit</button></div>
+    <div id="ciView"></div>
     <form class="card" id="ciForm" novalidate hidden></form>
   </section>
 
@@ -90,7 +90,7 @@
 </main>
 <script src="/assets/admin.js"></script>
 <script src="/assets/admin-users.js?v=2"></script>
-<script src="/assets/admin-company.js"></script>
+<script src="/assets/admin-company.js?v=3"></script>
 <script src="/assets/admin-holidays.js"></script>
 <script>window.ADM && ADM.start();</script>
 </body>

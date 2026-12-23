@@ -128,12 +128,19 @@
   });
   document.addEventListener('click', function () { closeMenus(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenus(); });
+  $('lpEye').addEventListener('click', function () {
+    var pw = $('lp'), isShown = pw.type === 'password';
+    pw.type = isShown ? 'text' : 'password';
+    this.setAttribute('aria-pressed', String(isShown));
+    this.setAttribute('aria-label', isShown ? 'Hide password' : 'Show password');
+    pw.focus();
+  });
   $('loginForm').addEventListener('submit', function (e) {
     e.preventDefault(); show($('loginErr'), '');
     if (!$('lu').value.trim() || !$('lp').value) { show($('loginErr'), 'Enter the user name and password.'); return; }
     busy($('loginBtn'), true, 'Signing in…');
     api('POST', 'login', { userName: $('lu').value.trim(), password: $('lp').value }).then(function (b) {
-      $('lp').value = ''; location.replace(BASE + 'dashboard'); // as SandMan: always the dashboard after sign-in
+      $('lp').value = ''; $('lp').type = 'password'; location.replace(BASE + 'dashboard'); // as SandMan: always the dashboard after sign-in
     }, function (x) { show($('loginErr'), x.message); $('lp').value = ''; $('lp').focus(); })
       .then(function () { busy($('loginBtn'), false); });
   });

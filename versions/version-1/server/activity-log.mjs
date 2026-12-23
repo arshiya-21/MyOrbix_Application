@@ -2,12 +2,13 @@
 // Writing it never breaks a sign-in, a sign-out or a change: a failed write is only noted in the server log.
 //   POST /api/activity   {module, page}   the signed-in user opened a module from the side menu
 import { readJson, sendJson, createRateLimit } from './http-util.mjs'
+import { clientIp } from './client-ip.mjs'
 import {
   startSession, endSession, endAllOpenSessions, recordLogin, recordPage, recordChange
 } from '../../../myorbix-db/lib/activity.js'
 
 const PAGE_LIMIT = { max: 120, windowMs: 60 * 1000 } // page beacons per user per minute
-const ip = (req) => String(req.socket.remoteAddress ?? '').replace(/^::ffff:/, '')
+const ip = clientIp
 const agent = (req) => req.headers['user-agent'] ?? null
 
 /** @param {{ central, log, idleMs }} deps */

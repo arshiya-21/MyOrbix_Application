@@ -12,6 +12,10 @@ import {
 import { sendUserInvite, cancelUserInvite } from '../../../myorbix-db/lib/user-invite.js'
 import { sendPasswordReset } from '../../../myorbix-db/lib/password-reset.js'
 import { validateActivityFilter, listActivity } from '../../../myorbix-db/lib/activity.js'
+import { showIp } from './client-ip.mjs'
+
+/** Rows saved as ::1 / 127.0.0.1 before the log stored this computer's own address. */
+const withIp = (rows) => rows.map((r) => (r.ip ? { ...r, ip: showIp(r.ip) } : r))
 
 /** @param {{ central, userSessions, access, log, baseUrl }} deps  Returns routes for mosa-api's customerRoutes. */
 export function mosaTeamRoutes ({ central, userSessions, access, log, baseUrl, activity }) {
@@ -27,7 +31,8 @@ export function mosaTeamRoutes ({ central, userSessions, access, log, baseUrl, a
   return {
     'GET /activity': async (req, res, pkey) => {
       const f = validateActivityFilter(Object.fromEntries(new URL(req.url, 'http://localhost').searchParams))
-      ok(res, await listActivity(central, pkey, f))
+      const a = await listActivity(central, pkey, f)
+      ok(res, { ...a, logins: withIp(a.logins), changes: withIp(a.changes) })
     },
     'GET /team': async (req, res, pkey) => {
       const [users, roles] = await Promise.all([listUsers(central, pkey), listRoles(central, pkey)])
