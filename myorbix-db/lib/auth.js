@@ -11,17 +11,28 @@ const WRONG = 'The user name or password is not correct.'
 /** An error whose message is safe to show in the browser. */
 export class AuthError extends Error {}
 
+/** A sign-in refusal, with what the activity log needs: result (login_history.result) and the user when found. */
+const refused = (message, result, row = null) => Object.assign(new AuthError(message), {
+  result, user: row ? { userPkey: row.pkey, customerPkey: row.customer_pkey } : null
+})
+
 function dbNameOf (dbProperties) {
   const url = (typeof dbProperties === 'string' ? JSON.parse(dbProperties) : dbProperties)?.url
   return url ? url.split('/').pop() : null
 }
 
+export const LOCKED = 'This account is locked. Ask your company admin to unlock it, or MPM if you are the admin.'
+
+/** Counts a wrong password; the account locks at MAX_INVALID_ATTEMPTS. Returns the message to show. */
 async function recordFailure (central, row) {
   const attempts = row.invalid_attempts + 1
   await central.query(
     `UPDATE users SET invalid_attempts = ?, last_invalid_date_time = NOW(),
        account_non_locked = IF(? >= ?, 0, account_non_locked) WHERE pkey = ?`,
     [attempts, attempts, MAX_INVALID_ATTEMPTS, row.pkey])
+  const left = MAX_INVALID_ATTEMPTS - attempts
+  if (left <= 0) return 'Too many wrong passwords. ' + LOCKED
+  return left <= 2 ? `${WRONG} ${left} ${left === 1 ? 'try' : 'tries'} left before the account is locked.` : WRONG
 }
 
 /** Customer user sign-in. Returns the session user, or throws AuthError. */
@@ -35,15 +46,15 @@ export async function signInUser (central, customerPools, userName, password) {
   const row = rows[0]
   if (!row) {
     sandmanHash(String(password ?? ''), 'no-such-user') // same work as a real check
-    throw new AuthError(WRONG)
+    throw refused(WRONG, 'unknown_user')
   }
-  if (!row.account_non_locked) throw new AuthError('This account is locked. Ask your administrator, or MPM if you are the admin.')
+  if (!row.account_non_locked) throw refused(LOCKED, 'locked', row)
   if (!sandmanVerify(String(password ?? ''), row.user_name, row.password)) {
-    await recordFailure(central, row)
-    throw new AuthError(WRONG)
+    const message = await recordFailure(central, row)
+    throw Object.assign(refused(message, 'wrong_password', row), { lockedNow: row.invalid_attempts + 1 >= MAX_INVALID_ATTEMPTS })
   }
-  if (!row.is_active) throw new AuthError("Your company's MyOrbix access is not active. Contact MPM.")
-  if (!row.enabled) throw new AuthError('This account is not active. Ask your administrator.')
+  if (!row.is_active) throw refused("Your company's MyOrbix access is not active. Contact MPM.", 'customer_suspended', row)
+  if (!row.enabled) throw refused('This account is not active. Ask your administrator.', 'disabled', row)
   try {
     await customerPools.get(row.customer_pkey, row.db_properties).query('SELECT 1')
   } catch {
@@ -84,9 +95,14 @@ export async function listCustomers (central) {
     `SELECT c.pkey, c.name, c.is_active, c.full_version, c.db_properties, c.created_on,
             a.user_name AS admin_user_name, TRIM(CONCAT(a.first_name, ' ', COALESCE(a.last_name, ''))) AS admin_name,
             a.email_id AS admin_email,
-            IF(i.company_logo IS NULL, NULL, UNIX_TIMESTAMP(i.logo_updated_on)) AS logo_v
+            IF(i.company_logo IS NULL, NULL, UNIX_TIMESTAMP(i.logo_updated_on)) AS logo_v,
+            i.managing_dir, i.address_1, i.city, i.phone_1, i.email_1,
+            DATE_FORMAT(s.start_date, '%Y-%m-%d') AS sub_start, DATE_FORMAT(s.end_date, '%Y-%m-%d') AS sub_end
        FROM customers c LEFT JOIN users a ON a.pkey = c.admin_pkey AND a.deleted = 0
        LEFT JOIN customer_info i ON i.customer_pkey = c.pkey AND i.deleted = 0
+       LEFT JOIN customer_subscription s ON s.pkey = (
+         SELECT s2.pkey FROM customer_subscription s2
+          WHERE s2.customer_pkey = c.pkey AND s2.is_active = 1 AND s2.deleted = 0 ORDER BY s2.end_date DESC LIMIT 1)
       WHERE c.deleted = 0 ORDER BY c.name`)
   return rows.map((r) => Object.freeze({
     pkey: r.pkey,
@@ -96,7 +112,13 @@ export async function listCustomers (central) {
     dbName: dbNameOf(r.db_properties),
     logoVersion: r.logo_v != null ? Number(r.logo_v) : null,
     createdOn: r.created_on,
-    admin: r.admin_user_name ? { userName: r.admin_user_name, name: r.admin_name, email: r.admin_email } : null
+    admin: r.admin_user_name ? { userName: r.admin_user_name, name: r.admin_name, email: r.admin_email } : null,
+    // the Customers list, as SandMan's customers_info: director, address, phone, e-mail, active subscription
+    director: r.managing_dir ?? '',
+    address: [r.address_1, r.city].filter(Boolean).join(', '),
+    phone: r.phone_1 ?? '',
+    email: r.email_1 ?? '',
+    subscription: r.sub_start ? { start: r.sub_start, end: r.sub_end } : null
   }))
 }
 

@@ -18,6 +18,13 @@
   function cfg() {
     const C = (DOC.cctv = DOC.cctv || {});
     C.relay = C.relay || { type: 'go2rtc', base: '' };
+    const REAL = typeof ORBIX_REAL === 'string' && ORBIX_REAL;
+    if (REAL) {
+      // MyOrbix customer: only cameras they set up; demo cameras saved earlier are dropped
+      C.cams = Array.isArray(C.cams) ? C.cams.filter(c => c.stream || !c.demo) : [];
+      C.cams.forEach(c => delete c.demo);
+      return C;
+    }
     if (!Array.isArray(C.cams)) {
       C.cams = [];
       // demo set: cameras on the areas whose names match, playing the demo clips
@@ -148,7 +155,7 @@
   }
   function tile(c) {
     const url = playerUrl(c),
-      demo = !url ? demoSrc(c.demo) : null;
+      demo = !url && !(typeof ORBIX_REAL === 'string' && ORBIX_REAL) ? demoSrc(c.demo) : null;
     const body = url
       ? `<iframe src="${H(url)}" allow="autoplay; fullscreen" referrerpolicy="no-referrer" title="${H(c.name)}"></iframe>`
       : demo

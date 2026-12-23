@@ -26,11 +26,16 @@
   function rowHtml(u) {
     var who = '<b>' + esc(u.name) + '</b>' + (u.enabled === false ? '<span class="tag">Disabled</span>' : '') +
       (u.locked ? '<span class="tag bad">Locked</span>' : '') +
+      (u.invited ? '<span class="tag" title="' + esc(inviteNote(u)) + '">Invited</span>' : '') +
       '<small>' + esc(u.userName ? u.userName + ' · ' : '') + esc(u.role || '') + '</small>';
     var rules;
-    if (u.isAdmin) rules = '<span class="na">Not Applicable</span>';
+    if (u.isAdmin) rules = '<span class="na" title="The admin\'s pages come from the modules MPM set up for your company.">Set by MPM</span>';
     else if (!team.canManage) rules = '<span class="na">-</span>';
-    else {
+    else if (u.invited) {
+      rules = '<div class="ar"><button type="button" class="link" data-act="rules" data-u="' + u.pkey + '">Edit Access Rules</button>' +
+        '<button type="button" class="link" data-act="invite" data-u="' + u.pkey + '">Send Invite Again</button>' +
+        '<button type="button" class="link bad" data-act="cancel" data-u="' + u.pkey + '">Cancel Invite</button></div>';
+    } else {
       rules = '<div class="ar"><button type="button" class="link" data-act="rules" data-u="' + u.pkey + '">Edit Access Rules</button>' +
         '<button type="button" class="link' + (u.enabled ? ' bad' : '') + '" data-act="active" data-u="' + u.pkey + '">' + (u.enabled ? 'Disable' : 'Enable') + '</button>' +
         '<button type="button" class="link' + (u.locked ? '' : ' bad') + '" data-act="lock" data-u="' + u.pkey + '">' + (u.locked ? 'Unlock' : 'Lock') + '</button></div>';
@@ -53,7 +58,20 @@
     sel.disabled = !roles.length;
   }
 
+  function inviteNote(u) {
+    if (!u.inviteExpiresOn) return 'The invite link has expired. Send it again.';
+    var d = new Date(u.inviteExpiresOn);
+    return d < new Date() ? 'The invite link has expired. Send it again.' : 'Waiting to join. The link works until ' + d.toLocaleString() + '.';
+  }
+
+  function inviteAct(act, u) {
+    if (act === 'cancel' && !confirm('Cancel the invite for ' + u.name + '? They will be removed from the list.')) return Promise.resolve();
+    var text = act === 'cancel' ? 'Invite cancelled. ' + u.name + ' was removed.' : 'Invite sent again to ' + u.email + '. The new link works for 24 hours.';
+    return A.api('POST', '/api/team/users/' + u.pkey + '/' + act, {}).then(load).then(function () { drawUsers(); A.flash(text); });
+  }
+
   function toggle(act, u) {
+    if (act === 'invite' || act === 'cancel') return inviteAct(act, u);
     var on = act === 'active' ? !u.enabled : !u.locked;
     var body = act === 'active' ? { active: on } : { locked: on };
     var text = act === 'active'
@@ -69,7 +87,7 @@
     if (!u) return;
     if (b.dataset.act === 'rules') { A.go('access/' + u.pkey); return; }
     b.disabled = true;
-    toggle(b.dataset.act, u).catch(function (x) { b.disabled = false; A.flash(x.message, 'err'); });
+    toggle(b.dataset.act, u).catch(function (x) { A.flash(x.message, 'err'); }).then(function () { b.disabled = false; });
   });
 
   $('rolesBtn').addEventListener('click', function () {
@@ -82,20 +100,19 @@
     var f = e.target;
     var v = function (n) { return f.elements[n].value.trim(); };
     var missing = [['firstName', 'Name'], ['email', 'Email Id'], ['designation', 'Designation'], ['department', 'Department'],
-      ['rolePkey', 'Role'], ['userName', 'User Name'], ['password', 'Temporary Password']].filter(function (x) { return !v(x[0]); });
+      ['rolePkey', 'Role']].filter(function (x) { return !v(x[0]); });
     if (missing.length) { A.flash('Fill in: ' + missing.map(function (x) { return x[1]; }).join(', ') + '.', 'err'); return; }
     var body = {
       firstName: v('firstName'), lastName: v('lastName'), email: v('email'), contactNo: v('contactNo'),
-      designation: v('designation'), department: v('department'), rolePkey: Number(v('rolePkey')),
-      userName: v('userName'), password: f.elements.password.value, confirm: f.elements.confirm.value
+      designation: v('designation'), department: v('department'), rolePkey: Number(v('rolePkey'))
     };
     var btn = f.querySelector('[type=submit]');
-    A.busy(btn, true, 'Adding…');
+    A.busy(btn, true, 'Sending…');
     A.api('POST', '/api/team/users', body).then(load).then(function () {
       f.reset();
       drawUsers();
-      A.flash(body.firstName + ' ' + body.lastName + ' added. Give them the user name "' + body.userName +
-        '" and the temporary password; they choose their own at first sign-in.');
+      A.flash((body.firstName + ' ' + body.lastName).trim() + ' added. An invite was e-mailed to ' + body.email +
+        '. The link works for 24 hours.');
     }).catch(function (x) { A.flash(x.message, 'err'); }).then(function () { A.busy(btn, false); });
   });
 
@@ -125,7 +142,7 @@
     var inPlan = planPages();
     var have = userPages(u);
     var r = roleOf(u.rolePkey);
-    $('acWho').textContent = 'User - ' + u.userName + (u.name ? ' (' + u.name + ')' : '');
+    $('acWho').textContent = 'User - ' + (u.userName || 'Invited') + (u.name ? ' (' + u.name + ')' : '');
     $('acRole').textContent = r
       ? 'Role: ' + r.name + '. The ticks start from the role; changes here apply to this user only. Saving signs ' + u.name + ' out so the new pages apply at once.'
       : 'This user has no role. Tick the pages they may open.';

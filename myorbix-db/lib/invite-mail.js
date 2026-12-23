@@ -17,7 +17,7 @@ export const INVITE_ACTIONS = Object.freeze({
 })
 export const TOKEN_RE = /^[A-Za-z0-9_-]{43}$/
 export const LINK_BY = 'e-mail link'
-const INFO_MAIL = 'info@myorbix.ai'
+export const INFO_MAIL = 'info@myorbix.ai'
 const FOOT = 'The electronic communication and its contents are confidential, non-public and privileged information and are intended solely for the addressee.'
 
 /** 43-character code for the links (32 random bytes). */
@@ -41,6 +41,9 @@ export function registerLink (baseUrl, token) {
 }
 
 /** SandMan's mail layout: one narrow column, plain paragraphs, "Thank You. / MPM Infosoft." and the notice. */
+export function mailPage (paragraphs) {
+  return page(paragraphs)
+}
 function page (paragraphs) {
   return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>MyOrbix</title></head><body>' +
     '<div style="max-width:520px;color:#000;line-height:20px;font-size:14px;font-family:Helvetica,Arial,sans-serif;padding:20px 40px">' +

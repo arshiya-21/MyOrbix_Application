@@ -62,25 +62,52 @@
     });
   }
 
-  function lineRow(c, l) {
-    var tr = M.el('tr', 'click');
-    tr.tabIndex = 0;
-    var go = function () { M.openCustomer(c.pkey); };
-    tr.addEventListener('click', go);
-    tr.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
+  // SandMan's dashboard grid: the customer (and its plan) once over its lines, the line as a link,
+  // Created On, and action icons that open that part of the customer's page.
+  var ACTIONS = ['details', 'lines', 'subscription', 'admin'];
+  var ADMIN_ONLY = ['admin'];
 
-    var who = M.el('td');
-    who.appendChild(M.el('b', null, c.name));
-    if (!c.isActive) { who.appendChild(document.createTextNode(' ')); who.appendChild(M.chip('off', 'Locked')); }
-    tr.appendChild(who);
-    tr.appendChild(M.el('td', null, l.name + (l.isActive ? '' : ' (off)')));
-
-    var plan = M.el('td');
+  function actions(c, list) {
+    var td = M.el('td', 'acts-c');
+    list.forEach(function (k) {
+      td.appendChild(M.iconBtn(k, M.SECTIONS[k], c.name, function () { M.openCustomer(c.pkey, '', k); }));
+    });
+    return td;
+  }
+  function link(text, go) {
+    var b = M.el('button', 'link', text);
+    b.type = 'button';
+    b.addEventListener('click', go);
+    return b;
+  }
+  function customerCell(c, rows) {
+    var td = M.el('td', 'cname');
+    td.rowSpan = rows;
+    td.appendChild(link(c.name, function () { M.openCustomer(c.pkey, '', 'details'); }));
+    if (!c.isActive) { td.appendChild(document.createTextNode(' ')); td.appendChild(M.chip('off', 'Locked')); }
+    return td;
+  }
+  function planCell(c, rows) {
+    var td = M.el('td');
+    td.rowSpan = rows;
     if (c.subscription) {
-      plan.appendChild(M.el('div', null, c.subscription.plan));
-      plan.appendChild(M.el('small', c.subscription.daysLeft <= 30 ? 'warnt' : 'mut', 'ends ' + day(c.subscription.endDate)));
-    } else plan.appendChild(M.chip('bad', 'No plan'));
-    tr.appendChild(plan);
+      td.appendChild(M.el('div', null, c.subscription.plan));
+      td.appendChild(M.el('small', c.subscription.daysLeft <= 30 ? 'warnt' : 'mut', 'ends ' + day(c.subscription.endDate)));
+    } else td.appendChild(M.chip('bad', 'No plan'));
+    return td;
+  }
+
+  function lineRow(c, l, first) {
+    var tr = M.el('tr');
+    if (first) tr.appendChild(customerCell(c, c.lines.length));
+    var ln = M.el('td');
+    ln.appendChild(link(l.name, function () { M.openCustomer(c.pkey, '', 'lines'); }));
+    if (!l.isActive) ln.appendChild(M.el('small', 'mut', ' (off)'));
+    tr.appendChild(ln);
+    tr.appendChild(M.el('td', 'nowrap', day(l.createdOn)));
+
+    tr.appendChild(M.el('td', 'num', l.loopVersion ? String(l.loopVersion) : '-'));
+    tr.appendChild(M.el('td', 'nowrap', l.loopVersion ? day(l.loopPublishedOn) : ''));
 
     var rd = M.el('td');
     if (c.dbError) rd.appendChild(M.chip('bad', 'Database not reachable'));
@@ -90,23 +117,28 @@
       if (l.lastReadingAt) rd.appendChild(M.el('small', 'mut', ' ' + ago(l.lastReadingAt)));
     }
     tr.appendChild(rd);
-
     var cn = M.el('td');
-    if (!l.connections) cn.appendChild(M.el('span', 'mut', 'None set up'));
+    if (!l.connections) cn.appendChild(M.el('span', 'mut', 'None'));
     else {
       cn.appendChild(M.el('span', null, l.connections + ' '));
       cn.appendChild(l.connectionsFailing ? M.chip('bad', l.connectionsFailing + ' failing') : M.chip('on', 'OK'));
     }
     tr.appendChild(cn);
 
-    var lp = M.el('td');
-    if (l.loopVersion) {
-      lp.appendChild(M.el('div', null, 'Version ' + l.loopVersion));
-      lp.appendChild(M.el('small', 'mut', day(l.loopPublishedOn)));
-    } else lp.appendChild(M.el('span', 'mut', 'Not designed yet'));
-    tr.appendChild(lp);
-
+    if (first) tr.appendChild(planCell(c, c.lines.length));
     tr.appendChild(M.el('td', l.openTickets ? 'num strong' : 'num mut', String(l.openTickets || 0)));
+    tr.appendChild(actions(c, ACTIONS));
+    return tr;
+  }
+
+  /** A customer with no lines: one row, only the admin icon (as SandMan). */
+  function bareRow(c) {
+    var tr = M.el('tr');
+    tr.appendChild(customerCell(c, 1));
+    var td = M.el('td', 'mut', 'No lines yet');
+    td.colSpan = 8;
+    tr.appendChild(td);
+    tr.appendChild(actions(c, ADMIN_ONLY));
     return tr;
   }
 
@@ -114,20 +146,11 @@
     var body = $('dashRows'), n = 0;
     body.textContent = '';
     customers.forEach(function (c) {
-      if (!c.lines.length) {
-        var tr = M.el('tr', 'click');
-        tr.addEventListener('click', function () { M.openCustomer(c.pkey); });
-        tr.appendChild(M.el('td', null, c.name));
-        var td = M.el('td', 'mut', 'No lines yet');
-        td.colSpan = 6;
-        tr.appendChild(td);
-        body.appendChild(tr);
-        return;
-      }
-      c.lines.forEach(function (l) { n++; body.appendChild(lineRow(c, l)); });
+      if (!c.lines.length) { body.appendChild(bareRow(c)); return; }
+      c.lines.forEach(function (l, i) { n++; body.appendChild(lineRow(c, l, i === 0)); });
     });
     if (!customers.length) {
-      var e = M.el('td', 'empty', 'No customers yet.'); e.colSpan = 7;
+      var e = M.el('td', 'empty', 'No customers yet.'); e.colSpan = 10;
       body.appendChild(M.el('tr')).appendChild(e);
     }
     $('dashLineCount').textContent = n + (n === 1 ? ' line' : ' lines');

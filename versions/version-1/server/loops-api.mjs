@@ -2,13 +2,17 @@
 //   GET  /api/loops/<line>/<process>          the loop (draft for people who may edit; published for everyone)
 //   POST /api/loops/<line>/<process>/draft    autosave {layout}            (edit right)
 //   POST /api/loops/<line>/<process>/publish  publish the draft {note?}   (edit right)
+//   GET  /api/loops/<line>/<process>/checks   Process & SOP check records (view right)
+//   POST /api/loops/<line>/<process>/checks   record a check {key, value?, ok?, note?} as the signed-in user (view right)
 // View = the user may open the Studio (plan modules + own pages). Edit = company admin, or a role with
 // the "Manage master data" action. /api/studio-context.js hands the same answers to the Studio before it starts.
 import { readJson, sendJson } from './http-util.mjs'
 import { modulesForPage, userPagesForPage } from './access.mjs'
 import { listLines, lineOf, validProcess, validateLayout, getLoop, saveDraft, publishLoop, MAX_LAYOUT_BYTES } from '../../../myorbix-db/lib/loops.js'
+import { plantDatabase } from '../../../myorbix-db/lib/data-sources.js'
+import { validateCheckInput, addCheckRecord, listCheckRecords } from '../../../myorbix-db/lib/check-records.js'
 
-const ROUTE_RE = /^\/api\/loops\/(\d{1,9})\/([A-Za-z0-9_-]{1,40})(?:\/(draft|publish))?$/
+const ROUTE_RE = /^\/api\/loops\/(\d{1,9})\/([A-Za-z0-9_-]{1,40})(?:\/(draft|publish|checks))?$/
 const STUDIO = '/studio.html'
 const BODY_MAX = MAX_LAYOUT_BYTES + 64 * 1024
 
@@ -46,6 +50,29 @@ export function createLoopsApi ({ central, customerPools, access, log }) {
     return { view, edit }
   }
 
+  /** The customer's plant database for the Studio; null when none is set up or it cannot be read. */
+  async function plantDbOf (customerPkey) {
+    try {
+      return await plantDatabase(await poolOf(customerPkey))
+    } catch (err) {
+      log(`studio context: plant database of customer ${customerPkey} not read (${err.message})`)
+      return null
+    }
+  }
+
+  /** The Studio's customer context (window.SANDMAN_CONTEXT): the signed-in customer and its plant database. */
+  async function customerContext (user) {
+    const plant = await plantDbOf(user.customerPkey)
+    return {
+      customer: { id: `c${user.customerPkey}`, name: user.customerName },
+      user: { name: user.name || user.userName },
+      via: 'your MyOrbix login',
+      defaultDb: plant
+        ? { name: plant.name, type: plant.type, host: plant.host, db: plant.db }
+        : { name: 'Plant database', notSet: true }
+    }
+  }
+
   /** The script the Studio loads first: who is signed in, the lines, and the edit right. */
   async function studioContext (user) {
     if (!user) return 'window.ORBIX_STUDIO=null;'
@@ -55,8 +82,9 @@ export function createLoopsApi ({ central, customerPools, access, log }) {
       lines, canView: r.view, canEdit: r.edit
     }
     const json = JSON.stringify(ctx).replace(/</g, '\\u003c')
+    const sandman = JSON.stringify(await customerContext(user)).replace(/</g, '\\u003c')
     // The line: ?line= when it is one of the customer's lines, else the one this user picked last, else the first.
-    return `window.ORBIX_STUDIO=${json};(function(c){try{var ok=function(v){v=Number(v);return c.lines.some(function(l){return l.pkey===v})?v:0};` +
+    return `window.SANDMAN_CONTEXT=${sandman};window.ORBIX_STUDIO=${json};(function(c){try{var ok=function(v){v=Number(v);return c.lines.some(function(l){return l.pkey===v})?v:0};` +
       `c.line=ok(new URLSearchParams(location.search).get('line'))||ok(localStorage.getItem('orbix-line#c'+c.customer+'#u'+c.user))||(c.lines[0]?c.lines[0].pkey:0)}catch(e){c.line=c.lines[0]?c.lines[0].pkey:0}` +
       `window.ORBIX_VIEW_ONLY=!!c.line&&!c.canEdit})(window.ORBIX_STUDIO);`
   }
@@ -76,6 +104,15 @@ export function createLoopsApi ({ central, customerPools, access, log }) {
     if (!action && method === 'GET') {
       const loop = await getLoop(pool, line.pkey, process, { withDraft: r.edit })
       sendJson(res, 200, { line, process, canEdit: r.edit, ...loop, published: await withPublisherName(loop.published) })
+      return true
+    }
+    // Process & SOP check records: everyone who may open the loop reads and records them; the name is the session's.
+    if (action === 'checks') {
+      if (method === 'GET') { sendJson(res, 200, { records: await listCheckRecords(pool, line.pkey, process) }); return true }
+      if (method !== 'POST') { sendJson(res, 405, { error: 'Not allowed.' }); return true }
+      const input = validateCheckInput(await readJson(req))
+      const record = await addCheckRecord(pool, line.pkey, process, input, { name: user.name || user.userName, userPkey: user.userPkey })
+      sendJson(res, 200, { ok: true, record })
       return true
     }
     if (method !== 'POST' || !action) { sendJson(res, 405, { error: 'Not allowed.' }); return true }

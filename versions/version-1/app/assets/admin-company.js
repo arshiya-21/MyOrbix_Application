@@ -55,7 +55,7 @@
     var place = [c.city, c.state, countryLabel(c.country)].filter(Boolean).join(', ');
     var addr = [esc(c.name), esc([c.address1, c.address2].filter(Boolean).join(', ')), esc(place), esc(c.zip)].filter(Boolean).join('<br>');
     var logo = c.logo
-      ? '<img class="logo" src="/api/logo?v=' + encodeURIComponent(c.logo.version) + '" alt="Company logo"><small class="hint">' + esc(c.logo.fileName) + '</small>'
+      ? '<img class="logo" src="/api/logo?v=' + encodeURIComponent(c.logo.version) + '" alt="Company logo">'
       : '';
     $('ciView').innerHTML = '<div class="civ">' +
       '<div>' + kv('Director', c.managingDir) + kv('Website', c.website, c.website && linkHtml(c.website)) + '</div>' +

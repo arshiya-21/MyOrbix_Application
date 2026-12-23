@@ -740,8 +740,8 @@ html.dashonly main{padding:14px 18px!important}
 <div class="dlg" id="dlg" role="dialog" aria-modal="true"><div class="dlgb" id="dlgb"></div></div>
 <div id="toast" role="status"></div>
 
-<script src="/assets/team-map.js"></script>
-<script src="legacy-team.js"></script>
+<script src="/assets/team-map.js?v=2"></script>
+<script src="legacy-team.js?v=2"></script>
 <script>
 {
 /* ---------------- helpers ---------------- */
@@ -902,8 +902,20 @@ function seedData(){
 const KEY = 'orbix-mnt-v2';
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch(e) { S = null; }
 let fresh = false;
+/* MyOrbix 23 Dec: a signed-in customer starts empty - no sample machines, materials, plans, work orders or people.
+   Only the settings lists (maintenance types, message rules) are kept. The users come from the server (team-map.js). */
+const OXR = (()=>{ try { return (window.top && window.top.ORBIX_CUSTOMER) || null; } catch(e) { return null; } })();
+function oxEmpty(D, own) {
+  const nm = (OXR.me && OXR.me.name) || OXR.customer || '';
+  D.users = [{ id: 'db' + OXR.userPkey, name: nm, role: '', dept: '', email: '', phone: '', active: true }];
+  ['eq', 'mats', 'plans', 'wos', 'proc', 'log', 'SAPX'].forEach(k => { if (Array.isArray(D[k])) D[k] = []; });
+  D.owner = own;
+  return D;
+}
+if (OXR) document.querySelectorAll('.prev').forEach(e => e.remove());
+if (OXR) { const own = 'c' + OXR.customerPkey; if (!S || S.v !== 5 || S.owner !== own) { S = oxEmpty(seedData(), own); fresh = true; } }
 /* 10 Dec: demo data reloaded once so every stage has work to show */
-if (!S || S.v !== 5 || S.demo !== '11dec-a') { S = seedData(); demoFill(S); S.demo = '11dec-a'; fresh = true; }
+else if (!S || S.v !== 5 || S.demo !== '11dec-a') { S = seedData(); demoFill(S); S.demo = '11dec-a'; fresh = true; }
 /* 10 Dec: extra demo jobs so the dashboard shows 20 plans · 5 material check · 10 approval · 5 assigned work · 5 closure */
 function demoFill(D){
   const tpl = st => JSON.parse(JSON.stringify(D.wos.find(w=>!w.hist && w.stage===st) || D.wos.find(w=>!w.hist && w.stage==='planned') || D.wos.find(w=>!w.hist)));
@@ -1050,7 +1062,7 @@ if (S.events){ const old=S.events.find(e=>e.k==='npd'); S.events=S.events.filter
 S.wos.filter(w=>w.stop && ['assigned','progress','validation','closed'].includes(w.stage) && !w.stopOk).forEach(w=>{ w.stopOk = {by:'Production Manager', date:w.sched||w.due}; });
 /* stock used by earlier closed jobs is already posted in SAP */
 S.wos.filter(w=>w.stage==='closed' && w.hist && !w.sapPost).forEach(w=>{ w.sapPost = {doc:'posted', date:(w.clo&&w.clo.date)||''}; });
-let ME = (()=>{ try { return localStorage.getItem(KEY+'-who') || 'u1'; } catch(e) { return 'u1'; } })();
+let ME = OXR ? 'db' + OXR.userPkey : (()=>{ try { return localStorage.getItem(KEY+'-who') || 'u1'; } catch(e) { return 'u1'; } })();
 const U = id => S.users.find(u=>u.id===id) || {name:id,role:''};
 const me = () => U(ME);
 /* 21 Dec: inside MyOrbix the technician screens follow the role's tick boxes, not the name "Technician":

@@ -89,7 +89,7 @@ export async function dashboardData (central, customerPools, now = new Date()) {
                           a.user_name AS admin_user_name
                      FROM customers c LEFT JOIN users a ON a.pkey = c.admin_pkey AND a.deleted = 0
                     WHERE c.deleted = 0 ORDER BY c.name`),
-    central.query('SELECT customer_pkey, line_pkey, name, is_active FROM customer_line WHERE deleted = 0 ORDER BY name'),
+    central.query('SELECT customer_pkey, line_pkey, name, is_active, created_on FROM customer_line WHERE deleted = 0 ORDER BY name'),
     central.query(`SELECT customer_pkey, plan, DATE_FORMAT(end_date, '%Y-%m-%d') AS end_date, DATEDIFF(end_date, CURDATE()) AS days_left
                      FROM customer_subscription WHERE is_active = 1 AND deleted = 0`),
     central.query('SELECT customer_pkey, COUNT(*) AS n FROM users WHERE deleted = 0 GROUP BY customer_pkey')
@@ -112,7 +112,7 @@ export async function dashboardData (central, customerPools, now = new Date()) {
       const t = stats?.tickets.get(l.line_pkey)
       const lastReadingAt = r?.last_at ? new Date(r.last_at).toISOString() : null
       return {
-        linePkey: l.line_pkey, name: l.name, isActive: l.is_active === 1,
+        linePkey: l.line_pkey, name: l.name, isActive: l.is_active === 1, createdOn: l.created_on ? new Date(l.created_on).toISOString() : null,
         lastReadingAt, freshness: stats ? freshness(lastReadingAt, now) : 'unknown', tags: Number(r?.tags ?? 0),
         connections: Number(k?.n ?? 0), connectionsFailing: Number(k?.failing ?? 0),
         lastTestedAt: k?.tested_at ? new Date(k.tested_at).toISOString() : null,

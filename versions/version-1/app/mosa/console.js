@@ -42,6 +42,22 @@
     return fn().catch(function (x) { if (x.status !== 401) show(err, x.message); })
       .then(function () { busy(btn, false); });
   }
+  // action icons: SandMan's own pictures (themes/img/misc), copied to /mosa/img; fixed names only, never data
+  var ICONS = { details: 1, database: 1, lines: 1, modules: 1, subscription: 1, admin: 1, users: 1, activity: 1, disable: 1, enable: 1 };
+  /** One action icon button: title shown on hover, label read out with the customer's name. */
+  function iconBtn(icon, label, forWhom, onClick, cls) {
+    var b = el('button', 'act' + (cls ? ' ' + cls : ''));
+    b.type = 'button'; b.title = label; b.setAttribute('aria-label', label + ' - ' + forWhom);
+    if (ICONS[icon]) b.innerHTML = '<img src="/mosa/img/' + icon + '.png" width="18" height="18" alt="">';
+    b.addEventListener('click', function (e) { e.stopPropagation(); onClick(); });
+    return b;
+  }
+  // the customer's own pages (SandMan opens each setting as a page of its own)
+  var SECTIONS = { details: 'Customer Details', database: 'DB Settings', lines: 'Line Settings', modules: 'Modules',
+    subscription: 'Customer Subscription', admin: 'Customer Admin', users: 'Users', activity: 'User Activity' };
+  var section = 'details'; // the customer page open now
+  var backTo = 'listView'; // where Back goes from a customer page
+
   function dbNameFrom(typed) {
     var s = String(typed || '').trim().toLowerCase().replace(/[^a-z0-9_]+/g, '_').replace(/^_+|_+$/g, '');
     if (!s) return '';
@@ -59,17 +75,18 @@
   }
   function showConsole(admin) {
     $('signin').hidden = true; $('console').hidden = false;
-    $('who').textContent = admin.name ? admin.name + ' (' + admin.userName + ')' : admin.userName;
+    $('who').textContent = admin.userName;
+    $('whoFull').textContent = 'Signed in as ' + (admin.name ? admin.name + ' (' + admin.userName + ')' : admin.userName);
     openFromAddress();
   }
-  /** Opens the screen named in the address bar: /mosa/admin/dashboard, customers, customers/<pkey>, requests, lite_modules. */
+  /** Opens the screen named in the address bar: /mosa/admin/dashboard, customers, customers/<pkey>[/<page>], requests, lite_modules. */
   function openFromAddress() {
     var p = location.pathname.replace(/\/+$/, '');
-    var one = /^\/mosa\/admin\/customers\/(\d{1,9})$/.exec(p);
+    var one = /^\/mosa\/admin\/customers\/(\d{1,9})(?:\/([a-z]+))?$/.exec(p);
     var page = p.indexOf(BASE) === 0 ? p.slice(BASE.length) : 'dashboard';
     following = true;
     var done = function () { following = false; };
-    if (one) return openCustomer(Number(one[1])).then(function () { if (!current) openList(); }).then(done, done);
+    if (one) return openCustomer(Number(one[1]), '', SECTIONS[one[2]] ? one[2] : 'details').then(function () { if (!current) openList(); }).then(done, done);
     if (page === 'customers') openList();
     else if (page === 'requests') $('reqBtn').click();
     else if (page === 'lite_modules') $('liteBtn').click();
@@ -80,15 +97,37 @@
   /** Shows one screen and marks its item in the top menu (the customer screen belongs to Customers). */
   var VIEWS = ['dashView', 'listView', 'detailView', 'reqView', 'liteView'];
   function showOnly(id) {
+    var was = VIEWS.filter(function (v) { return !$(v).hidden; })[0];
+    if (id === 'detailView' && was && was !== 'detailView') backTo = was;
     VIEWS.forEach(function (v) { $(v).hidden = v !== id; });
-    var want = BASE + (id === 'detailView' ? (current && current.pkey ? 'customers/' + current.pkey : 'customers') : PAGES[id]);
+    var want = BASE + (id === 'detailView' ? (current && current.pkey ? 'customers/' + current.pkey + '/' + section : 'customers') : PAGES[id]);
     if (location.pathname !== want) history[following ? 'replaceState' : 'pushState'](null, '', want);
     var menu = id === 'detailView' ? 'listView' : id;
-    [].forEach.call(document.querySelectorAll('.menu [data-view]'), function (b) {
-      if (b.dataset.view === menu) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    [].forEach.call(document.querySelectorAll('.menu [data-view], .menu [data-group]'), function (b) {
+      var on = (b.dataset.view || b.dataset.group) === menu;
+      if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
+    closeMenus();
     window.scrollTo(0, 0);
   }
+
+  // header drop-downs (Others, the user menu): open on click, close on a click elsewhere or Escape
+  function closeMenus(except) {
+    [].forEach.call(document.querySelectorAll('.top .dd'), function (d) {
+      if (d === except) return;
+      d.querySelector('.dd-m').hidden = true; d.querySelector('.dd-t').setAttribute('aria-expanded', 'false');
+    });
+  }
+  [].forEach.call(document.querySelectorAll('.top .dd'), function (d) {
+    var t = d.querySelector('.dd-t'), m = d.querySelector('.dd-m');
+    t.addEventListener('click', function (e) {
+      e.stopPropagation(); closeMenus(d);
+      m.hidden = !m.hidden; t.setAttribute('aria-expanded', m.hidden ? 'false' : 'true');
+    });
+    m.addEventListener('click', function () { closeMenus(); });
+  });
+  document.addEventListener('click', function () { closeMenus(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenus(); });
   $('loginForm').addEventListener('submit', function (e) {
     e.preventDefault(); show($('loginErr'), '');
     if (!$('lu').value.trim() || !$('lp').value) { show($('loginErr'), 'Enter the user name and password.'); return; }
@@ -108,26 +147,52 @@
     show($('pageErr'), '');
     api('GET', 'customers').then(function (b) { renderList(b.customers); }, function (x) { show($('pageErr'), x.message); });
   }
+  function day(iso) {
+    return iso ? new Date(iso + 'T00:00:00').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).replace(/ /g, '-') : '';
+  }
+  // as SandMan's customers_info: contact details, the active subscription, and the action icons
   function renderList(customers) {
     var tb = $('rows'); tb.textContent = '';
     $('count').textContent = customers.length + (customers.length === 1 ? ' customer' : ' customers');
     if (!customers.length) {
-      var tr0 = el('tr'); var td0 = el('td', 'empty', 'No customers yet. Use "Add customer".'); td0.colSpan = 5; tr0.appendChild(td0); tb.appendChild(tr0); return;
+      var tr0 = el('tr'); var td0 = el('td', 'empty', 'No customers yet. Use "Add customer".'); td0.colSpan = 8; tr0.appendChild(td0); tb.appendChild(tr0); return;
     }
     customers.forEach(function (c) {
-      var tr = el('tr', 'click'); tr.tabIndex = 0; tr.setAttribute('role', 'link');
+      var tr = el('tr');
       var name = el('td', 'cname');
       if (c.logoVersion) { var lg = el('img', 'list-logo'); lg.alt = ''; lg.loading = 'lazy'; lg.src = '/mosa/api/customers/' + c.pkey + '/logo?v=' + c.logoVersion; name.appendChild(lg); }
-      name.appendChild(el('b', null, c.name)); tr.appendChild(name);
-      var st = el('td'); st.appendChild(c.isActive ? chip('on', 'Active') : chip('bad', 'Inactive')); tr.appendChild(st);
-      tr.appendChild(el('td', null, c.fullVersion ? 'Full' : 'Lite'));
-      tr.appendChild(el('td', 'mono', c.dbName || '—'));
-      tr.appendChild(c.admin ? el('td', null, c.admin.userName + (c.admin.name ? ' · ' + c.admin.name : '')) : el('td', 'none', 'No admin yet'));
-      var open = function () { openCustomer(c.pkey); };
-      tr.addEventListener('click', open);
-      tr.addEventListener('keydown', function (e) { if (e.key === 'Enter') open(); });
+      name.appendChild(el('b', null, c.name));
+      name.appendChild(el('small', 'mut', ' ' + (c.fullVersion ? 'Full' : 'Lite')));
+      if (!c.isActive) { name.appendChild(document.createTextNode(' ')); name.appendChild(chip('bad', 'Disabled')); }
+      tr.appendChild(name);
+      tr.appendChild(el('td', null, c.director));
+      tr.appendChild(el('td', null, c.address));
+      tr.appendChild(el('td', 'nowrap', c.phone));
+      tr.appendChild(el('td', null, c.email));
+      tr.appendChild(el('td', 'nowrap', c.subscription ? day(c.subscription.start) : ''));
+      tr.appendChild(el('td', 'nowrap', c.subscription ? day(c.subscription.end) : ''));
+      var acts = el('td', 'acts-c');
+      Object.keys(SECTIONS).forEach(function (k) {
+        acts.appendChild(iconBtn(k, SECTIONS[k], c.name, function () { openCustomer(c.pkey, '', k); }));
+      });
+      acts.appendChild(c.isActive
+        ? iconBtn('disable', 'Disable customer', c.name, function () { setActive(c, false); }, 'warn')
+        : iconBtn('enable', 'Enable customer', c.name, function () { setActive(c, true); }));
+      tr.appendChild(acts);
       tb.appendChild(tr);
     });
+  }
+  /** Enable / disable from the list (SandMan's Disable / Enable icon and its confirm). */
+  function setActive(c, makeActive) {
+    var q = makeActive
+      ? 'Do you want to Enable "' + c.name + '"? Its users can sign in again.'
+      : 'Do you want to Disable "' + c.name + '"? All its users are turned off and signed out.';
+    if (!window.confirm(q)) return;
+    show($('pageErr'), '');
+    api('POST', 'customers/' + c.pkey + '/active', { active: makeActive }).then(function (b) {
+      okMsg('"' + c.name + '" is now ' + (makeActive ? 'enabled' : 'disabled') + ' (' + b.users + ' users ' + (makeActive ? 'turned on' : 'turned off') + ').');
+      return api('GET', 'customers').then(function (r) { renderList(r.customers); });
+    }, function (x) { show($('pageErr'), x.message); });
   }
 
   // add customer
@@ -153,17 +218,24 @@
   });
 
   // ---- one customer -------------------------------------------------------------------
-  function openCustomer(pkey, message) {
+  /** tab: details | database | lines | modules | subscription | admin (default: the one open now). */
+  function openCustomer(pkey, message, tab) {
     show($('pageErr'), '');
+    var same = current && current.pkey === pkey; // a reload stays on the same page
     return api('GET', 'customers/' + pkey).then(function (b) {
       current = b.customer;
+      section = tab || (same ? section : 'details');
       showOnly('detailView');
       renderCustomer();
+      selectTab(section);
       okMsg(message || '');
     }, function (x) { show($('pageErr'), x.message); });
   }
   function reload(message) { return openCustomer(current.pkey, message); }
-  $('backBtn').addEventListener('click', function () { show($('okMsg'), ''); openList(); });
+  $('backBtn').addEventListener('click', function () {
+    show($('okMsg'), '');
+    if (backTo === 'dashView') window.MOSA.openDashboard(); else openList();
+  });
 
   function renderCustomer() {
     var c = current;
@@ -182,13 +254,19 @@
 
   // tabs
   var tabs = document.querySelectorAll('.tabs [role=tab]');
-  Array.prototype.forEach.call(tabs, function (t) {
-    t.addEventListener('click', function () {
-      Array.prototype.forEach.call(tabs, function (o) {
-        var on = o === t; o.setAttribute('aria-selected', on ? 'true' : 'false');
-        $('tab-' + o.dataset.tab).hidden = !on;
-      });
+  function selectTab(name) {
+    section = SECTIONS[name] ? name : 'details';
+    $('secTitle').textContent = SECTIONS[section];
+    $('activeBtn').hidden = section !== 'details';
+    var want = BASE + 'customers/' + current.pkey + '/' + section;
+    if (!$('detailView').hidden && location.pathname !== want) history.replaceState(null, '', want);
+    Array.prototype.forEach.call(tabs, function (o) {
+      var on = o.dataset.tab === section; o.setAttribute('aria-selected', on ? 'true' : 'false');
+      $('tab-' + o.dataset.tab).hidden = !on;
     });
+  }
+  Array.prototype.forEach.call(tabs, function (t) {
+    t.addEventListener('click', function () { selectTab(t.dataset.tab); });
   });
 
   // active / inactive (SandMan disable_customer)
@@ -210,7 +288,44 @@
   function fillDetails(c) {
     $('dName').value = c.name; $('dWeb').value = c.website; $('dVer').value = c.fullVersion ? '1' : '0';
     INFO.forEach(function (k) { $('i_' + k).value = c.info[k] || ''; });
+    showDetails(c); editDetails(false);
   }
+  // read-only view, as SandMan Customer Information (text only, never HTML from data)
+  function line(box, label, value, href) {
+    if (!value) return;
+    var p = el('p', 'det-l');
+    if (label) p.appendChild(el('span', 'det-k', label + ': '));
+    if (href) { var a = el('a', null, value); a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer'; p.appendChild(a); }
+    else p.appendChild(document.createTextNode(value));
+    box.appendChild(p);
+  }
+  function showDetails(c) {
+    var i = c.info || {}, top = $('detTop'), box = $('detContact');
+    top.textContent = ''; box.textContent = '';
+    var web = String(c.website || '').trim();
+    line(top, 'Director', i.managingDir);
+    line(top, 'Website', web, /^https?:\/\//i.test(web) ? web : '');
+    if (!i.managingDir && !web) line(top, '', 'No director or website saved yet.');
+    var b = el('p', 'det-l det-name', c.name + (i.shortName ? ' (' + i.shortName + ')' : '')); box.appendChild(b);
+    line(box, '', [i.address1, i.address2].filter(Boolean).join(', '));
+    line(box, '', [i.city, i.state, i.country].filter(Boolean).join(', '));
+    line(box, '', i.zip);
+    line(box, 'Phone', i.phone1); line(box, 'Phone', i.phone2);
+    line(box, 'E-mail', i.email1); line(box, 'E-mail', i.email2);
+    line(box, 'Time zone', i.timezone); line(box, 'Currency', i.currency);
+    line(box, 'Version', c.fullVersion ? 'Full' : 'Lite');
+    if (c.logo) {
+      var p = el('p', 'det-l'); p.appendChild(el('span', 'det-k', 'Company logo: '));
+      var img = el('img', 'det-logo'); img.alt = c.name + ' logo'; img.src = '/mosa/api/customers/' + c.pkey + '/logo?v=' + c.logo.version;
+      p.appendChild(img); box.appendChild(p);
+    } else line(box, 'Company logo', 'none');
+  }
+  function editDetails(on) {
+    $('detShow').hidden = on; $('detForm').hidden = !on;
+    if (on) $('i_managingDir').focus();
+  }
+  $('detEditBtn').addEventListener('click', function () { editDetails(true); });
+  $('detCancel').addEventListener('click', function () { fillDetails(current); show($('tab-details').querySelector('[data-err]'), ''); });
   $('tab-details').addEventListener('submit', function (e) {
     e.preventDefault();
     var info = {}; INFO.forEach(function (k) { info[k] = $('i_' + k).value; });
@@ -334,6 +449,7 @@
   // shared with console-plan.js (modules and subscriptions)
   $('custBtn').addEventListener('click', function () { show($('okMsg'), ''); openList(); });
   window.MOSA = { api: api, show: show, el: el, chip: chip, run: run, okMsg: okMsg, openList: openList, openCustomer: openCustomer, showOnly: showOnly,
+    iconBtn: iconBtn, SECTIONS: SECTIONS,
     current: function () { return current; } };
 
   // wait for the other console scripts (dashboard, requests, plans) before choosing the first screen

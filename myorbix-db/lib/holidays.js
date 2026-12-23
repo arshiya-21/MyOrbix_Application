@@ -1,7 +1,8 @@
 // Holidays, as SandMan /customer/holidays: one weekly holiday per customer (customers.weekly_holiday in orbix_dev)
-// and dated holidays in the customer's own database (holiday). A dated holiday is for every line (foundry_line_pkey
-// NULL) or one line, for all shifts ("All") or some, and may be marked "Holiday but worked".
+// and dated holidays in the customer's own database (no_production_day, whole plant: area_id NULL). A dated holiday
+// is for every line (line_id NULL) or one line, for all shifts ("All") or some, and may be marked "Holiday but worked".
 import { AuthError } from './auth.js'
+import { ensurePlant } from './lines.js'
 
 export const WEEKDAYS = Object.freeze(['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'])
 export const ALL_SHIFTS = 'All'
@@ -46,44 +47,44 @@ export function validateHoliday (body) {
 }
 
 const view = (r) => ({
-  pkey: r.pkey, date: r.d, holiday: r.holiday, shifts: String(r.shift || ALL_SHIFTS).split(','),
-  linePkey: r.foundry_line_pkey, isWorked: r.is_worked === 1
+  pkey: r.id, date: r.d, holiday: r.reason, shifts: String(r.shifts || ALL_SHIFTS).split(','),
+  linePkey: r.line_id ?? null, isWorked: r.is_worked === 1
 })
 
-/** Holidays of one year: line 0 = every holiday; a line = that line's and the all-lines ones (as SandMan). */
-export async function listHolidays (pool, customerPkey, year, linePkey) {
+/** Holidays of one year: line 0 = every holiday; a line = that line's and the all-lines ones (as SandMan).
+ *  Only whole-plant days (area_id NULL); stops for one maintenance area are not holidays. */
+export async function listHolidays (pool, year, linePkey) {
   const y = Number(year)
   if (!Number.isInteger(y) || y < 2000 || y > 2100) throw new AuthError('Year is not valid.')
-  const params = [customerPkey, `${y}-01-01`, `${y + 1}-01-01`]
+  const params = [`${y}-01-01`, `${y + 1}-01-01`]
   let lineSql = ''
-  if (linePkey) { lineSql = 'AND (foundry_line_pkey IS NULL OR foundry_line_pkey = ?)'; params.push(linePkey) }
+  if (linePkey) { lineSql = 'AND (line_id IS NULL OR line_id = ?)'; params.push(linePkey) }
   const [rows] = await pool.query(
-    `SELECT pkey, DATE_FORMAT(holiday_date, '%Y-%m-%d') AS d, holiday, shift, foundry_line_pkey, is_worked
-       FROM holiday WHERE customer_pkey = ? AND deleted = 0 AND holiday_date >= ? AND holiday_date < ? ${lineSql}
-      ORDER BY holiday_date, pkey`, params)
+    `SELECT id, DATE_FORMAT(day, '%Y-%m-%d') AS d, reason, shifts, line_id, is_worked
+       FROM no_production_day WHERE area_id IS NULL AND day >= ? AND day < ? ${lineSql}
+      ORDER BY day, id`, params)
   return rows.map(view)
 }
 
-export async function saveHoliday (pool, customerPkey, pkey, h, actor) {
+/** Adds (pkey null) or changes a holiday. who = { userPkey, customerName } of the signed-in user. */
+export async function saveHoliday (pool, pkey, h, who) {
   const vals = [h.date, h.holiday, h.shifts.join(','), h.linePkey, h.isWorked ? 1 : 0]
   if (!pkey) {
+    const plantId = await ensurePlant(pool, who.customerName)
     const [res] = await pool.query(
-      `INSERT INTO holiday (customer_pkey, holiday_date, holiday, shift, foundry_line_pkey, is_worked, created_by)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`, [customerPkey, ...vals, actor])
+      `INSERT INTO no_production_day (plant_id, day, reason, shifts, line_id, is_worked, created_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`, [plantId, ...vals, who.userPkey ?? null])
     return res.insertId
   }
   const [res] = await pool.query(
-    `UPDATE holiday SET holiday_date = ?, holiday = ?, shift = ?, foundry_line_pkey = ?, is_worked = ?,
-            last_updated_by = ?, version = version + 1
-      WHERE pkey = ? AND customer_pkey = ? AND deleted = 0`, [...vals, actor, pkey, customerPkey])
+    'UPDATE no_production_day SET day = ?, reason = ?, shifts = ?, line_id = ?, is_worked = ? WHERE id = ? AND area_id IS NULL',
+    [...vals, pkey])
   if (!res.affectedRows) throw new AuthError('That holiday no longer exists. Reload the page.')
   return pkey
 }
 
-export async function deleteHoliday (pool, customerPkey, pkey, actor) {
-  const [res] = await pool.query(
-    'UPDATE holiday SET deleted = 1, last_updated_by = ? WHERE pkey = ? AND customer_pkey = ? AND deleted = 0',
-    [actor, pkey, customerPkey])
+export async function deleteHoliday (pool, pkey) {
+  const [res] = await pool.query('DELETE FROM no_production_day WHERE id = ? AND area_id IS NULL', [pkey])
   if (!res.affectedRows) throw new AuthError('That holiday no longer exists. Reload the page.')
 }
 

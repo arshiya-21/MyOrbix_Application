@@ -91,8 +91,7 @@
     if (st.pushing || st.publishing) return;
     push().then(function () { if (!st.err) toast('Saved.'); else toast('Not saved: ' + st.err); });
   }
-  // a drawing not saved yet: the browser asks before the page is left (it is also kept in this browser)
-  addEventListener('beforeunload', function (e) { if (C.canEdit && meta().unsynced) { e.preventDefault(); e.returnValue = ''; } });
+  // no "Changes you made may not be saved" prompt: a drawing not saved yet is kept in this browser and is back after a refresh
   function flush() {
     if (st.pushing) return new Promise(function (r) { setTimeout(r, 300); }).then(flush);
     return meta().unsynced ? push() : Promise.resolve();

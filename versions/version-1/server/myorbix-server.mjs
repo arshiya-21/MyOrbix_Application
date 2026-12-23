@@ -15,12 +15,17 @@
 // Database settings: myorbix-db/config/orbix-context.xml + orbix.properties.
 import { createServer } from 'node:http'
 import { readFile, stat } from 'node:fs/promises'
-import { createReadStream } from 'node:fs'
+import { createReadStream, readFileSync } from 'node:fs'
 import { dirname, join, extname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { loadConfig } from '../../../myorbix-db/lib/config.js'
+import { loadConfig, parseProperties } from '../../../myorbix-db/lib/config.js'
+import { createCors, parseOrigins } from './cors.mjs'
 import { createCentralPool, createCustomerPools } from '../../../myorbix-db/lib/db.js'
 import { setUpCentralDb, readCentralSchema } from '../../../myorbix-db/lib/central-setup.js'
+import { ensureEquipmentSymbols } from '../../../myorbix-db/lib/equipment-symbols.js'
+import { createSymbolsApi } from './symbols-api.mjs'
+import { createDataSourcesApi } from './data-sources-api.mjs'
+import { loadSecretKey } from '../../../myorbix-db/lib/secret-box.js'
 import {
   AuthError, signInUser, signInSuperAdmin, validateNewPassword, changeOwnPassword
 } from '../../../myorbix-db/lib/auth.js'
@@ -37,8 +42,11 @@ import { createRequestsApi, LEAD_PAGES, leadScript } from './requests-api.mjs'
 import { loadCaptchaConfig } from './recaptcha.mjs'
 import { createInviteLinks } from './invite-links.mjs'
 import { createRegisterPage } from './register-page.mjs'
+import { createJoinPage } from './join-page.mjs'
+import { createResetPage } from './reset-page.mjs'
+import { createActivityLog } from './activity-log.mjs'
 import { loadMailConfig, createTransport, createMailWorker, requeueStuck } from '../../../myorbix-db/lib/mailer.js'
-import { MIME, parseCookies, cookie, safeFilePath, readJson, createRateLimit, send, sendJson as json } from './http-util.mjs'
+import { MIME, parseCookies, cookie, safeFilePath, readJson, createRateLimit, createFailureLimit, send, sendJson as json } from './http-util.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const APP = join(HERE, '..', 'app')
@@ -52,7 +60,7 @@ const USER_COOKIE = 'orbix_sid'
 const SA_COOKIE = 'JSESSIONID' // as SandMan's servlet session cookie
 const SA_IDLE_MS = 59 * 60 * 1000 // SandMan web.xml session-timeout 59
 const MOSA_START = '/mosa/admin/dashboard'
-const MOSA_PAGE_RE = /^\/mosa\/admin\/(?:dashboard|customers|customers\/\d{1,9}|requests|lite_modules)$/
+const MOSA_PAGE_RE = /^\/mosa\/admin\/(?:dashboard|customers|customers\/\d{1,9}(?:\/(?:details|database|lines|modules|subscription|admin|users|activity))?|requests|lite_modules)\/?$/
 const IDLE_MS = 8 * 60 * 60 * 1000 // 8 hours without use
 const REMEMBER_SEC = 30 * 24 * 60 * 60 // "Keep me signed in": cookie kept 30 days (server restart still ends it)
 const USER_HOME = '/user/dashboard' // as SandMan: after sign-in users land on /user/dashboard
@@ -60,6 +68,10 @@ const PROTECTED = [/^\/user\/dashboard$/, /^\/admin\.html$/, /^\/index\.html$/, 
 const AUTH_SCRIPT = '<script src="/assets/auth-client.js"></script>'
 
 const cfg = loadConfig(join(DB_DIR, 'orbix-context.xml'), join(DB_DIR, 'orbix.properties'))
+// CORS (as SandMan CleanCorsFilter): the server's own addresses plus orbix.cors.allowed_origins in orbix.properties
+const CORS_ORIGINS = [...new Set([PUBLIC_URL, `http://localhost:${PORT}`, `http://127.0.0.1:${PORT}`,
+  ...parseOrigins(parseProperties(readFileSync(join(DB_DIR, 'orbix.properties'), 'utf8'))['orbix.cors.allowed_origins'])].map((o) => o.toLowerCase()))]
+const cors = createCors({ allowed: CORS_ORIGINS })
 // The central database, its tables and the demo account's tables (customer-schema.sql) are created here when missing.
 // Other customer databases are created when a customer is added.
 try {
@@ -69,17 +81,43 @@ try {
   process.stdout.write(`${new Date().toISOString()} central database ${cfg.centralDb}: could not be checked or created - ${err.message}. Sign-in and the console will not work until MySQL and the login in orbix.properties are right.\n`)
 }
 const central = createCentralPool(cfg)
+// Equipment drawings shared by every customer (orbix_dev.equipment_symbol): added from the seed file when missing.
+try {
+  const seed = JSON.parse(await readFile(join(DB_ROOT, 'schema', 'equipment-symbols.json'), 'utf8'))
+  const sym = await ensureEquipmentSymbols(central, seed)
+  process.stdout.write(`${new Date().toISOString()} equipment symbols: ${sym.total} (${sym.added} added)\n`)
+} catch (err) {
+  process.stdout.write(`${new Date().toISOString()} equipment symbols: could not be checked - ${err.message}. Equipment pictures will not show.\n`)
+}
 const customerPools = createCustomerPools()
-const userSessions = createSessionStore({ idleMs: IDLE_MS })
+const activity = createActivityLog({ central, log: (m) => log(m), idleMs: IDLE_MS }) // log is defined below
+const userSessions = createSessionStore({ idleMs: IDLE_MS, onEnd: activity.onEnd })
 const saSessions = createSessionStore({ idleMs: SA_IDLE_MS })
-const loginLimit = createRateLimit({ max: 10, windowMs: 5 * 60 * 1000 })
+// Wrong sign-ins per address. One account locks itself after 5 wrong passwords (lib/auth.js); this only stops
+// one address trying many user names. Right sign-ins do not count, so an office on one line is not blocked.
+const loginFails = createFailureLimit({ max: 30, windowMs: 15 * 60 * 1000 })
+const TOO_MANY = 'Too many wrong sign-ins from this network. Wait 15 minutes and try again.'
+/** Runs a sign-in; a wrong one counts against the address. */
+async function guarded (key, signIn) {
+  try { return await signIn() } catch (err) { if (err instanceof AuthError) loginFails.fail(key); throw err }
+}
 const schemaSql = await readFile(join(DB_ROOT, cfg.schemaFile), 'utf8')
 
 const log = (msg) => process.stdout.write(`${new Date().toISOString()} ${msg}\n`)
 const access = createAccessCache(central)
 const logoApi = createLogoApi({ central, access, log })
-const teamApi = createTeamApi({ central, userSessions, access, log })
+const teamApi = createTeamApi({ central, userSessions, access, log, baseUrl: PUBLIC_URL, activity })
 const loopsApi = createLoopsApi({ central, customerPools, access, log })
+const symbolsApi = createSymbolsApi({ central, log })
+// AES-256 key for data source passwords (orbix.secret.key); without it sources can be listed but not saved or tested.
+let secretKey = null
+try {
+  secretKey = loadSecretKey(join(DB_DIR, 'orbix.properties'))
+  log(`data source passwords: ${secretKey ? 'encryption key loaded' : 'no orbix.secret.key - run node tools/make-secret-key.js in myorbix-db'}`)
+} catch (err) {
+  log(`data source passwords: ${err.message}`)
+}
+const dataSourcesApi = createDataSourcesApi({ central, customerPools, rights: loopsApi.rights, secretKey, log })
 const connectionsApi = createConnectionsApi({ central, customerPools, log })
 const adminApi = createAdminApi({ central, customerPools, access, log })
 const captcha = loadCaptchaConfig(join(DB_DIR, 'orbix.properties'))
@@ -87,9 +125,16 @@ const LEAD_SCRIPT = leadScript(captcha)
 const requestsApi = createRequestsApi({ central, log, baseUrl: PUBLIC_URL, captcha })
 const inviteLinks = createInviteLinks({ central, log, baseUrl: PUBLIC_URL })
 const registerPage = createRegisterPage({ cfg, central, customerPools, schemaSql, log })
-const mosaApi = createMosaApi({ cfg, central, customerPools, schemaSql, userSessions, access, logoApi, log })
+const joinPage = createJoinPage({ central, log, activity })
+const resetPage = createResetPage({ central, userSessions, access, log, activity })
+const mosaApi = createMosaApi({ cfg, central, customerPools, schemaSql, userSessions, access, logoApi, log, baseUrl: PUBLIC_URL, activity })
 
 const redirect = (res, to) => send(res, 302, '', { Location: to })
+
+// One sign-in per browser, as SandMan (one session): signing in at /home ends a super admin session, and the other way round.
+// The super admin cookie is only sent to /mosa, so /home can clear it but not read it; that session then expires unused.
+const clearUserCookie = () => cookie(USER_COOKIE, '', { path: '/', sameSite: 'Lax', clear: true })
+const clearSaCookie = () => cookie(SA_COOKIE, '', { path: '/mosa', sameSite: 'Strict', clear: true })
 
 function userOf (req) {
   const sid = parseCookies(req.headers.cookie)[USER_COOKIE]
@@ -131,15 +176,21 @@ async function sendLeadPage (res, name) {
 
 // ---- customer users (/home) -------------------------------------------------
 async function userLogin (req, res) {
-  if (!loginLimit(`user:${req.socket.remoteAddress}`)) return json(res, 429, { error: 'Too many attempts. Wait a few minutes and try again.' })
+  const key = `user:${req.socket.remoteAddress}`
+  if (loginFails.blocked(key)) return json(res, 429, { error: TOO_MANY })
   const body = await readJson(req)
-  const user = await signInUser(central, customerPools, body.userName, body.password)
+  const user = await guarded(key, () => signInUser(central, customerPools, body.userName, body.password).catch((err) => {
+    if (err instanceof AuthError && err.result) activity.refused(req, body.userName, err)
+    throw err
+  }))
   const old = parseCookies(req.headers.cookie)[USER_COOKIE]
-  userSessions.destroy(old)
+  userSessions.destroy(old, 'revoked')
   const sid = userSessions.create(user)
+  const activityId = await activity.signedIn(req, sid, user)
+  if (activityId) userSessions.update(sid, { ...user, activityId })
   log(`sign-in ${user.userName} (${user.customerName})`)
   json(res, 200, { user: publicUser(user) }, {
-    'Set-Cookie': cookie(USER_COOKIE, sid, { path: '/', sameSite: 'Lax', maxAgeSec: body.remember ? REMEMBER_SEC : null })
+    'Set-Cookie': [cookie(USER_COOKIE, sid, { path: '/', sameSite: 'Lax', maxAgeSec: body.remember ? REMEMBER_SEC : null }), clearSaCookie()]
   })
 }
 const publicUser = (u) => ({
@@ -166,19 +217,23 @@ async function changePassword (req, res) {
   await changeOwnPassword(central, user.userPkey, body.current, validateNewPassword(body))
   userSessions.update(sid, { ...user, mustChangePassword: false })
   log(`password changed by ${user.userName}`)
+  activity.change(req, { by: { type: 'customer_user', pkey: user.userPkey }, customerPkey: user.customerPkey, action: 'user.password', userPkey: user.userPkey, summary: 'Changed own password' })
   json(res, 200, { ok: true })
 }
 
 // ---- the super admin (/mosa) -------------------------------------------------
 async function adminLogin (req, res) {
-  if (!loginLimit(`sa:${req.socket.remoteAddress}`)) return json(res, 429, { error: 'Too many attempts. Wait a few minutes and try again.' })
+  const key = `sa:${req.socket.remoteAddress}`
+  if (loginFails.blocked(key)) return json(res, 429, { error: TOO_MANY })
   const body = await readJson(req)
-  const admin = await signInSuperAdmin(central, body.userName, body.password)
-  saSessions.destroy(parseCookies(req.headers.cookie)[SA_COOKIE])
+  const admin = await guarded(key, () => signInSuperAdmin(central, body.userName, body.password))
+  const jar = parseCookies(req.headers.cookie)
+  saSessions.destroy(jar[SA_COOKIE])
+  userSessions.destroy(jar[USER_COOKIE], 'revoked') // a customer user signed in in this browser is signed out
   const sid = saSessions.create(admin)
   log(`super admin sign-in ${admin.userName}`)
   json(res, 200, { admin: { userName: admin.userName, name: admin.name } }, {
-    'Set-Cookie': cookie(SA_COOKIE, sid, { path: '/mosa', sameSite: 'Strict' })
+    'Set-Cookie': [cookie(SA_COOKIE, sid, { path: '/mosa', sameSite: 'Strict' }), clearUserCookie()]
   })
 }
 
@@ -198,6 +253,8 @@ async function route (req, res) {
   if (await requestsApi.handlePublic(req, res, path, method)) return
   if (await inviteLinks(req, res, path, method)) return
   if (await registerPage(req, res, path, method)) return
+  if (await joinPage(req, res, path, method)) return
+  if (await resetPage(req, res, path, method)) return
   if (path === '/home' && method === 'GET') {
     // as SandMan: /home is the sign-in page; already signed in -> the dashboard
     const { user } = userOf(req)
@@ -208,9 +265,10 @@ async function route (req, res) {
   if (path === '/api/login' && method === 'POST') return userLogin(req, res)
   if (path === '/api/logout' && method === 'POST') {
     userSessions.destroy(userOf(req).sid)
-    return json(res, 200, { ok: true }, { 'Set-Cookie': cookie(USER_COOKIE, '', { path: '/', sameSite: 'Lax', clear: true }) })
+    return json(res, 200, { ok: true }, { 'Set-Cookie': clearUserCookie() })
   }
   if (path === '/api/change-password' && method === 'POST') return changePassword(req, res)
+  if (await activity.handlePage(req, res, path, method, userOf(req).user)) return
   if (path === '/change-password' && method === 'GET') {
     return userOf(req).user ? sendFile(res, join(APP, 'change-password.html'), { 'X-Frame-Options': 'DENY' }) : redirect(res, '/home')
   }
@@ -218,6 +276,8 @@ async function route (req, res) {
     const { user } = userOf(req)
     return user ? json(res, 200, { user: publicUser(user), access: await access.get(user.customerPkey), me: await access.user(user) }) : json(res, 401, { error: 'Not signed in.' })
   }
+
+  if (await symbolsApi(req, res, path, method)) return
 
   if (path === '/api/studio-context.js' && method === 'GET') {
     // read by studio.html before its own scripts: customer, MPM Demo or not, lines, chosen line, edit right
@@ -233,7 +293,7 @@ async function route (req, res) {
     const { sid, admin } = adminOf(req)
     if (path === '/mosa/api/logout' && method === 'POST') {
       saSessions.destroy(sid)
-      return json(res, 200, { ok: true }, { 'Set-Cookie': cookie(SA_COOKIE, '', { path: '/mosa', sameSite: 'Strict', clear: true }) })
+      return json(res, 200, { ok: true }, { 'Set-Cookie': clearSaCookie() })
     }
     if (!admin) return json(res, 401, { error: 'Sign in as the super admin first.' })
     if (path === '/mosa/api/me' && method === 'GET') return json(res, 200, { admin: { userName: admin.userName, name: admin.name } })
@@ -245,6 +305,7 @@ async function route (req, res) {
   if (await logoApi.forUser(req, res, path, method, userOf(req).user)) return
   if (await teamApi(req, res, path, method, userOf(req).user)) return
   if (await loopsApi.handle(req, res, path, method, userOf(req).user)) return
+  if (await dataSourcesApi(req, res, path, method, userOf(req).user)) return
   if (await connectionsApi.handle(req, res, path, method, userOf(req).user)) return
   if (await adminApi(req, res, path, method, url, userOf(req).user)) return
   if (method !== 'GET' && method !== 'HEAD') return send(res, 405, 'Method not allowed')
@@ -273,6 +334,7 @@ async function route (req, res) {
 }
 
 const server = createServer((req, res) => {
+  if (cors(req, res)) return
   route(req, res).catch((err) => {
     if (err instanceof AuthError) return json(res, 400, { error: err.message })
     if (err.status) return json(res, err.status, { error: err.message })
@@ -282,10 +344,12 @@ const server = createServer((req, res) => {
   })
 })
 
+activity.startup()
 server.listen(PORT, '::', () => {
   log(`MyOrbix on http://localhost:${PORT}  (app: ${APP}, central DB: ${cfg.centralDb})`)
   log(captcha ? `reCAPTCHA on for the request forms${captcha.isTest ? ' (Google TEST keys - always pass; put real keys in orbix.properties before go-live)' : ''}` : 'reCAPTCHA off: no keys in orbix.properties')
   if (!process.env.MYORBIX_PUBLIC_URL) log(`note: MYORBIX_PUBLIC_URL is not set; invite e-mail links use ${PUBLIC_URL}. Set it to the live https address on the real server.`)
+  log(`cors: allowed web addresses ${CORS_ORIGINS.join(', ')}`)
 })
 
 // Sends the e-mails queued in mail_outbox, when a mail account is set in orbix.properties.

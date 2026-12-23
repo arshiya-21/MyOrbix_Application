@@ -4,7 +4,6 @@
 // Only the customer admin calls the changing functions; the server checks that before calling.
 import { AuthError } from './auth.js'
 import { sandmanHash } from './password.js'
-import { USER_NAME_RE, MIN_PASSWORD } from './super-admin.js'
 
 /** Pages a role can tick (same keys and order as the Role & Access screen). */
 export const PAGES = Object.freeze(['twin', 'dash', 'eq', 'wos', 'plans', 'stock', 'io', 'masters', 'admin'])
@@ -111,23 +110,20 @@ export function validateUser (body, { isNew }) {
   const extraPages = keyList('Extra pages', body.extraPages, PAGES, problems)
   const removedPages = keyList('Removed pages', body.removedPages, PAGES, problems)
   if (extraPages.some((p) => removedPages.includes(p))) problems.push('A page cannot be both added and removed.')
-  let userName = null
-  let password = null
-  if (isNew) {
-    userName = text(body.userName)
-    password = String(body.password ?? '')
-    if (!USER_NAME_RE.test(userName)) problems.push('User name: 3-100 characters, letters, digits, . _ - only.')
-    if (password.length < MIN_PASSWORD) problems.push(`Temporary password must be at least ${MIN_PASSWORD} characters.`)
-    if (password.length > 200) problems.push('Temporary password is too long.')
-    if (password !== String(body.confirm ?? '')) problems.push('The two passwords are not the same.')
-  }
+  // a new user is invited: they choose their own user name and password from the e-mail (lib/user-invite.js)
+  if (isNew && !u.designation) problems.push('Designation is required.')
+  if (isNew && !u.department) problems.push('Department is required.')
+  const userName = null
+  const password = null
   if (problems.length) throw new AuthError(problems.join(' '))
   return Object.freeze({ ...u, extraPages, removedPages, userName, password })
 }
 
 const USER_COLS = `u.pkey, u.user_name, u.first_name, u.last_name, u.email_id, u.contact_no, u.designation, u.department,
   u.is_admin, u.enabled, u.account_non_locked, u.pwd_reset_required, u.invalid_attempts, u.role_pkey,
-  u.extra_pages, u.removed_pages, r.name AS role_name, r.pages AS role_pages, r.actions AS role_actions`
+  u.extra_pages, u.removed_pages, r.name AS role_name, r.pages AS role_pages, r.actions AS role_actions,
+  (SELECT MAX(t.expires_at) FROM user_token t WHERE t.user_type = 'customer_user' AND t.user_id = u.pkey AND t.purpose = 'invite'
+      AND t.used_at IS NULL AND t.revoked_at IS NULL) AS invite_expires`
 
 const userView = (r) => ({
   pkey: r.pkey, userName: r.user_name, firstName: r.first_name, lastName: r.last_name ?? '',
@@ -136,7 +132,9 @@ const userView = (r) => ({
   isAdmin: r.is_admin === 1, enabled: r.enabled === 1, locked: r.account_non_locked !== 1,
   mustChangePassword: r.pwd_reset_required === 1, invalidAttempts: r.invalid_attempts,
   rolePkey: r.is_admin === 1 ? null : r.role_pkey, role: r.is_admin === 1 ? ADMIN_ROLE : (r.role_name ?? ''),
-  extraPages: json(r.extra_pages), removedPages: json(r.removed_pages)
+  extraPages: json(r.extra_pages), removedPages: json(r.removed_pages),
+  invited: r.user_name == null,
+  inviteExpiresOn: r.user_name == null && r.invite_expires ? new Date(r.invite_expires).toISOString() : null
 })
 
 export async function listUsers (central, customerPkey) {
@@ -181,11 +179,12 @@ const dupUser = (err) => {
 /** New user with a temporary password; must choose their own at first sign-in (pwd_reset_required). */
 export async function createUser (central, customerPkey, u, actor) {
   await roleOfCustomer(central, customerPkey, u.rolePkey)
+  // no user name or password yet: the person sets both from the invite e-mail; until then nobody can sign in as them
   const [res] = await central.query(
     `INSERT INTO users (customer_pkey, user_name, password, first_name, last_name, email_id, contact_no, designation,
                         department, role_pkey, extra_pages, removed_pages, is_admin, enabled, pwd_reset_required, created_by)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, 1, ?)`,
-    [customerPkey, u.userName, sandmanHash(u.password, u.userName), u.firstName, u.lastName || null, u.email,
+     VALUES (?, NULL, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, 0, ?)`,
+    [customerPkey, u.firstName, u.lastName || null, u.email,
       u.contactNo || null, u.designation || null, u.department || null, u.rolePkey,
       JSON.stringify(u.extraPages), JSON.stringify(u.removedPages), u.enabled ? 1 : 0, actor]).catch(dupUser)
   return res.insertId
@@ -218,6 +217,7 @@ export async function setUserLocked (central, customerPkey, userPkey, locked, ac
 /** New temporary password; the user must choose their own at next sign-in. Also unlocks. */
 export async function resetUserPassword (central, customerPkey, userPkey, password, actor) {
   const u = await memberOf(central, customerPkey, userPkey)
+  if (u.user_name == null) throw new AuthError('This person has not joined yet. Send the invite again instead.')
   await central.query(
     `UPDATE users SET password = ?, pwd_reset_required = 1, account_non_locked = 1, invalid_attempts = 0,
             last_updated_by = ? WHERE pkey = ?`, [sandmanHash(password, u.user_name), actor, userPkey])

@@ -56,7 +56,7 @@ input[readonly]{background:#F4F4F0;color:var(--mu)}
 .top .who{margin-left:auto;font-size:14px;color:#C7C8CC}
 .top .who b{color:#fff;font-weight:600}
 .top .btn.ghost{background:transparent;color:#F2F2F3;border-color:rgba(255,255,255,.25);min-height:32px}
-main{max-width:1180px;margin:0 auto;padding:24px}
+main{max-width:1320px;margin:0 auto;padding:24px}
 .head{display:flex;align-items:center;gap:12px;margin:0 0 14px}
 .head h2{font-size:18px}
 .head .count{color:var(--mu);font-size:14px}
@@ -76,6 +76,16 @@ td.mono,.mono{font-family:var(--fm);font-size:13px}
 .chip.off{background:#F1F1EE;color:var(--mu)}
 .chip.warn{background:var(--amb-soft);color:var(--amb)}
 .chip.bad{background:var(--red-soft);color:#8A1F23}
+.uacts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.upages{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 14px}
+.upages label{display:flex;gap:8px;align-items:flex-start;font-weight:500;cursor:pointer}
+.upages input[type=checkbox]{width:16px;height:16px;min-height:0;margin:2px 0 0;padding:0;flex:none;accent-color:var(--gd)}
+.upages small{color:var(--mu)}
+.chk{display:flex;gap:8px;align-items:center;margin-top:28px;font-weight:500}
+.chk input{width:16px;height:16px;min-height:0;margin:0;padding:0;accent-color:var(--gd)}
+.nw{white-space:nowrap}
+.brw{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.upages .g{grid-column:1/-1;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--mu);margin-top:6px}
 .none{color:var(--mu)}
 .empty{padding:28px;text-align:center;color:var(--mu)}
 
@@ -124,6 +134,20 @@ td.cname{white-space:nowrap}
 .head .filters select{width:auto;min-width:150px}
 .badge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--gd);color:#fff;font-size:12px;font-weight:700}
 .grid .full{grid-column:1 / -1}
+/* Customer Details as SandMan Customer Information: read view with Edit, then a label-left form */
+.det-show{position:relative;border:1px solid #EEEEE8;border-radius:6px;padding:16px 20px}
+.det-bar{position:absolute;top:12px;right:14px}
+.det-top{padding-right:80px}
+.det-l{margin:0 0 6px;line-height:1.5;overflow-wrap:anywhere}
+.det-k{color:var(--mut)}
+.det-name{font-weight:700}
+.det-h{font-size:15px;margin:16px 0 8px;padding-top:12px;border-top:1px solid #EEEEE8}
+.det-logo{display:block;max-width:150px;max-height:62px;object-fit:contain;margin-top:6px;border:1px solid #EEEEE8;border-radius:6px;padding:3px;background:#fff}
+.hform{display:grid;grid-template-columns:150px minmax(0,1fr) 150px minmax(0,1fr);gap:12px 18px;align-items:center;margin:0 0 18px}
+.hform label{text-align:right;font-weight:600;font-size:14px;margin:0}
+.hform input,.hform select{width:100%;min-width:0}
+@media (max-width:820px){.hform{grid-template-columns:130px minmax(0,1fr)}}
+@media (max-width:520px){.hform{grid-template-columns:1fr;gap:4px}.hform label{text-align:left;margin-top:8px}.det-top{padding-right:0}.det-bar{position:static;margin-bottom:8px}}
 textarea{width:100%;padding:9px 11px;border:1px solid var(--ln);border-radius:6px;font:inherit;background:#fff;color:var(--tx);resize:vertical}
 textarea:focus{border-color:var(--gd);outline:none}
 .kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 18px;margin:0 0 18px;font-size:14px}
@@ -174,3 +198,52 @@ td.strong{font-weight:700;color:#A3262B}
 }
 .chip{white-space:nowrap}
 #dashView table{min-width:860px}
+/* Dashboard lines: SandMan's bordered grid (two-level headers, customer once over its lines, action icons) */
+table.sgrid{border:1px solid var(--ln)}
+table.sgrid th{text-align:center;text-transform:none;letter-spacing:0;font-size:13px;font-weight:700;color:var(--tx);background:#F4F5EF;border:1px solid var(--ln);padding:8px 10px}
+table.sgrid td{border:1px solid #E8E8E2;padding:8px 10px}
+table.sgrid tr:last-child td{border-bottom:1px solid #E8E8E2}
+table.sgrid td.cname{vertical-align:top;background:#fff}
+table.sgrid td.nowrap{white-space:nowrap}
+table.sgrid .link{font-weight:600;text-align:left}
+td.acts-c{white-space:nowrap;text-align:center}
+.act{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;margin:0 1px;border:1px solid transparent;border-radius:6px;background:none;color:var(--gd);cursor:pointer}
+.act img{display:block;width:18px;height:18px;object-fit:contain;transition:transform .12s}
+.act:hover img{transform:scale(1.2)}
+.act:active img{transform:translateY(1.5px)}
+.act:focus-visible{outline:2px solid var(--gd);outline-offset:1px}
+/* Header as SandMan's sa_header: dark bar (#2C2C2C), a 5px line under it (MyOrbix green), upper-case bold menu,
+   the open / current item filled green, drop-downs that open on click, the user menu on the right */
+.top{background:#2C2C2C;border-bottom:5px solid var(--g);box-shadow:0 1px 2px rgba(0,0,0,.4);height:60px;gap:6px}
+.top .brand{text-decoration:none;margin-right:10px}
+.top .menu{margin-left:0;gap:0}
+.top .menu > button,.top .dd-t{text-transform:uppercase;font-weight:700;letter-spacing:.02em;color:rgba(255,255,255,.8);padding:0 17px;font-size:14px}
+.top .menu > button:hover,.top .dd-t:hover,.top .dd-t[aria-expanded=true]{color:#fff;background:var(--gd)}
+.top .menu > button[aria-current=page],.top .dd-t[aria-current=page]{color:#fff;background:var(--gd);font-weight:700}
+.top .menu button[aria-current=page]::after{display:none}
+.top .dd{position:relative;display:flex;align-self:stretch}
+.top .dd-t{display:flex;align-items:center;gap:7px;background:none;border:0;font-family:inherit;cursor:pointer;white-space:nowrap}
+.top .dd-t:focus-visible{outline:2px solid #A6C93A;outline-offset:-4px}
+.top .caret{display:inline-block;width:0;height:0;border-top:5px solid currentColor;border-left:4px solid transparent;border-right:4px solid transparent}
+.top .dd-m{position:absolute;top:100%;left:0;margin-top:5px;min-width:200px;background:#f8f8f8;box-shadow:0 1px 2px rgba(0,0,0,.4);z-index:20;padding:0}
+.top .dd-m.right{left:auto;right:0}
+.top .dd-m button{display:block;width:100%;text-align:left;background:none;border:0;padding:12px 26px;font:inherit;font-size:14px;font-weight:600;text-transform:uppercase;color:#4A4E54;cursor:pointer}
+.top .dd-m button:hover,.top .dd-m button:focus-visible{background:#e7e7e7;outline:none}
+.top .dd-m button[aria-current=page]{color:var(--gdd)}
+.top .dd-who{display:block;padding:10px 26px 8px;font-size:12px;color:var(--mu);border-bottom:1px solid #e2e2e2;white-space:nowrap}
+.top .dd.user{margin-left:auto}
+.top .dd.user .dd-t{text-transform:none}
+
+/* Page title row on every page (SandMan .page-header): bold title, a thin line under it, Back on the right */
+.head{border-bottom:1px solid #E6E6E0;padding-bottom:10px;margin-bottom:18px}
+.head h2{font-size:20px;font-weight:700}
+.head.page-h .btn{margin-left:auto}
+#detailView .cust-head{border-radius:8px;padding:14px 22px;margin-bottom:16px}
+#detailView .cust-head .meta{margin:0}
+.cust-label{font-size:13px;color:var(--mu);font-weight:600}
+#detailView .cust-head h2{font-size:18px}
+#detailView .tabpanel{border-radius:8px;border-top:1px solid var(--ln)}
+td.nowrap{white-space:nowrap}
+.act.warn{color:#A3262B}
+
+@media (max-width:720px){.top{height:auto;flex-wrap:wrap}.top .dd.user{margin-left:auto}}

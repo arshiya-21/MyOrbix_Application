@@ -95,6 +95,25 @@ export function readFileBody (req, max, tooLargeMessage = 'The file is too large
 }
 
 /** Allows `max` attempts per key in `windowMs`. */
+/** Like createRateLimit, but only failures count: blocked(key) checks, fail(key) records one. */
+export function createFailureLimit ({ max, windowMs }) {
+  const hits = new Map()
+  const recent = (key, now) => (hits.get(key) ?? []).filter((t) => now - t < windowMs)
+  return {
+    blocked (key) {
+      const now = Date.now()
+      const r = recent(key, now)
+      if (r.length) hits.set(key, r); else hits.delete(key)
+      return r.length >= max
+    },
+    fail (key) {
+      const now = Date.now()
+      if (hits.size > 10000) for (const k of [...hits.keys()]) if (!recent(k, now).length) hits.delete(k)
+      hits.set(key, [...recent(key, now), now])
+    }
+  }
+}
+
 export function createRateLimit ({ max, windowMs }) {
   const hits = new Map()
   let swept = Date.now()

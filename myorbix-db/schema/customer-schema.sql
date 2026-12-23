@@ -1163,15 +1163,20 @@ CREATE TABLE IF NOT EXISTS no_production_day (
   plant_id    BIGINT UNSIGNED NOT NULL,
   day         DATE            NOT NULL,
   area_id     BIGINT UNSIGNED NULL      COMMENT 'NULL = whole plant',
+  line_id     BIGINT UNSIGNED NULL      COMMENT 'production_line.id; NULL = every line',
+  shifts      VARCHAR(500)    NOT NULL DEFAULT 'All' COMMENT '''All'' or shift names, comma separated',
+  is_worked   TINYINT(1)      NOT NULL DEFAULT 0 COMMENT 'holiday but worked',
   reason      VARCHAR(300)    NOT NULL,
   created_by  BIGINT UNSIGNED NULL,
   created_at  DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   PRIMARY KEY (id),
   UNIQUE KEY uq_no_production_day (plant_id, day, area_id),
   CONSTRAINT fk_no_production_day_plant FOREIGN KEY (plant_id) REFERENCES plant (id),
-  CONSTRAINT fk_no_production_day_area FOREIGN KEY (area_id) REFERENCES maintenance_master (id)
+  KEY ix_no_production_day_day (day),
+  CONSTRAINT fk_no_production_day_area FOREIGN KEY (area_id) REFERENCES maintenance_master (id),
+  CONSTRAINT fk_no_production_day_line FOREIGN KEY (line_id) REFERENCES production_line (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-  COMMENT='No Production Days (NPD): planned stops when maintenance can be done';
+  COMMENT='No Production Days (NPD): planned stops when maintenance can be done; holidays are whole-plant days (area_id NULL)';
 
 CREATE TABLE IF NOT EXISTS app_setting (
   id             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,

@@ -11,13 +11,13 @@ import { MIN_PASSWORD } from '../../../myorbix-db/lib/super-admin.js'
 const ROUTE_RE = /^\/register\/([A-Za-z0-9_-]{43})$/
 const LIMIT = { max: 20, windowMs: 10 * 60 * 1000 } // form posts per address
 const MAX_FORM = 4 * 1024
-const FORM_CSS = '<style>label{display:block;font-weight:600;margin:14px 0 4px}' +
+export const FORM_CSS = '<style>label{display:block;font-weight:600;margin:14px 0 4px}' +
   'input{width:100%;box-sizing:border-box;min-height:40px;padding:0 10px;border:1px solid #C9CCC2;border-radius:6px;font:inherit}' +
   'input:focus{outline:2px solid #56761A;outline-offset:1px}.who{background:#F6F7F3;border-radius:6px;padding:10px 12px;margin:12px 0}' +
   '.err{color:#8A1F23;background:#FBEDEE;border-radius:6px;padding:8px 12px}small{color:#5B6067}button{margin-top:18px;width:100%}</style>'
 
 /** Reads a small url-encoded form; anything else is refused. */
-function readForm (req) {
+export function readForm (req) {
   return new Promise((resolve, reject) => {
     if (!/^application\/x-www-form-urlencoded\b/i.test(req.headers['content-type'] ?? '')) {
       reject(new AuthError('Send the form from the page.'))

@@ -39,7 +39,7 @@
         id: idOf(u.pkey), pkey: u.pkey, name: u.name, role: u.role, dept: u.department || '', email: u.email,
         phone: u.contactNo || '', active: u.enabled !== false, userName: u.userName || '', firstName: u.firstName || '',
         lastName: u.lastName || '', designation: u.designation || '', rolePkey: u.rolePkey, isAdmin: !!u.isAdmin,
-        locked: !!u.locked, mustChangePassword: !!u.mustChangePassword, extraPages: u.extraPages || [],
+        locked: !!u.locked, mustChangePassword: !!u.mustChangePassword, invited: !!u.invited, inviteExpiresOn: u.inviteExpiresOn || null, extraPages: u.extraPages || [],
         removedPages: u.removedPages || [], mods: pagesOf(u, roles), registered: true
       };
     });

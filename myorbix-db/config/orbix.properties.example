@@ -18,3 +18,7 @@ orbix.mail.from_name=MyOrbix
 # Before go-live create real v2 checkbox keys for the MyOrbix domain at https://www.google.com/recaptcha/admin and put them here.
 orbix.recaptcha.site_key=6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI
 orbix.recaptcha.secret=6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe
+
+# Web addresses allowed to call MyOrbix from a browser (CORS, as SandMan web.xml cors.allowed.origins).
+# Comma separated. localhost and MYORBIX_PUBLIC_URL are always allowed.
+orbix.cors.allowed_origins=https://www.example.com,http://192.168.1.11:8000

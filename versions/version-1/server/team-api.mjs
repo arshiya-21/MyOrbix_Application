@@ -7,6 +7,7 @@ import {
   PAGES, ACTIONS, ADMIN_ROLE, listUsers, listRoles, validateUser, createUser, updateUser, setUserEnabled, setUserLocked,
   resetUserPassword, validateRole, createRole, updateRole, deleteRole, usersWithRole
 } from '../../../myorbix-db/lib/team.js'
+import { sendUserInvite, cancelUserInvite } from '../../../myorbix-db/lib/user-invite.js'
 
 const ROUTE_RE = /^\/api\/team((?:\/(?:[a-z]+|\d{1,9})){0,3})$/
 
@@ -29,32 +30,56 @@ export async function teamFor (central, access, me) {
 /**
  * @param {{ central, userSessions, access, log }} deps
  */
-export function createTeamApi ({ central, userSessions, access, log }) {
-  const signOut = (userPkeys) => {
+export function createTeamApi ({ central, userSessions, access, log, baseUrl, activity }) {
+  /** One line in the activity log, by this customer admin. */
+  const note = (req, me, action, userPkey, summary) => activity?.change(req, { by: { type: 'customer_user', pkey: me.userPkey }, customerPkey: me.customerPkey, action, userPkey, summary })
+  const signOut = (userPkeys, reason = 'revoked') => {
     const set = new Set(userPkeys)
-    userSessions.destroyWhere((u) => set.has(u.userPkey))
+    userSessions.destroyWhere((u) => set.has(u.userPkey), reason)
     userPkeys.forEach((p) => access.forgetUser(p))
   }
   const ok = (res, body = { ok: true }) => sendJson(res, 200, body)
+  /** The invite e-mail: the person chooses their own user name and password from it (24 hours, once). */
+  const invite = (me, userPkey) => sendUserInvite(central, {
+    userPkey, customerPkey: me.customerPkey, invitedBy: me.userPkey, inviterName: me.name || me.userName, baseUrl
+  })
 
   const routes = {
     'POST /users': async (req, res, me) => {
       const u = validateUser(await readJson(req), { isNew: true })
       const pkey = await createUser(central, me.customerPkey, u, me.userName)
-      log(`customer ${me.customerPkey} user ${u.userName} created by ${me.userName}`)
-      sendJson(res, 201, { pkey })
+      await invite(me, pkey)
+      log(`customer ${me.customerPkey} user ${pkey} invited by ${me.userName}`)
+      note(req, me, 'user.invite', pkey, 'User added and invite sent')
+      sendJson(res, 201, { pkey, invited: true })
+    },
+    'POST /users/:id/invite': async (req, res, me, [id]) => {
+      await readJson(req)
+      await invite(me, id)
+      log(`customer ${me.customerPkey} user ${id} invite sent again by ${me.userName}`)
+      note(req, me, 'user.invite', id, 'Invite sent again')
+      ok(res)
+    },
+    'POST /users/:id/cancel': async (req, res, me, [id]) => {
+      await readJson(req)
+      await cancelUserInvite(central, me.customerPkey, id)
+      log(`customer ${me.customerPkey} user ${id} invite cancelled by ${me.userName}`)
+      note(req, me, 'user.cancel', id, 'Invite cancelled')
+      ok(res)
     },
     'POST /users/:id': async (req, res, me, [id]) => {
       await updateUser(central, me.customerPkey, id, validateUser(await readJson(req), { isNew: false }), me.userName)
       signOut([id])
       log(`customer ${me.customerPkey} user ${id} changed by ${me.userName}`)
+      note(req, me, 'user.update', id, 'User details or access changed')
       ok(res)
     },
     'POST /users/:id/active': async (req, res, me, [id]) => {
       const active = Boolean((await readJson(req)).active)
       await setUserEnabled(central, me.customerPkey, id, active, me.userName)
-      if (!active) signOut([id])
+      if (!active) signOut([id], 'disabled')
       log(`customer ${me.customerPkey} user ${id} ${active ? 'enabled' : 'DISABLED'} by ${me.userName}`)
+      note(req, me, 'user.active', id, active ? 'User enabled' : 'User disabled')
       ok(res)
     },
     'POST /users/:id/lock': async (req, res, me, [id]) => {
@@ -62,18 +87,21 @@ export function createTeamApi ({ central, userSessions, access, log }) {
       await setUserLocked(central, me.customerPkey, id, locked, me.userName)
       if (locked) signOut([id])
       log(`customer ${me.customerPkey} user ${id} ${locked ? 'LOCKED' : 'unlocked'} by ${me.userName}`)
+      note(req, me, 'user.lock', id, locked ? 'User locked' : 'User unlocked')
       ok(res)
     },
     'POST /users/:id/password': async (req, res, me, [id]) => {
       await resetUserPassword(central, me.customerPkey, id, validateNewPassword(await readJson(req)), me.userName)
       signOut([id])
       log(`customer ${me.customerPkey} user ${id} password reset by ${me.userName}`)
+      note(req, me, 'user.password', id, 'Temporary password set')
       ok(res)
     },
     'POST /roles': async (req, res, me) => {
       const r = validateRole(await readJson(req))
       const pkey = await createRole(central, me.customerPkey, r, me.userName)
       log(`customer ${me.customerPkey} role "${r.name}" created by ${me.userName}`)
+      note(req, me, 'role.create', null, `Role added: ${r.name}`)
       sendJson(res, 201, { pkey })
     },
     'POST /roles/:id': async (req, res, me, [id]) => {
@@ -81,12 +109,14 @@ export function createTeamApi ({ central, userSessions, access, log }) {
       await updateRole(central, me.customerPkey, id, r, me.userName)
       signOut(await usersWithRole(central, me.customerPkey, id))
       log(`customer ${me.customerPkey} role ${id} ("${r.name}") changed by ${me.userName}`)
+      note(req, me, 'role.update', null, `Role changed: ${r.name}`)
       ok(res)
     },
     'POST /roles/:id/delete': async (req, res, me, [id]) => {
       await readJson(req)
       await deleteRole(central, me.customerPkey, id, me.userName)
       log(`customer ${me.customerPkey} role ${id} deleted by ${me.userName}`)
+      note(req, me, 'role.delete', null, `Role ${id} deleted`)
       ok(res)
     }
   }

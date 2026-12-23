@@ -50,7 +50,7 @@ export function createAdminApi ({ central, customerPools, access, log }) {
       const line = lineParam ? (await lineOf(central, user.customerPkey, lineParam)).pkey : 0
       const [weekly, list] = await Promise.all([
         getWeeklyHoliday(central, user.customerPkey),
-        listHolidays(await poolOf(user.customerPkey), user.customerPkey, year, line)
+        listHolidays(await poolOf(user.customerPkey), year, line)
       ])
       return sendJson(res, 200, { year, line, weekdays: WEEKDAYS, weekly, lines, holidays: list })
     }
@@ -65,13 +65,13 @@ export function createAdminApi ({ central, customerPools, access, log }) {
     }
     const pool = await poolOf(user.customerPkey)
     if (del) {
-      await deleteHoliday(pool, user.customerPkey, Number(id), user.userName)
+      await deleteHoliday(pool, Number(id))
       log(`${who} holiday ${id} deleted by ${user.userName}`)
       return sendJson(res, 200, { ok: true })
     }
     const h = validateHoliday(body)
     if (h.linePkey) await lineOf(central, user.customerPkey, h.linePkey)
-    const pkey = await saveHoliday(pool, user.customerPkey, id ? Number(id) : null, h, user.userName)
+    const pkey = await saveHoliday(pool, id ? Number(id) : null, h, { userPkey: user.userPkey, customerName: user.customerName })
     log(`${who} holiday ${pkey} (${h.date}) ${id ? 'changed' : 'added'} by ${user.userName}`)
     sendJson(res, id ? 200 : 201, { pkey })
   }

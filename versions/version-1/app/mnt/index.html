@@ -463,8 +463,12 @@ body.dash-only .topbar{display:none}body.dash-only .page{padding-top:18px}
    Replaces the platform services (db, user, assets, downloads) with the same API, kept in this browser
    (localStorage for documents, IndexedDB for uploaded files). Seeded once with the MyOrbix sample plant.
    For production, swap this file for the backend calls in docs/PORTING_GUIDE.md. */
+/* MyOrbix 23 Dec: a signed-in customer (the shell's ORBIX_CUSTOMER) gets an empty store of their own, no sample plant,
+   and every change is made under their own user, never the sample user 'u1' */
+window.OX_REAL=(function(){ try{ return (window.parent!==window&&parent.ORBIX_CUSTOMER)||null }catch(e){ return null } })();
 (function(){
-  var KEY='orbix-mpm-v1', ME='u1';
+  var OC=window.OX_REAL;
+  var KEY=OC?'orbix-mpm-v1#c'+OC.customerPkey:'orbix-mpm-v1', ME=OC?'db'+OC.userPkey:'u1';
   var store={}, listeners=[];
   function shiftDates(o,n){ if(!n)return o; var re=/^(\d{4})-(\d{2})-(\d{2})/;
     (function walk(x){ if(Array.isArray(x)){x.forEach(function(v,i){ if(typeof v==='string'&&re.test(v))x[i]=sh(v); else if(v&&typeof v==='object')walk(v)})}
@@ -481,7 +485,8 @@ body.dash-only .topbar{display:none}body.dash-only .page{padding-top:18px}
     persist(); }
   function load(){ try{var s=JSON.parse(localStorage.getItem(KEY)||'null'); if(s&&s.docs){store=s.docs;return true}}catch(e){} return false; }
   var pT=0; function persist(){ clearTimeout(pT); pT=setTimeout(function(){ try{localStorage.setItem(KEY,JSON.stringify({v:1,docs:store}))}catch(e){console.warn('MyOrbix store: could not save',e)} },60); }
-  if(!load()) seed();
+  if(!load()&&!OC) seed();
+  if(OC&&OC.me&&OC.me.name&&!store['members/'+ME]){ store['members/'+ME]={at:new Date().toISOString(),name:OC.me.name}; persist(); }
   function depth(p){return p.split('/').length}
   function snapDoc(path){var d=store[path];return{id:path.split('/').pop(),exists:d!==undefined,data:function(){return d===undefined?undefined:JSON.parse(JSON.stringify(d))},metadata:{fromCache:false}}}
   function notify(){ listeners.forEach(function(l){ try{l()}catch(e){console.error(e)} }) }
@@ -504,7 +509,7 @@ body.dash-only .topbar{display:none}body.dash-only .page{padding-top:18px}
       onSnapshot:function(cb){ var f=function(){cb(snapDoc(p))}; listeners.push(f); setTimeout(f,0); return function(){ listeners=listeners.filter(function(x){return x!==f}) } } } }
   };
   var user={ id:async function(){return ME}, isOwner:async function(){return true}, canEdit:async function(){return true}, can:async function(){return true},
-    profiles:async function(ids){ var N={}; try{N=JSON.parse(document.getElementById('orbix-seed').textContent).names||{}}catch(e){} var o={}; ids.forEach(function(i){ var m=store['members/'+i]; o[i]={name:N[i]||(m&&m.name)||i} }); return o },
+    profiles:async function(ids){ var N={}; if(!OC) try{N=JSON.parse(document.getElementById('orbix-seed').textContent).names||{}}catch(e){} var o={}; ids.forEach(function(i){ var m=store['members/'+i]; o[i]={name:N[i]||(m&&m.name)||i} }); return o },
     search:async function(q){ q=String(q||'').toLowerCase(); try{ var T=window.parent!==window&&parent.OX_TEAM; if(T&&T.on) return T.users().filter(function(u){return u.active&&u.name.toLowerCase().indexOf(q)>=0}).map(function(u){return{id:u.id,name:u.name}}) }catch(e){} return Object.keys(store).filter(function(k){return k.indexOf('members/')===0}).map(function(k){return{id:k.slice(8),name:store[k].name||''}}).filter(function(u){return u.name.toLowerCase().indexOf(q)>=0}) } };
   // files: IndexedDB, served as object URLs
   var URLS={}, idb=null;
@@ -514,7 +519,11 @@ body.dash-only .topbar{display:none}body.dash-only .page{padding-top:18px}
       await new Promise(function(res,rej){ var tx=d.transaction('f','readwrite'); tx.objectStore('f').put(file,id); tx.oncomplete=res; tx.onerror=function(){rej(tx.error)} });
       URLS[id]=URL.createObjectURL(file); return {id:id,url:URLS[id],contentType:file.type} } };
   var LOOPIMG={};
-  function loopPic(bid){ if(LOOPIMG[bid]) return LOOPIMG[bid]; var u='';
+  /* MyOrbix 23 Dec: the picture of a Digital Twin equipment comes from the central database (orbix_dev.equipment_symbol),
+     found by its equipment type, so it shows even when the Studio is not open. Borrowing from the open Studio is kept
+     only for older records that do not know their type. */
+  function loopType(bid){ for(var k in store){ if(k.indexOf('equipment/')===0&&store[k]&&store[k].blk===bid&&store[k].btype) return String(store[k].btype) } return '' }
+  function loopPic(bid){ if(LOOPIMG[bid]) return LOOPIMG[bid]; var t=loopType(bid); if(/^[A-Za-z0-9_-]{1,80}$/.test(t)) return (LOOPIMG[bid]='/api/symbols/'+t+'.svg'); var u='';
     try{ var w=parent.document.getElementById('app').contentWindow, d=w.document, g=d.getElementById('bk_'+bid), im=g&&(g.querySelector('image.smi-still')||g.querySelector('image'));
       if(im) u=im.getAttribute('href')||im.getAttribute('xlink:href')||'';
       if(false && !u && g){ try{ var bb=g.getBBox(); if(bb&&bb.width>0){ u='svg:<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+bb.x+' '+bb.y+' '+bb.width+' '+bb.height+'" preserveAspectRatio="xMidYMid meet">'+g.innerHTML.replace(/<text[\s\S]*?<\/text>/g,'')+'</svg>' } }catch(x){} }
@@ -812,7 +821,7 @@ function matBar(){return (()=>{const ev=matEvery(),L=S.mat&&S.mat.last,C=S.mat&&
 function woTabs(cur){const n=Object.values(S.wos).filter(isShort).length;
   return `<div class="wo-tabs" role="tablist"><button role="tab" aria-selected="${cur==='wos'}" class="${cur==='wos'?'on':''}" data-act="go" data-v="wos">Work orders</button><button role="tab" aria-selected="${cur==='short'}" class="${cur==='short'?'on':''}" data-act="go" data-v="short">Material shortages${n?`<span class="cnt">${n}</span>`:''}</button></div>`}
 function vShort(){
-  if(!orbixO()&&!window.__ivSeed){window.__ivSeed=1;const fr=document.createElement('iframe');fr.src='legacy.html?seed=1&v=20261217';fr.style.cssText='position:absolute;width:1px;height:1px;opacity:0;border:0;left:-9999px';fr.setAttribute('aria-hidden','true');fr.onload=()=>setTimeout(()=>{render();fr.remove()},600);document.body.appendChild(fr)}
+  if(!orbixO()&&!window.__ivSeed&&!window.OX_REAL){window.__ivSeed=1;const fr=document.createElement('iframe');fr.src='legacy.html?seed=1&v=20261217';fr.style.cssText='position:absolute;width:1px;height:1px;opacity:0;border:0;left:-9999px';fr.setAttribute('aria-hidden','true');fr.onload=()=>setTimeout(()=>{render();fr.remove()},600);document.body.appendChild(fr)}
   const L=shortParts();
   return `<div class="head"><div><div class="crumb">Asset Performance · Maintenance</div><h1>Work orders</h1></div>
     <div style="display:flex;gap:8px"><button class="btn2" data-act="go" data-v="load">▦ Workload view</button>${myRole()?'<button class="btn" data-act="newWO">+ New work order</button>':''}</div></div>
@@ -991,8 +1000,8 @@ function vEmpty(){
     <p class="sub" style="margin:10px 0 22px">Start by registering your equipment, then add PM plans to each one. Work orders are created automatically when a plan falls due.</p>
     <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
     <button class="btn" data-act="go" data-v="eqf">+ Register first equipment</button>
-    <button class="btn2" data-act="sample">Load sample foundry data</button></div>
-    <p class="s m" style="margin-top:18px">Sample data adds 9 foundry machines with PM plans so you can try the full workflow; delete it later from Settings.</p></div>`;
+    ${window.OX_REAL?'':'<button class="btn2" data-act="sample">Load sample foundry data</button>'}</div>
+    ${window.OX_REAL?'':'<p class="s m" style="margin-top:18px">Sample data adds 9 foundry machines with PM plans so you can try the full workflow; delete it later from Settings.</p>'}</div>`;
 }
 function vTechDash(){
   const mineAll=visWOs(),open=mineAll.filter(w=>w.stage===3||w.stage===4),nw=mineAll.filter(isNewForTech),inp=mineAll.filter(w=>w.stage===4),late=open.filter(woLate);
@@ -1451,7 +1460,7 @@ function vWOs(){
 function vStock(){
   /* 11 Dec: Store stock in the same look as the rest of Maintenance. Parts, SAP stock and purchase requests are the MyOrbix inventory (orbix-mnt-v2); reservations come from these work orders. */
   const O=(()=>{try{return JSON.parse(localStorage.getItem('orbix-mnt-v2')||'null')}catch(e){return null}})();
-  if(!O||!O.mats||!O.mats.length){ if(!window.__ivSeed){ window.__ivSeed=1; const fr=document.createElement('iframe'); fr.src='legacy.html?seed=1&v=20261217'; fr.style.cssText='position:absolute;width:1px;height:1px;opacity:0;border:0;left:-9999px'; fr.setAttribute('aria-hidden','true'); fr.onload=()=>setTimeout(()=>{render();fr.remove()},600); document.body.appendChild(fr) } return '<div class="head"><div><div class="crumb">Asset Performance · Maintenance</div><h1>Inventory</h1><p class="sub">Loading the MyOrbix inventory…</p></div></div>' }
+  if(!O||!O.mats||!O.mats.length){ if(!window.__ivSeed&&!window.OX_REAL){ window.__ivSeed=1; const fr=document.createElement('iframe'); fr.src='legacy.html?seed=1&v=20261217'; fr.style.cssText='position:absolute;width:1px;height:1px;opacity:0;border:0;left:-9999px'; fr.setAttribute('aria-hidden','true'); fr.onload=()=>setTimeout(()=>{render();fr.remove()},600); document.body.appendChild(fr) } return '<div class="head"><div><div class="crumb">Asset Performance · Maintenance</div><h1>Inventory</h1><p class="sub">Loading the MyOrbix inventory…</p></div></div>' }
   const f=S.form,PRQ=O.prq||[];
   const resOf=c=>Object.values(S.wos).filter(w=>w.stage>=1&&w.stage<6).map(w=>({w,q:(w.spares||[]).filter(x=>String(x.sap)===String(c)&&x.st==='Reserved').reduce((a,x)=>a+(+x.q||1),0)})).filter(x=>x.q>0).sort((a,b)=>(b.w.stage>=2)-(a.w.stage>=2)||woSeq(a.w,b.w));
   const shortOf=c=>Object.values(S.wos).filter(w=>w.stage===1&&(w.spares||[]).some(x=>String(x.sap)===String(c)&&x.st==='Short')).sort(woSeq);
@@ -2043,6 +2052,7 @@ const A={
   async addArea(){const t=String(S.form.na||'').trim();if(!t)return;const st=settings();if(await save('settings/main',{techs:st.techs,areas:st.areas.concat([t])})){S.form.na='';S.settings={techs:st.techs,areas:st.areas.concat([t])};render()}},
   async rmArea(d){const st=settings();const areas=st.areas.filter((_,i)=>i!==+d.i);if(await save('settings/main',{techs:st.techs,areas})){S.settings={techs:st.techs,areas};render()}},
   async sample(){
+    if(window.OX_REAL)return;
     if(!ready())return toast('Still loading — try again in a moment.');
     if(Object.keys(S.eq).length)return toast('Data already exists.');
     toast('Loading sample data…');
@@ -2108,7 +2118,7 @@ const A={
     downloadCsv(csv,'work-orders.csv');
   },
   rsCancel(){ S.form.rsOk=0; render(); },
-  restoreSample(){ if(!S.form.rsOk){ S.form.rsOk=1; render(); return; }
+  restoreSample(){ if(window.OX_REAL) return; if(!S.form.rsOk){ S.form.rsOk=1; render(); return; }
     try{['orbix-mpm-v1','orbix-mnt-v2'].forEach(function(k){localStorage.removeItem(k)})}catch(e){}
     toast('Restoring sample data…'); setTimeout(function(){location.reload()},300) },
   async wipe(){
@@ -2342,7 +2352,7 @@ const slowT=setTimeout(()=>{if(!ready()){S.slow=true;schedule()}},10000);
     var area=function(b){ var a=areas.find(function(a){return b.x>=a.x&&b.x<=a.x+(a.w||0)&&b.y>=a.y&&b.y<=a.y+(a.h||0)}); var t=a?String((a.props&&a.props.text)||a.name||''):''; var n=t.replace(/^[A-Z]\s*·\s*/,'').toLowerCase(); return n?n.charAt(0).toUpperCase()+n.slice(1):'Sand plant' };
     var ch=false;
     B.filter(function(b){return b.name&&!NOTEQ_T.test(b.type||'')}).forEach(function(b){ var tag=String(b.name), id=safeId(tag);
-      if(S.eq[id]){ var e0=S.eq[id]; if(e0.blk!==b.id||(!e0.imgId)){ putEq(Object.assign({},e0,{blk:b.id,btype:b.type,imgId:e0.imgId||('loop:'+b.id)})); ch=true } return; } var kind=TYPEN(b.type), dept=area(b);
+      if(S.eq[id]){ var e0=S.eq[id]; if(e0.blk!==b.id||(!e0.imgId)||e0.btype!==b.type){ putEq(Object.assign({},e0,{blk:b.id,btype:b.type,imgId:e0.imgId||('loop:'+b.id)})); ch=true } return; } var kind=TYPEN(b.type), dept=area(b);
       putEq({id:id,tag:tag,name:kind,area:dept,loc:dept,crit:CR[CRITOF(b.type)]||'B',sap:'',make:kind,spec:{},extra:[],imgId:'loop:'+b.id,blk:b.id,btype:b.type,hsrc:'PLC / SCADA tag',runHours:0,hpd:20,runUpdated:today(),createdAt:now(),src:'loop'}); ch=true; });
     if(ch) try{ schedule() }catch(e){}
     return true; }
@@ -2361,7 +2371,7 @@ const slowT=setTimeout(()=>{if(!ready()){S.slow=true;schedule()}},10000);
     [/cyclone|dust|fan/i,['Thermax','DC-12','37','415','1475','18,000 m³/h','3200','Thermax Ltd']],[/pump/i,['KSB','Etanorm 65-200','15','415','2900','60 m³/h','310','KSB Pumps']],
     [/motor|vibration|drive/i,['Siemens','1LE1 IE3','15','415','1460','','140','Siemens India']]];
   var hash=function(t){var h=0;for(var i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))>>>0;return h};
-  function fill(){ if(typeof ready!=='function'||!ready()) return false; var n=0;
+  function fill(){ if(window.OX_REAL) return true; /* MyOrbix customer: no invented nameplates */ if(typeof ready!=='function'||!ready()) return false; var n=0;
     Object.values(S.eq).forEach(function(e){ var sp=e.spec||{}; if(sp.manufacturer) return; var k=K.find(function(x){return x[0].test((e.name||'')+' '+(e.make||''))}); var v=k?k[1]:['Generic','Std','5.5','415','1440','','800','Local supplier'];
       var hh=hash(String(e.tag||e.id)), y=2016+hh%7, m=1+hh%12, d=1+hh%27, pad=function(x){return String(x).padStart(2,'0')};
       var com=y+'-'+pad(m)+'-'+pad(d), war=(y+2)+'-'+pad(m)+'-'+pad(d);
@@ -2375,7 +2385,7 @@ const slowT=setTimeout(()=>{if(!ready()){S.slow=true;schedule()}},10000);
 </script>
 <script>
 /* 11 Dec: every PM plan with a sample SOP (SOP-MNT-001…028) gets the PDF attached; open work orders of that plan carry it too */
-(function(){ var c=0,t=setInterval(function(){ try{ if(!ready()){ if(++c>40) clearInterval(t); return } clearInterval(t); var n=0;
+(function(){ if(window.OX_REAL) return; /* MyOrbix customer: no sample SOP files */ var c=0,t=setInterval(function(){ try{ if(!ready()){ if(++c>40) clearInterval(t); return } clearInterval(t); var n=0;
   Object.values(S.plans).forEach(function(p){ var m=/^SOP-MNT-0(\d\d)$/.exec(p.sop||''); if(!m||+m[1]<1||+m[1]>28||(p.sopFile&&p.sopFile.id)) return;
     var f={id:'sop:'+p.sop,name:p.sop+'.pdf',type:'application/pdf',at:now()}; putPlan(Object.assign({},p,{sopFile:f})); n++;
     Object.values(S.wos).filter(function(w){return w.planId===p.id&&!(w.sopFile&&w.sopFile.id)}).forEach(function(w){ var x=Object.assign({},w,{sopFile:f,sop:w.sop||p.sop}); S.wos[w.id]=x; save('wos/'+w.id,x) }); });

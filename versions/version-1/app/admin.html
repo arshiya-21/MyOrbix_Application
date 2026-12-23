@@ -31,11 +31,8 @@
         <div class="row"><label for="nuDesig">Designation <i>*</i></label><input id="nuDesig" name="designation" maxlength="120" required autocomplete="off"></div>
         <div class="row"><label for="nuDept">Department <i>*</i></label><input id="nuDept" name="department" maxlength="120" required autocomplete="off"></div>
         <div class="row"><label for="nuRole">Role <i>*</i></label><select id="nuRole" name="rolePkey" required></select></div>
-        <div class="row"><label for="nuUser">User Name <i>*</i></label><input id="nuUser" name="userName" maxlength="100" required autocomplete="off" spellcheck="false"></div>
-        <div class="row"><label for="nuPw">Temporary Password <i>*</i></label>
-          <div class="pair"><input id="nuPw" name="password" type="password" required autocomplete="new-password" placeholder="At least 8 characters"><input id="nuPw2" name="confirm" type="password" required autocomplete="new-password" placeholder="Type it again" aria-label="Confirm temporary password"></div></div>
-        <p class="note">Give the user name and temporary password to the person. They choose their own password the first time they sign in.</p>
-        <div class="acts"><button type="submit" class="btn">Add User</button><button type="reset" class="btn ghost">Reset</button></div>
+        <p class="note">We e-mail the person a link. From it they choose their own user name and password. The link works once, for 24 hours.</p>
+        <div class="acts"><button type="submit" class="btn">Add And Send Invite</button><button type="reset" class="btn ghost">Reset</button></div>
       </div>
     </form>
   </section>
@@ -92,7 +89,7 @@
   </section>
 </main>
 <script src="/assets/admin.js"></script>
-<script src="/assets/admin-users.js"></script>
+<script src="/assets/admin-users.js?v=2"></script>
 <script src="/assets/admin-company.js"></script>
 <script src="/assets/admin-holidays.js"></script>
 <script>window.ADM && ADM.start();</script>

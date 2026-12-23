@@ -28,7 +28,8 @@ window.OX_TEAM_UI = function (P) {
   }
 
   /* ---- Users table ---- */
-  const status = (u) => !u.active ? '<span class="st c-mut">Disabled</span>'
+  const status = (u) => u.invited ? (u.inviteExpiresOn && new Date(u.inviteExpiresOn) > new Date() ? '<span class="st c-amb">Invited</span>' : '<span class="st c-red">Invite expired</span>')
+    : !u.active ? '<span class="st c-mut">Disabled</span>'
     : u.locked ? '<span class="st c-red">Locked</span>'
     : u.mustChangePassword ? '<span class="st c-amb">Must set password</span>'
     : '<span class="st c-grn">Active</span>';
@@ -37,6 +38,9 @@ window.OX_TEAM_UI = function (P) {
     if (u.isAdmin) return '<span class="note">Managed by MPM</span>';
     if (!manage()) return '';
     const k = u.pkey;
+    if (u.invited) return `<span class="ux-a"><button class="btn sm" data-uxe="${k}">Edit</button>`
+      + `<button class="btn sm" data-uxi="${k}">Send invite again</button>`
+      + `<button class="btn sm" data-uxx="${k}">Cancel invite</button></span>`;
     return `<span class="ux-a"><button class="btn sm" data-uxe="${k}">Edit</button>`
       + `<button class="btn sm" data-uxp="${k}">Reset password</button>`
       + (u.active ? `<button class="btn sm" data-uxl="${k}">${u.locked ? 'Unlock' : 'Lock'}</button>` : '')
@@ -46,7 +50,7 @@ window.OX_TEAM_UI = function (P) {
   UTV.users = () => `<section class="pn"><div class="tw"><table class="t"><thead><tr><th>Name</th><th>User name</th><th>Role</th><th>Department</th><th>Email</th><th>Phone</th><th>Status</th><th></th></tr></thead><tbody>${
     st().users.map((u) => `<tr><td><b>${esc(u.name)}</b>${u.designation ? `<br><small class="note">${esc(u.designation)}</small>` : ''}</td><td>${esc(u.userName || '—')}</td><td>${esc(u.role || '—')}</td><td>${esc(u.dept || '—')}</td><td>${esc(u.email || '—')}</td><td>${esc(u.phone || '—')}</td><td>${status(u)}</td><td class="nw">${rowActions(u)}</td></tr>`).join('')
   }</tbody></table></div></section>
-  <p class="note" style="margin:10px 2px">Only people registered for your company are listed. ${manage() ? 'A new user signs in with the temporary password you give and must then choose their own.' : 'Ask your company admin to add people or change access.'}</p>
+  <p class="note" style="margin:10px 2px">Only people registered for your company are listed. ${manage() ? 'A new user gets an e-mail link and chooses their own user name and password. The link works once, for 24 hours.' : 'Ask your company admin to add people or change access.'}</p>
   <style>.ux-a{display:inline-flex;gap:6px;flex-wrap:nowrap;justify-content:flex-end}
   .ux-pg{grid-column:1/-1}.ux-pg .rc-o{margin-bottom:4px;padding:7px 10px}.ux-pg h4{margin:4px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:#6A6D70}
   .ux-pg .ux-gr{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}@media (max-width:700px){.ux-pg .ux-gr{grid-template-columns:1fr}}</style>`;
@@ -69,23 +73,22 @@ window.OX_TEAM_UI = function (P) {
     let rolePkey = cur.rolePkey || roles[0].pkey;
     const v = (x) => esc(x || '');
     dlg(isNew ? 'Add user' : 'Edit ' + u.name, `<div class="fm">
-      ${isNew ? `<div><label for="uxU">User name (to sign in)</label><input class="i" id="uxU" autocomplete="off"></div><div></div>` : `<div><label>User name</label><input class="i" value="${v(u.userName)}" disabled></div><div></div>`}
+      ${isNew ? '' : `<div><label>User name</label><input class="i" value="${v(u.userName || 'Not joined yet')}" disabled></div><div></div>`}
       <div><label for="uxF">First name</label><input class="i" id="uxF" value="${v(cur.firstName)}"></div><div><label for="uxL">Last name</label><input class="i" id="uxL" value="${v(cur.lastName)}"></div>
       <div><label for="uxE">Email</label><input class="i" type="email" id="uxE" value="${v(cur.email)}"></div><div><label for="uxP">Phone</label><input class="i" type="tel" id="uxP" value="${v(cur.phone)}"></div>
       <div><label for="uxD">Department</label><input class="i" id="uxD" value="${v(cur.dept)}"></div><div><label for="uxG">Designation</label><input class="i" id="uxG" value="${v(cur.designation)}"></div>
       <div><label for="uxR">Role</label><select class="i" id="uxR">${opt(roles.map((r) => [r.pkey, r.name]), rolePkey)}</select></div><div></div>
-      ${isNew ? `<div><label for="uxW">Temporary password</label><input class="i" type="password" id="uxW" autocomplete="new-password"></div><div><label for="uxC">Type it again</label><input class="i" type="password" id="uxC" autocomplete="new-password"></div>` : ''}
+      ${isNew ? '<p class="note" style="grid-column:1/-1;margin:0">We e-mail this person a link to choose their own user name and password. It works once, for 24 hours.</p>' : ''}
       <div class="ux-pg" id="uxPg">${pageBoxes(rolePkey, cur.mods || [])}</div></div>`,
     `<button class="btn" id="dxc">Cancel</button><button class="btn p" id="uxOk">${isNew ? 'Add user' : 'Save'}</button>`);
     $('#dxc').onclick = close;
     $('#uxR').onchange = () => { rolePkey = +$('#uxR').value; const r = roles.find((x) => x.pkey === rolePkey); $('#uxPg').innerHTML = pageBoxes(rolePkey, r ? r.mods.slice() : []); };
     $('#uxOk').onclick = () => {
       const val = (id) => ($('#' + id) ? $('#' + id).value.trim() : '');
-      if (isNew && !/^[A-Za-z0-9._-]{3,100}$/.test(val('uxU'))) { err('uxU', '3 to 100 letters, digits, dot, dash or underscore'); return; }
       if (!val('uxF')) { err('uxF', 'Enter the first name'); return; }
       if (!/^\S+@\S+\.\S+$/.test(val('uxE'))) { err('uxE', 'Enter a valid email'); return; }
-      if (isNew && $('#uxW').value.length < MIN_PW) { err('uxW', 'At least ' + MIN_PW + ' characters'); return; }
-      if (isNew && $('#uxW').value !== $('#uxC').value) { err('uxC', 'The two passwords are not the same'); return; }
+      if (isNew && !val('uxD')) { err('uxD', 'Enter the department'); return; }
+      if (isNew && !val('uxG')) { err('uxG', 'Enter the designation'); return; }
       const r = roles.find((x) => x.pkey === rolePkey) || { mods: [] };
       const ticked = $$('[data-uxpg]').filter((c) => c.checked).map((c) => c.dataset.uxpg);
       const shown = $$('[data-uxpg]').map((c) => c.dataset.uxpg);
@@ -93,9 +96,8 @@ window.OX_TEAM_UI = function (P) {
         firstName: val('uxF'), lastName: val('uxL'), email: val('uxE'), contactNo: val('uxP'), department: val('uxD'), designation: val('uxG'),
         rolePkey, extraPages: ticked.filter((k) => !r.mods.includes(k)), removedPages: shown.filter((k) => r.mods.includes(k) && !ticked.includes(k))
       };
-      if (isNew) Object.assign(body, { userName: val('uxU'), password: $('#uxW').value, confirm: $('#uxC').value });
       const b = $('#uxOk'); b.disabled = true;
-      send(isNew ? '/users' : '/users/' + u.pkey, body, isNew ? 'User added. Give them the temporary password.' : 'User saved. They sign in again to get the change.')
+      send(isNew ? '/users' : '/users/' + u.pkey, body, isNew ? 'User added. An invite was e-mailed to ' + body.email + '.' : 'User saved. They sign in again to get the change.')
         .then((okd) => { if (okd) close(); else b.disabled = false; });
     };
   }
@@ -146,6 +148,9 @@ window.OX_TEAM_UI = function (P) {
     const a = $('#uAdd'); if (a) a.onclick = () => (manage() ? editUser(null) : null);
     $$('[data-uxe]').forEach((b) => { b.onclick = () => editUser(byPkey(+b.dataset.uxe)); });
     $$('[data-uxp]').forEach((b) => { b.onclick = () => resetPassword(byPkey(+b.dataset.uxp)); });
+    $$('[data-uxi]').forEach((b) => { b.onclick = () => { const u = byPkey(+b.dataset.uxi); send('/users/' + u.pkey + '/invite', {}, 'Invite sent again to ' + u.email + '. The new link works for 24 hours.'); }; });
+    $$('[data-uxx]').forEach((b) => { b.onclick = () => { const u = byPkey(+b.dataset.uxx);
+      confirmThen('Cancel invite for ' + u.name, esc(u.name) + ' has not joined yet and is removed from the list.', 'Cancel invite', () => send('/users/' + u.pkey + '/cancel', {}, 'Invite cancelled')); }; });
     $$('[data-uxl]').forEach((b) => { b.onclick = () => { const u = byPkey(+b.dataset.uxl);
       if (u.locked) send('/users/' + u.pkey + '/lock', { locked: false }, u.name + ' unlocked');
       else confirmThen('Lock ' + u.name, esc(u.name) + ' is signed out and cannot sign in until unlocked.', 'Lock', () => send('/users/' + u.pkey + '/lock', { locked: true }, u.name + ' locked')); }; });
