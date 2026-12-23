@@ -59,18 +59,21 @@ export function totals (customers) {
 
 const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('no answer in time')), ms))])
 
-/** Per-line figures from one customer's own database. */
-async function customerLineStats (pool, customerPkey) {
-  const q = (sql) => pool.query(sql, [customerPkey]).then(([rows]) => rows)
+/**
+ * Per-line figures from one customer's own database (customer-schema.sql). The database holds one
+ * customer only, so nothing is filtered by customer. Lines are production_line.id (= customer_line.line_pkey).
+ */
+async function customerLineStats (pool) {
+  const q = (sql, params = []) => pool.query(sql, params).then(([rows]) => rows)
   const [readings, conns, loops, tickets] = await Promise.all([
-    q(`SELECT foundry_line_pkey AS line, MAX(read_at) AS last_at, COUNT(*) AS tags
-         FROM tag_reading WHERE customer_pkey = ? AND deleted = 0 GROUP BY foundry_line_pkey`),
-    q(`SELECT foundry_line_pkey AS line, COUNT(*) AS n, SUM(last_test_ok = 0) AS failing, MAX(last_tested_at) AS tested_at
-         FROM db_connection WHERE customer_pkey = ? AND deleted = 0 GROUP BY foundry_line_pkey`),
-    q(`SELECT foundry_line_pkey AS line, MAX(version_no) AS version_no, MAX(created_on) AS published_on
-         FROM design_version WHERE customer_pkey = ? AND deleted = 0 GROUP BY foundry_line_pkey`),
-    pool.query(`SELECT foundry_line_pkey AS line, COUNT(*) AS n FROM alert_ticket
-                 WHERE customer_pkey = ? AND deleted = 0 AND status NOT IN (?) GROUP BY foundry_line_pkey`, [customerPkey, CLOSED_TICKETS]).then(([r]) => r)
+    q(`SELECT pl.line_id AS line, MAX(v.read_at) AS last_at, COUNT(*) AS tags
+         FROM tag_last_value v JOIN process_loop pl ON pl.id = v.loop_id GROUP BY pl.line_id`),
+    q(`SELECT l.id AS line, COUNT(ds.id) AS n, SUM(ds.last_test_ok = 0) AS failing, MAX(ds.last_tested_at) AS tested_at
+         FROM production_line l JOIN data_source ds ON ds.plant_id = l.plant_id OR ds.plant_id IS NULL GROUP BY l.id`),
+    q(`SELECT pl.line_id AS line, MAX(v.version_no) AS version_no, MAX(v.created_at) AS published_on
+         FROM process_loop pl JOIN process_loop_version v ON v.id = pl.published_version_id GROUP BY pl.line_id`),
+    q(`SELECT pl.line_id AS line, COUNT(*) AS n
+         FROM alert_ticket t JOIN process_loop pl ON pl.id = t.loop_id WHERE t.status NOT IN (?) GROUP BY pl.line_id`, [CLOSED_TICKETS])
   ])
   const byLine = (rows) => new Map(rows.map((r) => [r.line, r]))
   return { readings: byLine(readings), conns: byLine(conns), loops: byLine(loops), tickets: byLine(tickets) }
@@ -98,7 +101,7 @@ export async function dashboardData (central, customerPools, now = new Date()) {
     let stats = null
     let dbError = null
     try {
-      stats = await withTimeout(customerLineStats(customerPools.get(c.pkey, c.db_properties), c.pkey), CUSTOMER_TIMEOUT_MS)
+      stats = await withTimeout(customerLineStats(customerPools.get(c.pkey, c.db_properties)), CUSTOMER_TIMEOUT_MS)
     } catch (err) {
       dbError = err.code === 'ER_ACCESS_DENIED_ERROR' ? 'login refused' : err.code === 'ER_BAD_DB_ERROR' ? 'database missing' : (err.message || 'error').slice(0, 80)
     }

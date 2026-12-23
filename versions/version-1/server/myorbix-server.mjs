@@ -36,6 +36,7 @@ import { createLogoApi } from './logo-api.mjs'
 import { createRequestsApi, LEAD_PAGES, leadScript } from './requests-api.mjs'
 import { loadCaptchaConfig } from './recaptcha.mjs'
 import { createInviteLinks } from './invite-links.mjs'
+import { createRegisterPage } from './register-page.mjs'
 import { loadMailConfig, createTransport, createMailWorker, requeueStuck } from '../../../myorbix-db/lib/mailer.js'
 import { MIME, parseCookies, cookie, safeFilePath, readJson, createRateLimit, send, sendJson as json } from './http-util.mjs'
 
@@ -84,7 +85,8 @@ const adminApi = createAdminApi({ central, customerPools, access, log })
 const captcha = loadCaptchaConfig(join(DB_DIR, 'orbix.properties'))
 const LEAD_SCRIPT = leadScript(captcha)
 const requestsApi = createRequestsApi({ central, log, baseUrl: PUBLIC_URL, captcha })
-const inviteLinks = createInviteLinks({ central, log })
+const inviteLinks = createInviteLinks({ central, log, baseUrl: PUBLIC_URL })
+const registerPage = createRegisterPage({ cfg, central, customerPools, schemaSql, log })
 const mosaApi = createMosaApi({ cfg, central, customerPools, schemaSql, userSessions, access, logoApi, log })
 
 const redirect = (res, to) => send(res, 302, '', { Location: to })
@@ -195,6 +197,7 @@ async function route (req, res) {
   if (method === 'GET' && LEAD_PAGES.includes(path.slice(1)) && path !== '/landing.html') return sendLeadPage(res, path.slice(1))
   if (await requestsApi.handlePublic(req, res, path, method)) return
   if (await inviteLinks(req, res, path, method)) return
+  if (await registerPage(req, res, path, method)) return
   if (path === '/home' && method === 'GET') {
     // as SandMan: /home is the sign-in page; already signed in -> the dashboard
     const { user } = userOf(req)

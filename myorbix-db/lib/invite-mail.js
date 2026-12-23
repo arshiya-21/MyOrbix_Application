@@ -5,6 +5,8 @@
 // The links carry a one-time random code and work without signing in, as SandMan. Only its SHA-256 is stored
 // (site_request.action_token), so a copy of the database cannot be used to approve anything.
 // Unlike SandMan, Reject really rejects (SandMan's reject link approved the request as Lite).
+// On approval the code is replaced by a new one that goes to the person as SandMan's register link
+// (/register/<code>): they choose their user name and password there, and that creates the customer.
 import { randomBytes, createHash } from 'node:crypto'
 import { AuthError } from './auth.js'
 
@@ -33,6 +35,11 @@ export function inviteLinks (baseUrl, token) {
   return Object.freeze(Object.fromEntries(Object.keys(INVITE_ACTIONS).map((a) => [a, `${base}/${a}`])))
 }
 
+/** The person's register link (SandMan's register/<uuid>), sent with the approval. */
+export function registerLink (baseUrl, token) {
+  return `${String(baseUrl).replace(/\/+$/, '')}/register/${token}`
+}
+
 /** SandMan's mail layout: one narrow column, plain paragraphs, "Thank You. / MPM Infosoft." and the notice. */
 function page (paragraphs) {
   return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>MyOrbix</title></head><body>' +
@@ -59,20 +66,28 @@ export function inviteRequestedMail ({ company, email }, reference, links) {
   return Object.freeze({ subject: `MyOrbix - New Invite Received: ${who} (${reference})`.slice(0, 255), body: text, html })
 }
 
-/** E-mail to the person who asked: approved (Full / Lite) or rejected. */
-export function inviteAnsweredMail ({ fullName, company }, status, full) {
+/**
+ * E-mail to the person who asked: approved (Full / Lite) or rejected.
+ * registerUrl: the register link sent with an approval; without it the mail says MPM will set up the account.
+ */
+export function inviteAnsweredMail ({ fullName, company }, status, full, registerUrl = null) {
   const name = fullName || company || 'Sir / Madam'
   if (status === 'approved') {
     const version = full ? 'Full' : 'Lite'
+    const approved = `Your request has been approved for the MyOrbix ${version} version.`
+    const next = registerUrl
+      ? 'To set up your company\'s account, open the link below and choose your user name and password. The link works once.'
+      : 'Our team will set up your company\'s account and send you the sign-in details.'
     const html = page([
       `Dear ${esc(name)},`,
       'Thank you for signing up with MyOrbix.',
-      `Your request has been approved for the MyOrbix ${version} version. Our team will set up your company's account and send you the sign-in details.`,
+      `${approved} ${next}`,
+      ...(registerUrl ? [`<b><a href="${esc(registerUrl)}">Set up my MyOrbix account</a></b>`] : []),
       `If there are any questions during this process, please send email to <a href="mailto:${INFO_MAIL}">${INFO_MAIL}</a>.`
     ])
-    const text = `Dear ${name},\n\nThank you for signing up with MyOrbix.\n\nYour request has been approved for the MyOrbix ${version} version. ` +
-      `Our team will set up your company's account and send you the sign-in details.\n\nIf there are any questions during this process, ` +
-      `please send email to ${INFO_MAIL}.\n\nThank You.\nMPM Infosoft.`
+    const text = `Dear ${name},\n\nThank you for signing up with MyOrbix.\n\n${approved} ${next}\n\n` +
+      (registerUrl ? `${registerUrl}\n\n` : '') +
+      `If there are any questions during this process, please send email to ${INFO_MAIL}.\n\nThank You.\nMPM Infosoft.`
     return Object.freeze({ subject: 'MyOrbix - Your request has been approved', body: text, html })
   }
   const html = page([
@@ -87,8 +102,9 @@ export function inviteAnsweredMail ({ fullName, company }, status, full) {
 /**
  * Does what an e-mail link says, once. Returns { status, full, company, name, mailQueued }.
  * Already approved or rejected -> AuthError, as SandMan's "request already handled".
+ * baseUrl given: an approval puts a new code in action_token and mails the person the register link.
  */
-export async function actOnInvite (central, token, action) {
+export async function actOnInvite (central, token, action, baseUrl = null) {
   const act = INVITE_ACTIONS[action]
   if (!act || !TOKEN_RE.test(String(token ?? ''))) throw new AuthError('This link is not valid.')
   const conn = await central.getConnection()
@@ -97,16 +113,19 @@ export async function actOnInvite (central, token, action) {
     const [[r]] = await conn.query(
       `SELECT pkey, status, full_name, email, company FROM site_request
         WHERE action_token = ? AND request_type = 'invite' AND deleted = 0 FOR UPDATE`, [tokenHash(token)])
-    if (!r) throw new AuthError('This link is not valid.')
+    if (!r) throw new AuthError('This link is not valid, or the request was already handled.')
     if (r.status === 'approved' || r.status === 'rejected') {
       throw new AuthError(`This request has already been ${r.status}. It cannot be changed.`)
     }
+    const registerToken = act.status === 'approved' && r.email && baseUrl ? newToken() : null
     await conn.query(
       `UPDATE site_request SET status = ?, approved_full = ?, handled_on = NOW(), handled_by = ?, last_updated_by = ?,
-              version = version + 1 WHERE pkey = ?`, [act.status, act.full, LINK_BY, LINK_BY, r.pkey])
+              action_token = ?, version = version + 1 WHERE pkey = ?`,
+      [act.status, act.full, LINK_BY, LINK_BY, registerToken ? tokenHash(registerToken) : null, r.pkey])
     let mailQueued = false
     if (r.email) {
-      const mail = inviteAnsweredMail({ fullName: r.full_name, company: r.company }, act.status, act.full)
+      const mail = inviteAnsweredMail({ fullName: r.full_name, company: r.company }, act.status, act.full,
+        registerToken ? registerLink(baseUrl, registerToken) : null)
       await conn.query('INSERT INTO mail_outbox (to_email, subject, body, body_html, request_pkey) VALUES (?,?,?,?,?)',
         [r.email, mail.subject, mail.body, mail.html, r.pkey])
       mailQueued = true
@@ -119,4 +138,26 @@ export async function actOnInvite (central, token, action) {
   } finally {
     conn.release()
   }
+}
+
+/**
+ * For a request approved before register links existed (or whose link was lost): a new register link
+ * by e-mail to the person. Only for an approved invite whose company is not a customer yet.
+ */
+export async function sendRegisterLink (central, reference, baseUrl) {
+  if (!baseUrl) throw new AuthError('The site address is not known, so no link can be made.')
+  const [[r]] = await central.query(
+    `SELECT pkey, status, approved_full, full_name, email, company FROM site_request
+      WHERE reference = ? AND request_type = 'invite' AND deleted = 0`, [String(reference ?? '').trim()])
+  if (!r) throw new AuthError('No invite request has that reference.')
+  if (r.status !== 'approved') throw new AuthError(`This request is ${r.status}, not approved.`)
+  if (!r.email) throw new AuthError('This request has no e-mail address.')
+  const [[taken]] = await central.query('SELECT pkey FROM customers WHERE name = ? AND deleted = 0', [r.company])
+  if (taken) throw new AuthError(`"${r.company}" is already a customer.`)
+  const token = newToken()
+  const mail = inviteAnsweredMail({ fullName: r.full_name, company: r.company }, 'approved', r.approved_full, registerLink(baseUrl, token))
+  await central.query('UPDATE site_request SET action_token = ?, version = version + 1 WHERE pkey = ?', [tokenHash(token), r.pkey])
+  await central.query('INSERT INTO mail_outbox (to_email, subject, body, body_html, request_pkey) VALUES (?,?,?,?,?)',
+    [r.email, mail.subject, mail.body, mail.html, r.pkey])
+  return Object.freeze({ email: r.email, company: r.company })
 }
