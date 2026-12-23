@@ -62,3 +62,46 @@ test('bad database name is refused before any query', async () => {
 test('schema files: the old central design first, then the tables taken from orbix-schema.sql', () => {
   assert.deepEqual(CENTRAL_SCHEMA_FILES, ['orbix_dev_central.sql', 'schema/central-extra.sql'])
 })
+
+// ---- the demo account's tables (customer-schema.sql) in the central database, as SandMan's master ----
+
+const CUSTOMER_SQL = 'CREATE TABLE IF NOT EXISTS plant (id INT);\nCREATE TABLE IF NOT EXISTS production_line (id INT);\nALTER TABLE plant ADD x INT;'
+
+/** Fake connection that answers the table-name query with the given existing customer tables. */
+function fakeConnWith (tableCount, existing) {
+  const conn = fakeConn(tableCount)
+  const base = conn.query
+  conn.query = async (sql, params) => {
+    if (/table_name IN/i.test(sql)) { conn.queries.push(sql); return [existing.map((t) => ({ t }))] }
+    return base(sql, params)
+  }
+  return conn
+}
+
+test('customerTableNames lists every CREATE TABLE of the customer schema', async () => {
+  const { customerTableNames } = await import('../lib/central-setup.js')
+  assert.deepEqual(customerTableNames(CUSTOMER_SQL), ['plant', 'production_line'])
+  const real = readFileSync(new URL('../schema/customer-schema.sql', import.meta.url), 'utf8')
+  assert.equal(customerTableNames(real).length, 56)
+})
+
+test('existing central database without the demo tables: they are added once', async () => {
+  const conn = fakeConnWith(19, [])
+  const r = await ensureCentralDb(conn, 'orbix_dev', SQL, CUSTOMER_SQL)
+  assert.equal(r.created, false)
+  assert.equal(r.demoTablesAdded, true)
+  assert.ok(conn.queries.includes(CUSTOMER_SQL))
+})
+
+test('demo tables already there: nothing is run again', async () => {
+  const conn = fakeConnWith(75, ['plant', 'production_line'])
+  const r = await ensureCentralDb(conn, 'orbix_dev', SQL, CUSTOMER_SQL)
+  assert.equal(r.demoTablesAdded, false)
+  assert.ok(!conn.queries.includes(CUSTOMER_SQL))
+})
+
+test('only some demo tables there: refused with the missing names, nothing run', async () => {
+  const conn = fakeConnWith(20, ['plant'])
+  await assert.rejects(ensureCentralDb(conn, 'orbix_dev', SQL, CUSTOMER_SQL), /production_line/)
+  assert.ok(!conn.queries.includes(CUSTOMER_SQL))
+})

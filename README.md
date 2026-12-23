@@ -66,7 +66,7 @@ Each customer's own database (`<customername>_orbix`) has its own address and lo
    npm install
    ```
 
-2. **The central database is created automatically.** When the server starts and the database named in `orbix.db.central` does not exist (or has no tables), the server creates it with its 19 tables from `myorbix-db/orbix_dev_central.sql` and `myorbix-db/schema/central-extra.sql`. A database that already has tables is left as it is. Each customer's own database (56 tables, from `myorbix-db/schema/customer-schema.sql`) is created automatically when the customer is added in the super admin console, with one plant and its first line. The server prints `central database <name>: created (...)` or `ready (...)` at start-up.
+2. **The central database is created automatically.** When the server starts and the database named in `orbix.db.central` does not exist (or has no tables), the server creates it with its 19 tables from `myorbix-db/orbix_dev_central.sql` and `myorbix-db/schema/central-extra.sql`, plus the 56 tables of `myorbix-db/schema/customer-schema.sql` for the demo account (75 in all, as SandMan's master database). If the central database is there but has none of the demo tables, they are added. A database that already has tables is left as it is. Each customer's own database (56 tables, from `myorbix-db/schema/customer-schema.sql`) is created automatically when the customer is added in the super admin console, with one plant and its first line. The server prints `central database <name>: created (...)` or `ready (...)` at start-up.
 
    Each customer's own tables are in `myorbix-db/schema/customer-schema.sql`.
 

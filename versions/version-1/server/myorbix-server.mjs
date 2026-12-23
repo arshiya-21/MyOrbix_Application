@@ -59,10 +59,11 @@ const PROTECTED = [/^\/user\/dashboard$/, /^\/admin\.html$/, /^\/index\.html$/, 
 const AUTH_SCRIPT = '<script src="/assets/auth-client.js"></script>'
 
 const cfg = loadConfig(join(DB_DIR, 'orbix-context.xml'), join(DB_DIR, 'orbix.properties'))
-// The central database and its tables are created here when missing (customer databases are created when a customer is added).
+// The central database, its tables and the demo account's tables (customer-schema.sql) are created here when missing.
+// Other customer databases are created when a customer is added.
 try {
-  const setup = await setUpCentralDb(cfg, await readCentralSchema(DB_ROOT))
-  process.stdout.write(`${new Date().toISOString()} central database ${cfg.centralDb}: ${setup.created ? `created (${setup.tables} tables)` : `ready (${setup.tables} tables)`}\n`)
+  const setup = await setUpCentralDb(cfg, await readCentralSchema(DB_ROOT), await readFile(join(DB_ROOT, cfg.schemaFile), 'utf8'))
+  process.stdout.write(`${new Date().toISOString()} central database ${cfg.centralDb}: ${setup.created ? 'created' : 'ready'} (${setup.tables} tables${setup.demoTablesAdded ? ', demo account tables added' : ''})\n`)
 } catch (err) {
   process.stdout.write(`${new Date().toISOString()} central database ${cfg.centralDb}: could not be checked or created - ${err.message}. Sign-in and the console will not work until MySQL and the login in orbix.properties are right.\n`)
 }
