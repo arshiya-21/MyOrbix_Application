@@ -1,0 +1,26 @@
+/* MyOrbix typeface: Frutiger, everywhere in the application (21 Dec 2026).
+   One file, linked from every page (landing pages, login, app shell, Studio, Maintenance, plant and trace pages).
+
+   Frutiger is a licensed font. The browser uses it when it is installed on the computer under one of the names below.
+   To serve it to every visitor, put the licensed web font files in assets/fonts/ and uncomment the @font-face rules.
+   Until then, visitors without Frutiger see the next font in the list (Segoe UI on Windows, Helvetica Neue on Mac).
+
+   The rule sits in a cascade layer so its !important wins over the many page-level font rules.
+   Not changed: maths formulas (KaTeX), code and keyboard keys, and the grey "My" of the logo. */
+
+/*
+@font-face{font-family:"Frutiger";src:url("fonts/Frutiger-Light.woff2") format("woff2");font-weight:300;font-style:normal;font-display:swap}
+@font-face{font-family:"Frutiger";src:url("fonts/Frutiger-Roman.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Frutiger";src:url("fonts/Frutiger-Italic.woff2") format("woff2");font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:"Frutiger";src:url("fonts/Frutiger-Bold.woff2") format("woff2");font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:"Frutiger";src:url("fonts/Frutiger-Black.woff2") format("woff2");font-weight:900;font-style:normal;font-display:swap}
+*/
+
+:root{--ox-font:"Frutiger","Frutiger LT Std","Frutiger LT Pro","Frutiger Next Pro","Frutiger Next LT W1G","Segoe UI","Helvetica Neue",Arial,sans-serif}
+
+@layer ox-font{
+  html,body,
+  body *:not(.katex):not(.katex *):not(code):not(pre):not(kbd):not(samp):not(.my):not(.oxmy){font-family:var(--ox-font)!important}
+  /* numbers and marks drawn with ::before / ::after use the same font */
+  body *:not(.katex):not(.katex *):not(code):not(pre):not(.my):not(.oxmy)::before,body *:not(.katex):not(.katex *):not(code):not(pre):not(.my):not(.oxmy)::after{font-family:var(--ox-font)!important}
+}

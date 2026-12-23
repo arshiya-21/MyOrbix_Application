@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MyOrbix database design</title>
+<meta name="claude:search" content="Technical documentation of the MyOrbix database: one central database plus one database per customer, with flowcharts for sign-in, module access, website requests, plant data and customer onboarding, and entity diagrams of every table. A long reference page with section links, tables and diagrams in a dark green and white theme. Also known as a database schema guide, ER diagram reference or data model handbook.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F6F7F3,#121410);--panel:light-dark(#FFFFFF,#1B1E18);--ink:light-dark(#141414,#E9ECE3);--mut:light-dark(#545A4E,#A9AF9F);--ln:light-dark(#DFE2D8,#33382D);--g:light-dark(#3F5A0E,#B5D35A);--soft:light-dark(#EEF4E2,#232B17);--warn:light-dark(#9A4A00,#F0A35C)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Frutiger,"Frutiger LT Std","Segoe UI","Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+header{background:#1A1D16;color:#F2F4EE}
+header .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,4vw,48px);align-items:center}
+h1{font-size:clamp(32px,4.4vw,50px);line-height:1.05;margin:0 0 14px;font-weight:600;letter-spacing:-.02em}
+header p{color:#C8CCBF;margin:0 0 18px;max-width:60ch}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:8px}
+.figs div{border-top:1px solid rgba(255,255,255,.18);padding-top:10px}
+.figs b{display:block;font-size:clamp(26px,3vw,36px);line-height:1;color:#C9DC8E;font-weight:600}
+.figs span{font-size:14px;color:#C8CCBF}
+.hero{background:#F6F7F3;color:#141414;border-radius:10px;padding:14px}
+header code{background:rgba(255,255,255,.1);color:#E3EDC4}
+.hero code{background:#E6EBDA;color:#141414}
+td code{overflow-wrap:normal;white-space:nowrap}
+nav.scroll{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--ln);display:flex;gap:4px;padding:8px max(5vw,16px);white-space:nowrap}
+nav a{color:var(--ink);text-decoration:none;font-size:14px;padding:8px 12px;border-radius:8px}
+nav a:hover,nav a:focus-visible{background:var(--soft);outline:none;color:var(--g)}
+section{border-bottom:1px solid var(--ln)}
+section:nth-of-type(even){background:var(--panel)}
+h2{font-size:clamp(24px,2.6vw,32px);line-height:1.15;margin:0 0 6px;font-weight:600;letter-spacing:-.01em}
+h2+p.lead{color:var(--mut);margin:0 0 22px;max-width:75ch}
+h3{font-size:19px;margin:28px 0 8px}
+p,li{max-width:78ch}
+ul{padding-left:20px}
+code{font-family:Consolas,"Cascadia Mono",monospace;font-size:.92em;background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+figure{margin:0 0 8px;background:var(--panel);border:1px solid var(--ln);border-radius:10px;padding:14px}
+section:nth-of-type(even) figure{background:var(--bg)}
+figure .dg{overflow-x:auto;min-height:60px;text-align:center}
+figure .dg svg{max-width:100%;height:auto}
+figure .dg.wide svg{max-width:none;min-width:640px}
+figcaption{font-size:14px;color:var(--mut);margin-top:10px}
+.wait{color:var(--mut);font-size:14px;padding:20px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;background:var(--panel)}
+section:nth-of-type(even) table{background:var(--bg)}
+th,td{text-align:left;vertical-align:top;padding:9px 12px;border-bottom:1px solid var(--ln)}
+th{font-size:13.5px;color:var(--mut);font-weight:600}
+td:first-child{font-weight:600}
+.note{border-left:3px solid var(--warn);padding:4px 0 4px 14px;color:var(--ink)}
+.note b{color:var(--warn)}
+footer{color:var(--mut);font-size:14px}
+@media(max-width:900px){header .in,.two{grid-template-columns:minmax(0,1fr)}nav.scroll{position:static}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600;color:var(--mut)}.stack td:empty{display:none}.figs{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band">
+  <div class="in">
+    <div>
+      <h1>MyOrbix Database Design</h1>
+      <p>One central database holds every customer, user, plan and request. Each customer's plant data lives in its own database, which the server finds through <code>customers.db_properties</code>, the same set-up as SandMan.</p>
+      <div class="figs">
+        <div><b>13</b><span>tables in the central <code>orbix_dev</code></span></div>
+        <div><b>34</b><span>tables in each <code>&lt;customer&gt;_orbix</code></span></div>
+        <div><b>2</b><span>sign-in doors: <code>/home</code> and <code>/mosa/home</code></span></div>
+      </div>
+      <p style="margin-top:18px;font-size:14px">Updated 23 Dec 2026. Checked against the live local databases (<code>orbix_dev</code>, <code>demo_orbix</code>, <code>mpm_orbix</code>) and the server code on that date.</p>
+    </div>
+    <figure class="hero" style="border:0;margin:0">
+      <div class="dg" data-d="whole"><div class="wait">Drawing the diagram…</div></div>
+      <figcaption style="color:#545A4E">People reach three parts of one server; all of them read <code>orbix_dev</code>, which points to each customer's database, which reads the plant.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+  <a href="#signin">Sign-in</a><a href="#roles">Permissions</a><a href="#central">Central tables</a><a href="#modules">Modules and plans</a><a href="#requests">Website requests</a><a href="#customer">Customer database</a><a href="#plantdata">Plant data</a><a href="#onboard">Adding a customer</a><a href="#changes">Changes</a><a href="#passwords">Passwords</a><a href="#open">Open points</a>
+</nav>
+
+<main>
+<section class="band" id="signin"><div class="in">
+  <h2>Two Sign-In Doors, Checked In Order</h2>
+  <p class="lead">Customer users sign in at <code>/home</code> against <code>users</code>; the super admin signs in at <code>/mosa/home</code> against <code>super_admin_user</code>, as SandMan's <code>/home</code> and <code>/smsa/home</code>.</p>
+  <div class="two">
+    <div>
+      <div class="scroll"><table class="stack">
+        <thead><tr><th>Address</th><th>Who</th><th>Checked against</th></tr></thead>
+        <tbody>
+          <tr><td><code>/</code></td><td>Anyone</td><td>Public landing page</td></tr>
+          <tr><td><code>/home</code></td><td>Customer users sign in</td><td><code>orbix_dev.users</code></td></tr>
+          <tr><td><code>/user/dashboard</code></td><td>After sign-in: Digital Twin › Factory View</td><td>User session</td></tr>
+          <tr><td><code>/mosa/home</code></td><td>Super admin signs in</td><td><code>orbix_dev.super_admin_user</code></td></tr>
+          <tr><td><code>/mosa/admin/…</code></td><td>Console: dashboard, customers, customers/&lt;pkey&gt;, requests, lite_modules</td><td>Super admin session</td></tr>
+        </tbody>
+      </table></div>
+      <ul>
+        <li>Sessions are kept in the server's memory; there are no session tables.</li>
+        <li>Customer users: cookie <code>orbix_sid</code>, 8 hours idle, or 30 days with "Keep me signed in".</li>
+        <li>Super admin: cookie <code>JSESSIONID</code> (as SandMan), 59 minutes idle.</li>
+        <li>5 wrong passwords in a row lock the account (<code>account_non_locked = 0</code>); the admin or MPM unlocks it. Also 10 tries per 5 minutes per address.</li>
+        <li>Log out, or a session that ended, lands on plain <code>/home</code>; "You have signed out." is shown once.</li>
+      </ul>
+    </div>
+    <figure>
+      <div class="dg" data-d="signin"><div class="wait">Drawing the diagram…</div></div>
+      <figcaption>Customer sign-in: the user must exist, be unlocked, give the right password, belong to an active company, be enabled, and the company's database must answer.</figcaption>
+    </figure>
+  </div>
+</div></section>
+
+<section class="band" id="roles"><div class="in">
+  <h2>Three Permission Levels, Two Enforced as "Only One"</h2>
+  <p class="lead">The database itself refuses a second super admin (<code>super_admin_user.single_super_admin</code>) and a second admin per customer (<code>users.admin_of_customer</code>), using generated columns with unique keys.</p>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th></th><th>Super admin</th><th>Customer admin</th><th>Customer user</th></tr></thead>
+    <tbody>
+      <tr><td>Who</td><td>MPM team; one for all customers, as SandMan</td><td>Exactly one per customer</td><td>Everyone else at the customer</td></tr>
+      <tr><td>Stored in</td><td><code>super_admin_user</code></td><td><code>users</code> with <code>is_admin = 1</code>, pointed to by <code>customers.admin_pkey</code></td><td><code>users</code> with <code>role_pkey</code></td></tr>
+      <tr><td>Signs in at</td><td><code>/mosa/home</code></td><td><code>/home</code></td><td><code>/home</code></td></tr>
+      <tr><td>Customers, databases, lines, plans, modules</td><td>Manages</td><td>Cannot change</td><td>Cannot change</td></tr>
+      <tr><td>Own company's users and roles</td><td></td><td>Manages</td><td></td></tr>
+      <tr><td>Pages inside the app</td><td></td><td>All of the plan's modules</td><td>Its role's pages, plus or minus <code>extra_pages</code> / <code>removed_pages</code></td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="band" id="central"><div class="in">
+  <h2>The Central Database Holds Everything Except Plant Data</h2>
+  <p class="lead"><code>orbix_dev</code>: 13 tables. The first four follow SandMan's tables column for column; the rest were added for MyOrbix lines, plans, roles and the website.</p>
+  <figure>
+    <div class="dg wide" data-d="central"><div class="wait">Drawing the diagram…</div></div>
+    <figcaption>Everything hangs off <code>customers</code>. <code>super_admin_user</code> and <code>asset</code> link to nothing, so they are left out of the drawing; <code>site_request</code> links only to its e-mails.</figcaption>
+  </figure>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Table</th><th>SandMan</th><th>What it holds</th></tr></thead>
+    <tbody id="ctab"></tbody>
+  </table></div>
+</div></section>
+
+<section class="band" id="modules"><div class="in">
+  <h2>A Module Is On If the Customer Switch, Then Full/Lite, Then the Role Allow It</h2>
+  <p class="lead">Five modules in <code>orbix_module</code>: <code>twin</code> Digital Twin, <code>maint</code> Maintenance, <code>data</code> Data Management, <code>admin</code> Administration, <code>trace</code> Traceability.</p>
+  <div class="two">
+    <figure>
+      <div class="dg" data-d="modules"><div class="wait">Drawing the diagram…</div></div>
+      <figcaption>A <code>customer_module</code> row wins; without one, Full customers get every module and Lite customers get those marked <code>is_lite_version</code>.</figcaption>
+    </figure>
+    <div>
+      <h3 style="margin-top:0">Subscriptions Warn, They Never Block</h3>
+      <ul>
+        <li><code>customer_subscription</code> keeps the history; at most one is active per customer (<code>uq_csub_one_active</code>). It holds plan, start and end dates, payments and balance.</li>
+        <li>From 30 days before the end, users see a notice and the side panel's licence ring turns amber; after the end it shows "Ended". Nobody is locked out, as SandMan.</li>
+        <li>A line may have its own dates in <code>line_subscription</code> (one row per <code>customer_line</code>); the side panel then shows one ring per line.</li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="requests"><div class="in">
+  <h2>Website Requests Land in the Console, E-Mails Go Out Through the Outbox</h2>
+  <p class="lead">Invite, demo and updates sign-ups from the website are saved in <code>site_request</code> with a reference such as <code>MYO-INV-261223-YJFR8M</code>. Every e-mail is written to <code>mail_outbox</code> first and sent from there.</p>
+  <figure>
+    <div class="dg wide" data-d="requests"><div class="wait">Drawing the diagram…</div></div>
+    <figcaption>The server checks the request (same site only, 5 per 10 minutes per address, spam trap, "I'm not a robot" box checked with Google), saves it and queues an e-mail. An invite can be answered from the e-mail links or in the console.</figcaption>
+  </figure>
+  <div class="two">
+    <div>
+      <h3 style="margin-top:0">Invite E-Mail Links, as SandMan</h3>
+      <ul>
+        <li>The admin e-mail says "Dear Admin, &lt;Company&gt; has requested for using MyOrbix application. Kindly click here to approve full version or click here to approve lite version or click here to reject.", plus the reference.</li>
+        <li>Links: <code>/api/invite/&lt;code&gt;/approve_full</code>, <code>approve_lite</code>, <code>reject</code>. No sign-in, as SandMan. The code is 43 random characters; only its SHA-256 is stored in <code>site_request.action_token</code>.</li>
+        <li>Opening a link shows a page that sends the action, so a mail scanner that only fetches it changes nothing. Each code works once.</li>
+        <li>Approve sets <code>status = approved</code> and <code>approved_full</code> (1 Full, 0 Lite); reject sets <code>rejected</code>. Either way an e-mail to the person is queued.</li>
+        <li><b>Approved</b> and <b>rejected</b> are final and cannot be changed afterwards. The super admin still creates the customer ("Create customer from this request" fills in Full or Lite).</li>
+      </ul>
+    </div>
+    <div>
+      <h3 style="margin-top:0">Sending E-Mail</h3>
+      <ul>
+        <li><code>lib/mailer.js</code> checks <code>mail_outbox</code> every 30 seconds and sends one e-mail at a time: <code>queued</code> › <code>sending</code> › <code>sent</code>. A failure goes back to the queue; after 5 tries it is <code>failed</code> with the error in <code>last_error</code>.</li>
+        <li>Mail account in <code>config/orbix.properties</code> (<code>orbix.mail.*</code>): Gmail for now, to be replaced by a MyOrbix mailbox.</li>
+        <li>Admin e-mails go to the address in <code>MYORBIX_ADMIN_MAIL</code> (for now an MPM team address); info@myorbix.ai stays the address shown to visitors.</li>
+        <li>Links in e-mails use <code>MYORBIX_PUBLIC_URL</code>; until it is set they point to <code>http://localhost:8000</code>.</li>
+        <li>reCAPTCHA keys: <code>orbix.recaptcha.*</code> in the same file; Google's test keys for now.</li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="customer"><div class="in">
+  <h2>Each Customer Gets Its Own 34-Table Database</h2>
+  <p class="lead">Named <code>&lt;customername&gt;_orbix</code> and created from <code>customer_orbix_schema.sql</code>. The tables come from Digital Loop, rewritten in SandMan style.</p>
+  <div class="two">
+    <div>
+      <div class="scroll"><table class="stack">
+        <thead><tr><th>Group</th><th>Tables</th></tr></thead>
+        <tbody id="gtab"></tbody>
+      </table></div>
+      <h3>Rules on Every Table</h3>
+      <ul>
+        <li>SandMan's <code>BaseEntity</code> columns: <code>pkey</code> INT, <code>created_on</code>, <code>created_by</code>, <code>last_updated_on</code>, <code>last_updated_by</code>, <code>version</code>, <code>deleted</code>.</li>
+        <li><code>customer_pkey</code> = <code>orbix_dev.customers.pkey</code>. It points into another database, so the server keeps this link; MySQL cannot.</li>
+        <li><code>foundry_line_pkey</code> is a real foreign key to <code>foundry_line</code>; optional only on <code>audit_log</code>, <code>table_filter</code>, <code>kpi_doc</code> and <code>db_connection</code>.</li>
+        <li><code>uid</code> keeps Digital Loop's own text id (<code>dsg_…</code>, <code>ver_…</code>) so the studio, QR stickers and tickets keep working.</li>
+      </ul>
+    </div>
+    <figure>
+      <div class="dg" data-d="customer"><div class="wait">Drawing the diagram…</div></div>
+      <figcaption>One live loop per process per line: the unique key <code>(customer_pkey, foundry_line_pkey, live_process)</code> on <code>design</code>. Autosave writes <code>design.draft_layout</code>; Publish writes a fixed <code>design_version</code>.</figcaption>
+    </figure>
+  </div>
+</div></section>
+
+<section class="band" id="plantdata"><div class="in">
+  <h2>Plant Data Comes In Through Saved Connections</h2>
+  <p class="lead">MyOrbix only reads the customer's own plant databases (SCADA, MES, LIMS), through the connections in <code>db_connection</code>: host, port, login and an optional SSH tunnel.</p>
+  <figure>
+    <div class="dg wide" data-d="plant"><div class="wait">Drawing the diagram…</div></div>
+    <figcaption>The latest value of each tag goes to <code>tag_reading</code>. The loop's alert rules raise events and tickets; the Studio, Factory View and the super admin dashboard read the same values.</figcaption>
+  </figure>
+  <p>The super admin dashboard calls a line <b>Live</b> if it has a reading in the last 15 minutes. It reads <code>tag_reading</code>, <code>db_connection</code>, <code>design_version</code> and <code>alert_ticket</code> in each customer database, with a 4-second limit per database.</p>
+</div></section>
+
+<section class="band" id="onboard"><div class="in">
+  <h2>Adding a Customer Takes Seven Steps, Each Safe to Run Again</h2>
+  <p class="lead">From the console's Add customer form, or <code>node tools/onboard-customer.js --name "MPM Demo" --db demo_orbix --line "Line 1"</code> (add <code>--dry-run</code> to only show the plan).</p>
+  <div class="two">
+    <figure>
+      <div class="dg" data-d="onboard"><div class="wait">Drawing the diagram…</div></div>
+      <figcaption>Each step reuses what already exists, so a failed run can simply be started again.</figcaption>
+    </figure>
+    <div>
+      <h3 style="margin-top:0">Settings</h3>
+      <ul>
+        <li><code>config/orbix-context.xml</code>: the database wiring (SandMan: <code>appContext.xml</code>).</li>
+        <li><code>config/orbix.properties</code>: database host, port, login, password, plus the mail account (<code>orbix.mail.*</code>) and reCAPTCHA keys (<code>orbix.recaptcha.*</code>) (SandMan: <code>sandman.properties</code>). Not in git; passwords are never printed.</li>
+        <li><code>lib/onboard.js</code> holds the steps; <code>tools/create-super-admin.js</code> creates the one super admin.</li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="changes"><div class="in">
+  <h2>Changes Go In as Migration Files</h2>
+  <ul>
+    <li><b>Central:</b> add a file to <code>migrations/</code> and the same change to <code>orbix_dev_central.sql</code>.</li>
+    <li><b>Customer databases:</b> <code>node tools/migrate-customer-dbs.js migrations/&lt;file&gt;.sql &lt;table.column&gt;</code>. The column names what the migration adds, so databases that already have it are skipped.</li>
+    <li><b>So far:</b> <code>2026-12-21-customer-line</code>, <code>-company-logo</code>, <code>-users-roles</code>, <code>-modules-subscriptions</code>; <code>2026-12-22-design-per-line</code> (customer databases), <code>-site-requests</code>; <code>2026-12-23-holidays</code> (customer databases), <code>-weekly-holiday</code>, <code>-invite-links</code>.</li>
+  </ul>
+</div></section>
+
+<section class="band" id="passwords"><div class="in">
+  <h2>Two Kinds of Password Are Still Stored Unencrypted</h2>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>What</th><th>How it is stored</th></tr></thead>
+    <tbody>
+      <tr><td>Super admin and user passwords</td><td>SHA-256 of <code>password{user_name}</code>, as SandMan (<code>lib/password.js</code>)</td></tr>
+      <tr><td><code>customers.db_properties</code> password</td><td>Plain text, as SandMan. Every customer database uses the same login</td></tr>
+      <tr><td><code>db_connection</code> plant passwords and SSH keys</td><td>Plain text, for the local demo only</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note"><b>Before going live:</b> encrypt <code>db_properties</code> and the plant connection passwords and keys.</p>
+</div></section>
+
+<section class="band" id="open"><div class="in">
+  <h2>Still to Decide</h2>
+  <ol>
+    <li><b>Encryption</b> of <code>db_properties</code> and plant connection passwords before going live.</li>
+    <li><b>Database server for customer databases</b> when moving off this machine: the same server as <code>orbix_dev</code>, or a separate one.</li>
+    <li><b>E-mail and links before go-live:</b> a MyOrbix mailbox in place of the temporary Gmail account, <code>MYORBIX_PUBLIC_URL</code> set to the live address, and real reCAPTCHA keys for the MyOrbix domain.</li>
+    <li><b>Registration after approval:</b> SandMan e-mails a registration link to the approved person; MyOrbix does not have it yet.</li>
+    <li><b>Production and rejection data</b> (the source of SandMan's dashboard): no tables yet.</li>
+  </ol>
+</div></section>
+</main>
+
+<footer class="band"><div class="in">Source: <code>myorbix-db/MyOrbix-DB-Design.md</code>, <code>orbix_dev_central.sql</code>, <code>customer_orbix_schema.sql</code> and <code>migrations/</code>.</div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+<script>
+{
+const CENTRAL = [
+  ['super_admin_user','super_admin_user','The one super admin: user name, e-mail, name, password hash, transactional and payment passwords'],
+  ['customers','customers','Company name, website, admin_pkey, is_active, full_version (1 = Full, 0 = Lite), db_properties, weekly_holiday. The demo customer MPM Demo keeps its plant data in orbix_dev itself (loaded by hand)'],
+  ['customer_info','customer_info','Address, phones, e-mails, timezone, currency, location, company logo'],
+  ['customer_line','foundry_line (central copy)','Every customer\'s lines; line_pkey = foundry_line.pkey in the customer\'s database'],
+  ['customer_role','-','Roles per customer: pages and actions (JSON). Admin is users.is_admin, not stored'],
+  ['users','users','Every customer user: customer, user name, password hash, name, e-mail, role, page changes, lock-out and reset fields'],
+  ['orbix_module','SandMan LITE modules','The 5 modules; is_lite_version = included in Lite'],
+  ['customer_module','Tab settings','Per-customer on/off for one module; no row = Lite/Full rule'],
+  ['customer_subscription','customer_subscription','Plan, dates, payments, balance; history kept, one active'],
+  ['line_subscription','subscription_detail','Start and end dates for one line'],
+  ['site_request','invite_requests','Website requests: invite, demo, updates; reference, status, admin note. Invites carry SandMan\'s invite_requests columns (first/last name, designation, department, source of info, company phone, address 1/2, city, state, zip, country, additional info, personal invite) plus company size, plants, process type, systems, timeline; one invite per e-mail (invite_email). Demo answers in details (JSON). action_token (SHA-256 of the e-mail link code), approved_full (Full / Lite)'],
+  ['mail_outbox','-','Every e-mail: to, subject, text and HTML body; queued, sending, sent or failed, with tries and last error'],
+  ['asset','Digital Loop asset','Equipment drawing catalogue, shared by every customer']
+];
+const GROUPS = [
+  ['Lines','foundry_line'],
+  ['Designs (loops)','design, design_version, design_tag, equipment_card, category_card'],
+  ['Plant data','db_connection, tag_reading'],
+  ['Alerts and tickets','alarm_event, alert_event, alert_day, alert_counter, alert_mail, alert_ticket'],
+  ['Procedures','sop, sop_step, sop_reaction, sop_file'],
+  ['Maintenance','maint_head, maint_equipment, maint_plan, maint_work_order, maint_stock, maint_store, maint_role, maint_member, maint_setting, maint_file'],
+  ['Traceability','trace_config, trace_booking_cache'],
+  ['Calendar','holiday'],
+  ['Other','audit_log, table_filter, kpi_doc']
+];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.getElementById('ctab').innerHTML = CENTRAL.map(r => `<tr><td><code>${esc(r[0])}</code></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('');
+document.getElementById('gtab').innerHTML = GROUPS.map(r => `<tr><td>${esc(r[0])}</td><td>${r[1].split(', ').map(t => `<code>${esc(t)}</code>`).join(', ')}</td></tr>`).join('');
+
+const D = {
+whole: `flowchart LR
+  subgraph People
+    V[Website visitor]
+    U[Customer user]
+    SA[Super admin<br/>MPM team]
+  end
+  subgraph Server[MyOrbix server]
+    WEB[Website pages]
+    APP[App<br/>/home]
+    CON[Console<br/>/mosa/home]
+  end
+  CT[(orbix_dev<br/>central)]
+  D1[(demo_orbix)]
+  D2[(mpm_orbix)]
+  P[(Plant databases)]
+  V --> WEB
+  U --> APP
+  SA --> CON
+  WEB -- requests --> CT
+  APP -- sign-in --> CT
+  CON -- manages --> CT
+  CT -- db_properties --> D1
+  CT -- db_properties --> D2
+  D1 -- db_connection --> P`,
+signin: `flowchart TD
+  A[User enters user name<br/>and password at /home] --> B0{users row found?}
+  B0 -- No --> X[Refused]
+  B0 -- Yes --> C{Account locked?}
+  C -- Yes --> X
+  C -- No --> B{Password matches?}
+  B -- No --> B1[invalid_attempts + 1<br/>5 wrong: locked] --> X
+  B -- Yes --> D{Company active?}
+  D -- No --> X
+  D -- Yes --> E{User enabled?}
+  E -- No --> X
+  E -- Yes --> F{Customer database<br/>answers?}
+  F -- No --> X
+  F -- Yes --> G[Session created]
+  G --> H{Password reset<br/>required?}
+  H -- Yes --> I["/change-password"]
+  H -- No --> J["/user/dashboard<br/>Factory View"]`,
+central: `erDiagram
+  customers ||--|| customer_info : has
+  customers ||--o{ users : employs
+  customers |o--|| users : "admin_pkey"
+  customers ||--o{ customer_role : defines
+  customer_role |o--o{ users : "role_pkey"
+  customers ||--o{ customer_line : runs
+  customers ||--o{ customer_subscription : "pays for"
+  customer_line ||--o| line_subscription : "own dates"
+  customers ||--o{ customer_module : switches
+  orbix_module ||--o{ customer_module : "is switched"
+  site_request ||--o{ mail_outbox : notifies`,
+modules: `flowchart TD
+  M[A module, e.g. maint] --> O{customer_module row?}
+  O -- "on" --> ON[On]
+  O -- "off" --> OFF[Off]
+  O -- none --> F{Full version?}
+  F -- Yes --> ON
+  F -- No --> L{In Lite?}
+  L -- Yes --> ON
+  L -- No --> OFF
+  ON --> R{Signed-in user}
+  R -- Customer admin --> P1[Sees the module]
+  R -- Other user --> P2[Sees its role's pages]`,
+requests: `flowchart LR
+  V[Request form<br/>+ I'm not a robot] --> API[POST /api/requests<br/>checks + reCAPTCHA]
+  API --> SR[(site_request<br/>new)]
+  API --> MO[(mail_outbox<br/>queued)]
+  MO --> SEND[Mail sender<br/>every 30 s] --> INBOX[Admin inbox]
+  INBOX -- invite --> LINK["Link: approve full,<br/>approve lite or reject"]
+  LINK --> SR
+  SR --> CON[Console › Requests]
+  CON --> ST{Type}
+  ST -- invite --> I[contacted › approved<br/>or rejected]
+  ST -- demo --> DM[contacted › scheduled<br/>› done or closed]
+  ST -- updates --> UP[done]
+  I -- approved --> NC[Create customer<br/>from this request]`,
+customer: `erDiagram
+  foundry_line ||--o{ design : "one per process"
+  design ||--o{ design_version : publishes
+  design ||--o{ design_tag : tags
+  design ||--o{ tag_reading : "latest values"
+  design ||--o{ alert_ticket : tickets
+  design ||--o{ maint_work_order : "work orders"
+  design ||--o{ maint_equipment : equipment
+  design ||--o| trace_config : traceability
+  foundry_line ||--o{ db_connection : "plant links"`,
+plant: `flowchart LR
+  P[(Plant database)] -- db_connection --> R[Server reads tags]
+  R --> T[(tag_reading)]
+  T --> A{Alert rules}
+  A -- raised --> E[(alarm_event<br/>alert_event)]
+  E --> K[(alert_ticket)]
+  T --> S[Studio and<br/>Factory View]
+  T --> DB[Super admin<br/>dashboard]`,
+onboard: `flowchart TD
+  A[Add customer: name, database,<br/>first line, Lite or Full] --> B[customers + customer_info]
+  B --> C[CREATE DATABASE name_orbix<br/>load the 34 tables]
+  C --> D[foundry_line + customer_line copy]
+  D --> E[Save db_properties]
+  E --> F[Create the customer admin]
+  F --> G[Optional: plan, line dates,<br/>modules, logo]
+  G --> H[Admin signs in at /home<br/>and adds users and roles]`
+};
+
+const dark = () => {
+  const t = document.documentElement.dataset.theme;
+  return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+};
+const font = 'Frutiger, "Segoe UI", Arial, sans-serif';
+let run = 0;
+async function draw () {
+  if (!window.mermaid) {
+    document.querySelectorAll('.dg').forEach(el => { const pre = document.createElement('pre'); pre.textContent = D[el.dataset.d]; el.replaceChildren(pre); });
+    return;
+  }
+  const id = ++run;
+  const night = dark();
+  const heroLight = { primaryColor: '#EEF4E2', primaryBorderColor: '#56761A', primaryTextColor: '#141414', lineColor: '#3F5A0E', secondaryColor: '#FFFFFF', tertiaryColor: '#F6F7F3', clusterBkg: '#FFFFFF', clusterBorder: '#B9C99A', edgeLabelBackground: '#F6F7F3', fontFamily: font, fontSize: '14px' };
+  const nightVars = { primaryColor: '#232B17', primaryBorderColor: '#8BAB2A', primaryTextColor: '#E9ECE3', lineColor: '#B5D35A', secondaryColor: '#1B1E18', tertiaryColor: '#121410', clusterBkg: '#1B1E18', clusterBorder: '#4A5A2A', edgeLabelBackground: '#1B1E18', fontFamily: font, fontSize: '14px', mainBkg: '#232B17', nodeTextColor: '#E9ECE3' };
+  for (const el of document.querySelectorAll('.dg')) {
+    const hero = !!el.closest('.hero');
+    mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'base', themeVariables: (night && !hero) ? nightVars : heroLight, htmlLabels: false, flowchart: { htmlLabels: false, curve: 'basis' }, er: { useMaxWidth: true } });
+    try {
+      const { svg } = await mermaid.render('m' + el.dataset.d + id, D[el.dataset.d]);
+      if (id !== run) return;
+      el.innerHTML = svg;
+      const s = el.querySelector('svg');
+      if (s) { s.setAttribute('role', 'img'); s.setAttribute('aria-label', el.parentElement.querySelector('figcaption')?.textContent || 'Diagram'); }
+    } catch (e) {
+      const pre = document.createElement('pre'); pre.textContent = D[el.dataset.d]; el.replaceChildren(pre);
+    }
+  }
+}
+draw();
+const themeWatch = new MutationObserver(draw);
+themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
+}
+</script>
+</body>
+</html>

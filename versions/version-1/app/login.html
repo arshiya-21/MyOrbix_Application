@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign in | Orbix</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://myorbix.ai/login">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" href="assets/ox-mark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Libre+Caslon+Text:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
+<style>
+:root{--g:#8BAB2A;--g-hi:#A6C93A;--gd:#56761A;--gdd:#3F5A0E;--g-soft:#F2F6E6;--tx:#141414;--mu:#5E636B;--ln:#E2E2DC;--red:#D93A3F;
+  --f:Inter,system-ui,"Segoe UI",sans-serif;--fs:"Libre Caslon Text",Georgia,serif;--fm:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font:16px/1.55 var(--f);color:var(--tx);background:#fff}
+img{display:block;max-width:100%}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--gd);outline-offset:3px}
+#ox-load{position:fixed;inset:0;z-index:100;background:#fff;display:flex;align-items:center;justify-content:center;transition:opacity .3s,visibility .3s}
+#ox-load.done{opacity:0;visibility:hidden}
+#ox-load img{width:56px;height:56px;animation:spin 1.4s cubic-bezier(.65,.05,.35,.95) infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.page{min-height:100%;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(460px,.95fr)}
+
+/* left: plant photo with the promise */
+.side{position:relative;overflow:hidden;color:#fff;padding:40px 56px 34px;display:flex;flex-direction:column;background:#10160a}
+.side::before{content:"";position:absolute;inset:-2%;background:url(assets/landing/login-bg.webp) center/cover no-repeat;transform:scale(1.04);animation:kb 22s ease-in-out infinite alternate}
+.side::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,18,6,.62) 0%,rgba(12,18,6,.35) 34%,rgba(16,26,6,.86) 78%,rgba(14,22,6,.95) 100%)}
+@keyframes kb{to{transform:scale(1.12) translate(-1.5%,-1%)}}
+.side>*{position:relative;z-index:1}
+.logo{display:inline-flex;align-items:center;gap:10px;text-decoration:none;align-self:flex-start;padding:10px 16px 10px 12px;background:rgba(255,255,255,.94);border-radius:12px;box-shadow:0 10px 30px -12px rgba(0,0,0,.5)}
+.logo .mk{width:34px;height:34px}
+.logo .wwi{height:38px;width:auto}
+.side .mid{margin-top:auto;max-width:560px;padding:48px 0 26px}
+.side .kick{display:inline-flex;align-items:center;gap:10px;font:600 12px var(--f);letter-spacing:.14em;text-transform:uppercase;color:#D8E9A0}
+.side .kick::before{content:"";width:28px;height:2px;background:var(--g-hi)}
+.side h1{font:400 clamp(34px,3.4vw,50px)/1.12 var(--fs);margin:16px 0 0;color:#fff;letter-spacing:-.01em}
+.side h1 em{font-style:italic;color:var(--g-hi)}
+.side p{color:rgba(255,255,255,.82);font-size:16.5px;margin:16px 0 0;max-width:480px}
+.side dl{margin:30px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:1px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.16)}
+.side dl div{padding:14px 16px;background:rgba(12,18,6,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.side dt{font:600 11px var(--f);letter-spacing:.12em;color:#C9DC86;text-transform:uppercase}
+.side dd{margin:5px 0 0;font-size:14px;color:#fff;line-height:1.45}
+.side .foot{font-size:13px;color:rgba(255,255,255,.7);display:flex;gap:18px;flex-wrap:wrap}
+.side .foot a{text-decoration:none}.side .foot a:hover{color:#fff}
+
+/* right: sign-in card */
+.main{display:flex;flex-direction:column;padding:34px 56px 28px;background:#FAFAF7;background-image:radial-gradient(rgba(20,20,20,.08) 1px,transparent 1.2px);background-size:22px 22px}
+.main .top{display:flex;justify-content:flex-end;gap:14px;align-items:center;font-size:14.5px;color:var(--mu)}
+.main .top a{color:var(--gd);text-decoration:none;font-weight:600;border:1px solid var(--gd);padding:8px 14px;border-radius:6px;background:#fff}
+.main .top a:hover{background:var(--g-soft)}
+.box{width:100%;max-width:440px;margin:auto;background:#fff;border:1px solid var(--ln);border-radius:16px;padding:38px 38px 30px;box-shadow:0 30px 60px -36px rgba(30,40,10,.45)}
+.box h2{font:400 34px/1.15 var(--fs);margin:0;color:var(--tx)}
+.box h2 em{font-style:italic;color:var(--gd)}
+.box .sub{color:var(--mu);margin:8px 0 0;font-size:15px}
+form{margin-top:28px}
+.f{margin-bottom:18px}
+.f label{display:flex;justify-content:space-between;align-items:baseline;font:600 13.5px var(--f);color:#2A2D31;margin-bottom:7px}
+.f label button{all:unset;cursor:pointer;font:600 13px var(--f);color:var(--gd)}
+.f label button:hover{text-decoration:underline}
+.inp{position:relative}
+.f input{width:100%;height:50px;padding:0 14px;border-radius:8px;border:1px solid #CFCFC9;background:#fff;color:var(--tx);font:400 15.5px var(--f);transition:border-color .15s,box-shadow .15s}
+.f input::placeholder{color:#9A9AA0}
+.f input:focus{outline:none;border-color:var(--gd);box-shadow:0 0 0 4px rgba(86,118,26,.13)}
+.f.err input{border-color:var(--red)}
+.f .em{display:none;font:500 12.5px var(--f);color:#B42318;margin-top:6px}
+.f.err .em{display:block}
+.inp .eye{all:unset;position:absolute;right:6px;top:7px;height:36px;padding:0 10px;border-radius:6px;cursor:pointer;font:600 13px var(--f);color:var(--gd)}
+.inp .eye{display:inline-flex;align-items:center;justify-content:center;width:40px;padding:0}
+.inp .eye .ei-shut{display:none}.inp .eye[aria-pressed=true] .ei-open{display:none}.inp .eye[aria-pressed=true] .ei-shut{display:block}
+.inp .eye:focus-visible{outline:2px solid var(--gd);outline-offset:2px}
+.inp .eye:hover{background:var(--g-soft)}
+.inp input.pw{padding-right:54px}
+.row{display:flex;justify-content:space-between;align-items:center;margin:4px 0 24px}
+.chk{display:flex;gap:10px;align-items:center;font-size:14px;color:#3A3E44;cursor:pointer}
+.chk input{appearance:none;-webkit-appearance:none;width:18px;height:18px;border-radius:4px;border:1.5px solid #9A9AA0;cursor:pointer;background:#fff;margin:0}
+.chk input:checked{background:var(--gd) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px no-repeat;border-color:var(--gd)}
+.btn{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:50px;border-radius:8px;border:0;font:600 15.5px var(--f);cursor:pointer;background:var(--gd);color:#fff;box-shadow:0 10px 22px -12px rgba(63,90,14,.8);transition:background .15s,transform .1s}
+.btn:hover{background:var(--gdd)}
+.btn:active{transform:translateY(1px)}
+.btn::after{content:"";position:absolute;top:0;bottom:0;left:-40%;width:30%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.28),transparent);transform:skewX(-20deg);transition:left .6s ease}
+.btn:hover::after{left:120%}
+.btn[disabled]{opacity:.65;cursor:wait}
+.ferr{display:none;margin:0 0 18px;padding:12px 14px;border-radius:8px;border:1px solid rgba(217,58,63,.4);background:#FEF3F2;color:#B42318;font-size:14px}
+.ferr.on{display:block}
+.fok{display:none;margin:0 0 18px;padding:12px 14px;border-radius:8px;border:1px solid rgba(86,118,26,.35);background:var(--g-soft);color:var(--gdd);font-size:14px}
+.fok.on{display:block}
+.alt{margin-top:24px;padding-top:20px;border-top:1px solid var(--ln);font-size:14.5px;color:var(--mu)}
+.alt a{color:var(--gd);font-weight:600;text-decoration:none}
+.alt a:hover{text-decoration:underline}
+.note{margin-top:14px;font-size:12.5px;color:#8E8E94;display:flex;gap:8px;align-items:center}
+.note::before{content:"";width:14px;height:14px;flex:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238E8E94' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") center/contain no-repeat}
+.main .bot{font-size:13px;color:#8E8E94;text-align:center}
+
+@media (max-width:980px){
+  .page{grid-template-columns:1fr}
+  .side{padding:20px 20px 26px;min-height:280px}
+  .side .mid{padding:28px 0 0}
+  .side dl,.side .foot,.side p{display:none}
+  .side h1{font-size:30px}
+  .main{padding:22px 16px 24px;min-height:auto}
+  .main .top{justify-content:center}
+  .box{margin:22px auto;padding:28px 22px 24px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="assets/frutiger.css">
+<style id="logo-final">/* 21 Dec: final logo (Balanced "My"), one image with clear space under the y */
+.logo .wwi{height:40px;width:auto;display:block}.ft2 .logo .wwi{height:46px}@media (max-width:720px){.logo .wwi{height:34px}}</style>
+<link rel="stylesheet" href="assets/brand-green.css"><style id="inf-css">#ox-load img{width:132px!important;height:auto!important;animation:none!important}@media (max-width:1180px){.hdr .logo .wwi{height:34px!important;width:auto!important}}@media (min-width:701px) and (max-width:1060px){.hdr .logo .wwi{height:27px!important}}@media (max-width:700px){.hdr .logo .wwi{height:30px!important;width:auto!important}}</style></head>
+<body>
+<div id="ox-load" aria-label="Loading"><img src="assets/ox-load.svg" alt=""></div>
+<script>(function(){function h(){var l=document.getElementById('ox-load');if(l)l.classList.add('done')}if(document.readyState!=='loading')setTimeout(h,100);else document.addEventListener('DOMContentLoaded',function(){setTimeout(h,100)});setTimeout(h,1000)})();</script>
+
+<div class="page">
+  <aside class="side">
+    <a class="logo" href="landing.html" aria-label="Orbix by MPM Infosoft, home page">
+      <img class="wwi" src="assets/myorbix-lockup-light.png" alt="" width="1799" height="329">
+    </a>
+    <div class="mid">
+      <span class="kick">Orbix platform</span>
+      <h1>Operations software for process plants.</h1>
+      <p>Live process, maintenance and plant data in one application, for cement, steel, chemicals, pharma, food, power and every process plant in between.</p>
+      <dl>
+        <div><dt>DIGITAL TWIN</dt><dd>Factory view and live process view</dd></div>
+        <div><dt>ASSET PERFORMANCE</dt><dd>Maintenance plans, work orders and spares</dd></div>
+        <div><dt>DATA MANAGEMENT</dt><dd>Data integration and master data</dd></div>
+        <div><dt>ADMINISTRATION</dt><dd>Users, roles, plant setup and audit log</dd></div>
+      </dl>
+    </div>
+    <div class="foot"><span>© 2026 MPM Infosoft</span><a href="landing.html">myorbix.ai</a><a href="request.html?type=invite">Request an invite</a></div>
+  </aside>
+
+  <main class="main">
+    
+    <div class="box">
+      <h2>Sign in to Orbix</h2>
+      <p class="sub">Use the user name or work email your administrator set up for you.</p>
+      <form id="login" novalidate>
+        <div class="ferr" role="alert" id="err"></div>
+        <div class="fok" role="status" id="ok"></div>
+        <div class="f"><label for="email">User name or email</label><div class="inp"><input id="email" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="User name or work email" required autofocus></div><div class="em">Enter your user name or email.</div></div>
+        <div class="f"><label for="pw">Password <button type="button" id="forgot">Forgot password?</button></label><div class="inp"><input id="pw" class="pw" name="password" type="password" autocomplete="current-password" required><button type="button" class="eye" id="eye" aria-label="Show password" aria-pressed="false"><svg class="ei-open" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="ei-shut" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.6 5.1A9.9 9.9 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-2.6 3.5M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M3 3l18 18"/></svg></button></div><div class="em">Enter your password.</div></div>
+        <div class="row"><label class="chk"><input type="checkbox" name="remember" id="remember" checked>Keep me signed in on this device</label></div>
+        <button class="btn" type="submit" id="go">Sign in</button>
+      </form>
+      <div class="alt">New to Orbix? <a href="request.html?type=invite">Request an invite</a></div>
+      <p class="note">Secure sign-in. Sign out when you use a shared computer.</p>
+    </div>
+    <div class="bot">Orbix by MPM Infosoft · myorbix.ai</div>
+  </main>
+</div>
+
+<script>
+/* Developer hooks (keep these names):
+   window.ORBIX_LOGIN_SUBMIT(creds) -> Promise resolving to {redirect, user?} or rejecting with Error(msg). creds = {email, password, remember}
+   window.ORBIX_FORGOT(email) -> Promise; send the reset email.
+   Preview only: with no hook set, the demo sign-in works on this computer only (localhost), its password is kept as a SHA-256 hash,
+   and the session is kept in this browser. On the live site, sign-in fails cleanly until the server hook is set.
+   This is NOT security: the real check (hashed passwords, lockout after failed tries, session expiry) must happen on the server. */
+(function(){
+  var SKEY='orbix.session', DEMO={email:'admin@gmail.com',hash:'ac6e1b6eeedf6d318b2317843e434555a21ce86bf2911f121f4b4ba996c0826d',name:'Admin'};
+  var LOCAL=location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  function sha(t){ if(!(window.crypto&&crypto.subtle)) return Promise.resolve(''); return crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)).then(function(b){ return [].map.call(new Uint8Array(b),function(x){return x.toString(16).padStart(2,'0')}).join('') }) }
+  function q(){ var p=new URLSearchParams(location.search); var n=p.get('next')||''; return /^[\w\-./]*\.html([?#].*)?$/.test(n)&&n.indexOf('//')<0 ? n : 'index.html' }
+  function store(sess,remember){ var v=JSON.stringify(sess); try{ (remember?localStorage:sessionStorage).setItem(SKEY,v); (remember?sessionStorage:localStorage).removeItem(SKEY) }catch(e){} }
+  if(!window.ORBIX_LOGIN_SUBMIT) window.ORBIX_LOGIN_SUBMIT=function(c){
+    if(!LOCAL) return Promise.reject(new Error('Sign-in is not open yet. Your administrator will email you when your account is ready.'));
+    return sha(c.password).then(function(h){ return new Promise(function(res,rej){ setTimeout(function(){
+      if(c.email.toLowerCase()===DEMO.email && h===DEMO.hash) res({redirect:q(),user:{email:DEMO.email,name:DEMO.name}});
+      else rej(new Error('The user name or password is not correct. Check them and try again.')) },500) }) }) };
+  if(!window.ORBIX_FORGOT) window.ORBIX_FORGOT=function(email){ return LOCAL?new Promise(function(res){ setTimeout(res,400) }):Promise.reject(new Error('Password reset is not open yet. Please write to info@myorbix.ai.')) };
+
+  var p=new URLSearchParams(location.search), ok=document.getElementById('ok');
+  var wasOut=p.get('out')==='1'; try{ if(sessionStorage.getItem('orbix_out')==='1'){ wasOut=true; sessionStorage.removeItem('orbix_out') } }catch(e){}
+  if(p.has('out')){ p.delete('out'); history.replaceState(null,'',location.pathname+(p.toString()?'?'+p:'')+location.hash) }
+  if(wasOut){ ok.textContent='You have signed out.'; ok.classList.add('on') }
+  if(p.get('next')){ ok.textContent=ok.textContent||'Sign in to continue.'; ok.classList.add('on') }
+
+  var f=document.getElementById('login'), em=document.getElementById('email'), pw=document.getElementById('pw'), err=document.getElementById('err'), go=document.getElementById('go');
+  var EMAIL=/^\S{3,}$/; /* the sign-in id is the user name (as SandMan); name kept so the rest of the page is unchanged */
+  function mark(el,bad){ el.closest('.f').classList.toggle('err',bad); return !bad }
+  em.addEventListener('input',function(){ if(em.closest('.f').classList.contains('err')) mark(em,!EMAIL.test(em.value.trim())) });
+  pw.addEventListener('input',function(){ if(pw.closest('.f').classList.contains('err')) mark(pw,!pw.value) });
+
+  var eye=document.getElementById('eye');
+  eye.addEventListener('click',function(){ var show=pw.type==='password'; pw.type=show?'text':'password'; eye.setAttribute('aria-pressed',show); eye.setAttribute('aria-label',show?'Hide password':'Show password'); pw.focus() });
+
+  document.getElementById('forgot').addEventListener('click',function(){ err.classList.remove('on'); ok.classList.remove('on');
+    var e=em.value.trim(); if(!EMAIL.test(e)){ mark(em,true); err.textContent='Enter your user name or email first, then choose "Forgot password?".'; err.classList.add('on'); em.focus(); return }
+    Promise.resolve(window.ORBIX_FORGOT(e)).then(function(){ ok.textContent='If '+e+' is registered, we have emailed a link to set a new password. The link works for one hour.'; ok.classList.add('on') },
+      function(x){ err.textContent=(x&&x.message)||'Could not send the reset email. Please try again.'; err.classList.add('on') }) });
+
+  f.addEventListener('submit',function(e){ e.preventDefault(); err.classList.remove('on');
+    var a=mark(em,!EMAIL.test(em.value.trim())), b=mark(pw,!pw.value);
+    if(!a||!b){ (a?pw:em).focus(); return }
+    var remember=document.getElementById('remember').checked;
+    go.disabled=true; go.textContent='Signing in…';
+    Promise.resolve(window.ORBIX_LOGIN_SUBMIT({email:em.value.trim(),password:pw.value,remember:remember})).then(function(r){
+      store({email:(r&&r.user&&r.user.email)||em.value.trim(),name:(r&&r.user&&r.user.name)||'',at:new Date().toISOString()},remember);
+      location.replace((r&&r.redirect)||q()) }) /* replace: Back after sign-in does not return to this form */
+    .catch(function(x){ err.textContent=(x&&x.message)||'Sign-in failed. Please try again.'; err.classList.add('on'); pw.value=''; pw.focus(); go.disabled=false; go.textContent='Sign in' });
+  });
+})();
+/* Back/Forward from the browser's page memory: ask the server again (signed in -> the dashboard) */
+window.addEventListener('pageshow',function(e){ if(e.persisted) location.reload() });
+</script>
+</body>
+</html>

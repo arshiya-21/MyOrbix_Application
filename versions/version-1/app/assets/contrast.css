@@ -1,0 +1,5 @@
+/* Light theme contrast fixes (WCAG AA: 4.5:1 for normal text). Loaded on landing, about and request, before dark.css. */
+.pl-h span{color:#646B5A}
+#flow{--tl:#0B7566}
+.m2 em{color:#4F6B17}
+.oxa-note{color:#666D77}

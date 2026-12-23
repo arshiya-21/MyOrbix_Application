@@ -1,0 +1,18 @@
+{
+  "name": "myorbix-db",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MyOrbix databases: central orbix_dev, per-customer <customername>_orbix, and customer onboarding",
+  "type": "module",
+  "scripts": {
+    "onboard": "node tools/onboard-customer.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "mssql": "^12.8.9",
+    "mysql2": "^3.24.5",
+    "nodemailer": "^11.1.0",
+    "pg": "^8.23.1",
+    "ssh2": "^1.17.0"
+  }
+}

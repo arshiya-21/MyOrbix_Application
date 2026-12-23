@@ -1,0 +1,250 @@
+// Plant database connections of a customer's foundry line (customer database, table db_connection).
+// Managed by the company admin on Data Integration → Plant connections.
+// No function here returns a password, SSH private key or passphrase: `publicShape` is all that leaves.
+// 22 Dec 2026: secrets are stored as typed (no encryption, decided for the local demo). Before AWS or a real
+// customer, add encryption here (readBody / rowForTest are the only places secrets come in).
+import { randomUUID } from 'node:crypto'
+import { AuthError } from './auth.js'
+import { ENGINES, DEFAULT_PORT, REQUIRES_TLS } from './db-connect.js'
+
+const UID_RE = /^cnx_[a-f0-9]{20}$/
+// Control characters (line breaks, tabs, ...) are removed: names end up in logs and the audit log.
+const text = (v) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim() : '')
+
+function port (value, what) {
+  const n = Number(value)
+  if (!Number.isInteger(n) || n < 1 || n > 65535) throw new AuthError(`${what} must be a number from 1 to 65535.`)
+  return n
+}
+
+/**
+ * Reads the Add / Edit form. `partial` (edit): only what was sent changes.
+ * Password and SSH secrets: absent = keep, '' = remove.
+ */
+export function readBody (body, partial) {
+  if (!body || typeof body !== 'object') throw new AuthError('Send the connection details.')
+  const out = {}
+  const label = text(body.label)
+  if (label) out.label = label.slice(0, 120)
+  else if (!partial) throw new AuthError('Give the connection a name.')
+
+  if (body.engine !== undefined || !partial) {
+    const engine = text(body.engine)
+    if (!ENGINES.includes(engine)) throw new AuthError('Choose the database type.')
+    out.engine = engine
+  }
+  if (body.host !== undefined || !partial) {
+    const host = text(body.host)
+    if (!host) throw new AuthError('Enter the host (server name or IP address).')
+    if (!/^[A-Za-z0-9._:\-[\]]{1,255}$/.test(host)) throw new AuthError('The host may contain only letters, digits, dots, dashes and colons.')
+    out.host = host
+  }
+  if (body.port !== undefined && body.port !== '' && body.port !== null) out.port = port(body.port, 'Port')
+  if (body.database !== undefined || !partial) {
+    const db = text(body.database)
+    if (!db) throw new AuthError('Enter the database name.')
+    out.database_name = db.slice(0, 128)
+  }
+  if (body.username !== undefined || !partial) {
+    const u = text(body.username)
+    if (!u) throw new AuthError('Enter the user name.')
+    out.username = u.slice(0, 128)
+  }
+  if (body.useTls !== undefined) out.use_tls = body.useTls ? 1 : 0
+  if (body.password !== undefined) {
+    if (typeof body.password !== 'string' || body.password.length > 500) throw new AuthError('The password is not valid.')
+    out.password = body.password === '' ? null : body.password
+  }
+  if (body.tunnel !== undefined) Object.assign(out, readTunnel(body.tunnel))
+  if (out.engine && REQUIRES_TLS.has(out.engine)) out.use_tls = 1
+  return out
+}
+
+/** `tunnel: null` turns the SSH tunnel off and removes its key. */
+function readTunnel (t) {
+  if (t === null) {
+    return { tunnel_host: null, tunnel_port: null, tunnel_user: null, tunnel_private_key: null, tunnel_public_key: null, tunnel_passphrase: null }
+  }
+  if (typeof t !== 'object') throw new AuthError('The SSH tunnel settings are not valid.')
+  const host = text(t.host)
+  const user = text(t.user)
+  if (!host || !user) throw new AuthError('The SSH tunnel needs a host and a user (or turn the tunnel off).')
+  if (!/^[A-Za-z0-9._:\-[\]]{1,255}$/.test(host)) throw new AuthError('The SSH host may contain only letters, digits, dots, dashes and colons.')
+  const out = {
+    tunnel_host: host,
+    tunnel_port: t.port === undefined || t.port === '' || t.port === null ? 22 : port(t.port, 'SSH port'),
+    tunnel_user: user.slice(0, 128)
+  }
+  if (t.privateKey !== undefined) {
+    const key = String(t.privateKey)
+    if (key.trim()) {
+      if (!/BEGIN [A-Z ]*PRIVATE KEY/.test(key) || key.length > 20000) {
+        throw new AuthError('That does not look like a private key file. Paste the whole file, with its BEGIN and END lines.')
+      }
+      out.tunnel_private_key = key
+      out.tunnel_public_key = null // a pasted key's public half is with whoever made it
+    } else {
+      out.tunnel_private_key = null
+      out.tunnel_public_key = null
+    }
+  }
+  if (t.passphrase !== undefined) {
+    const p = String(t.passphrase)
+    if (p.length > 500) throw new AuthError('The key passphrase is too long.')
+    out.tunnel_passphrase = p || null
+  }
+  return out
+}
+
+const iso = (d) => (d ? new Date(d).toISOString() : null)
+
+/** What a connection looks like outside the server. Never a secret: only whether one is set. */
+export function publicShape (row) {
+  return {
+    id: row.uid,
+    label: row.label,
+    engine: row.engine,
+    host: row.host,
+    port: row.port,
+    database: row.database_name,
+    username: row.username,
+    useTls: Boolean(row.use_tls),
+    hasPassword: Boolean(row.password),
+    tunnel: row.tunnel_host
+      ? { host: row.tunnel_host, port: row.tunnel_port, user: row.tunnel_user, publicKey: row.tunnel_public_key || null, hasKey: Boolean(row.tunnel_private_key), hasPassphrase: Boolean(row.tunnel_passphrase) }
+      : null,
+    lastTest: row.last_tested_at ? { at: iso(row.last_tested_at), ok: Boolean(row.last_test_ok), error: row.last_test_error || null } : null,
+    createdBy: row.created_by,
+    createdOn: iso(row.created_on),
+    updatedOn: iso(row.last_updated_on)
+  }
+}
+
+export async function listConnections (pool, customerPkey, linePkey) {
+  const [rows] = await pool.query(
+    'SELECT * FROM db_connection WHERE customer_pkey = ? AND foundry_line_pkey = ? AND deleted = 0 ORDER BY label',
+    [customerPkey, linePkey])
+  return rows
+}
+
+/** The stored row (with secrets, for the server only), or "No such connection" for another line's or customer's. */
+export async function getConnection (pool, customerPkey, linePkey, uid) {
+  if (!UID_RE.test(String(uid))) throw new AuthError('No such connection.')
+  const [[row]] = await pool.query(
+    'SELECT * FROM db_connection WHERE uid = ? AND customer_pkey = ? AND foundry_line_pkey = ? AND deleted = 0',
+    [uid, customerPkey, linePkey])
+  if (!row) throw new AuthError('No such connection.')
+  return row
+}
+
+function duplicate (err) {
+  if (err?.code === 'ER_DUP_ENTRY') return new AuthError('A connection with this name already exists. Choose another name.')
+  return err
+}
+
+export async function createConnection (pool, customerPkey, linePkey, fields, by) {
+  const row = { port: DEFAULT_PORT[fields.engine], use_tls: 0, ...fields }
+  const uid = 'cnx_' + randomUUID().replace(/-/g, '').slice(0, 20)
+  const cols = Object.keys(row)
+  try {
+    await pool.query(
+      `INSERT INTO db_connection (uid, customer_pkey, foundry_line_pkey, ${cols.join(', ')}, created_by) VALUES (?, ?, ?, ${cols.map(() => '?').join(', ')}, ?)`,
+      [uid, customerPkey, linePkey, ...cols.map((c) => row[c]), by])
+  } catch (err) { throw duplicate(err) }
+  return getConnection(pool, customerPkey, linePkey, uid)
+}
+
+/** Changes what was sent. A changed host, port, database, user or secret clears the last test result. */
+export async function updateConnection (pool, existing, changes, by) {
+  const fields = { ...changes }
+  if (fields.password === undefined && existing.password && movesTarget(fields, existing)) throw new AuthError(RETYPE)
+  if (fields.engine && fields.port === undefined && existing.port === DEFAULT_PORT[existing.engine]) fields.port = DEFAULT_PORT[fields.engine]
+  if (fields.engine && REQUIRES_TLS.has(fields.engine)) fields.use_tls = 1
+  const cols = Object.keys(fields)
+  if (!cols.length) return existing
+  const retest = cols.some((c) => c !== 'label')
+  try {
+    await pool.query(
+      `UPDATE db_connection SET ${cols.map((c) => `${c} = ?`).join(', ')}${retest ? ', last_tested_at = NULL, last_test_ok = NULL, last_test_error = NULL' : ''},
+              last_updated_by = ?, version = version + 1 WHERE pkey = ?`,
+      [...cols.map((c) => fields[c]), by, existing.pkey])
+  } catch (err) { throw duplicate(err) }
+  return getConnection(pool, existing.customer_pkey, existing.foundry_line_pkey, existing.uid)
+}
+
+/** Removes the row itself (and its table filter), so the password does not stay behind. */
+export async function deleteConnection (pool, existing) {
+  await pool.query('DELETE FROM table_filter WHERE scope = ?', [`conn:${existing.uid}`])
+  await pool.query('DELETE FROM db_connection WHERE pkey = ?', [existing.pkey])
+}
+
+export async function recordTest (pool, existing, result) {
+  await pool.query(
+    'UPDATE db_connection SET last_tested_at = NOW(), last_test_ok = ?, last_test_error = ? WHERE pkey = ?',
+    [result.ok ? 1 : 0, result.ok ? null : String(result.error || '').slice(0, 500), existing.pkey])
+}
+
+export async function saveKeyPair (pool, existing, privateKey, publicKey, by) {
+  await pool.query(
+    `UPDATE db_connection SET tunnel_private_key = ?, tunnel_public_key = ?, last_tested_at = NULL, last_test_ok = NULL,
+            last_test_error = NULL, last_updated_by = ?, version = version + 1 WHERE pkey = ?`,
+    [privateKey, publicKey, by, existing.pkey])
+}
+
+/** Fields that decide where the saved password goes. */
+const TARGET = ['engine', 'host', 'port', 'username', 'tunnel_host', 'tunnel_port']
+
+/**
+ * True when `fields` send the connection somewhere other than `stored`. Then the saved password must not be
+ * reused: it would be handed to the new server (MEDIUM finding of the 22 Dec security review).
+ */
+export function movesTarget (fields, stored) {
+  const after = { ...stored, ...fields }
+  if (fields.port === undefined && fields.engine && fields.engine !== stored.engine && stored.port === DEFAULT_PORT[stored.engine]) after.port = DEFAULT_PORT[fields.engine]
+  return TARGET.some((k) => String(after[k] ?? '') !== String(stored[k] ?? ''))
+}
+
+export const RETYPE = 'Type the password again: the database type, host, port, user name or SSH jump box changed.'
+
+/**
+ * The row to test from the form, before saving. `stored` (editing an existing one): secrets left blank in the
+ * form are borrowed from it, so the admin need not type the password again.
+ */
+export function rowForTest (fields, stored = null) {
+  const row = {
+    engine: fields.engine,
+    host: fields.host,
+    port: fields.port ?? DEFAULT_PORT[fields.engine],
+    database_name: fields.database_name,
+    username: fields.username,
+    password: fields.password ?? null,
+    use_tls: fields.use_tls ?? 0,
+    tunnel_host: fields.tunnel_host ?? null,
+    tunnel_port: fields.tunnel_port ?? null,
+    tunnel_user: fields.tunnel_user ?? null,
+    tunnel_private_key: fields.tunnel_private_key ?? null,
+    tunnel_passphrase: fields.tunnel_passphrase ?? null
+  }
+  if (stored) {
+    if (fields.password === undefined && stored.password) {
+      if (movesTarget(rowToFields(row), stored)) throw new AuthError(RETYPE)
+      row.password = stored.password
+    }
+    if (row.tunnel_host && fields.tunnel_private_key === undefined) row.tunnel_private_key = stored.tunnel_private_key
+    if (row.tunnel_host && fields.tunnel_passphrase === undefined) row.tunnel_passphrase = stored.tunnel_passphrase
+  }
+  return row
+}
+
+/** The test row in the column names movesTarget compares. */
+function rowToFields (row) {
+  return { engine: row.engine, host: row.host, port: row.port, username: row.username, tunnel_host: row.tunnel_host, tunnel_port: row.tunnel_port }
+}
+
+/** One line in the customer's audit_log. `detail` must never hold a secret. */
+export async function audit (pool, customerPkey, linePkey, by, action, entityId, detail) {
+  await pool.query(
+    `INSERT INTO audit_log (uid, customer_pkey, foundry_line_pkey, action, entity, entity_id, detail, created_by)
+     VALUES (?, ?, ?, ?, 'connection', ?, ?, ?)`,
+    [randomUUID(), customerPkey, linePkey, action, entityId, detail ? JSON.stringify(detail) : null, by])
+}

@@ -1,0 +1,20 @@
+# Copy this file to orbix.properties (same folder) and fill in the password.
+# orbix.properties is kept out of git. Like SandMan's sandman.properties.
+orbix.db.host=127.0.0.1
+orbix.db.port=3306
+orbix.db.username=orbix_admin
+orbix.db.password=
+orbix.db.central=orbix_dev
+
+# Mail account that sends the mail_outbox e-mails. Leave user/password empty and mail just stays queued.
+# Gmail: turn on 2-step verification and use an app password.
+orbix.mail.host=smtp.gmail.com
+orbix.mail.port=465
+orbix.mail.user=
+orbix.mail.password=
+orbix.mail.from_name=MyOrbix
+
+# reCAPTCHA v2 ("I'm not a robot") for the website request forms. These are Google's public TEST keys: they always pass.
+# Before go-live create real v2 checkbox keys for the MyOrbix domain at https://www.google.com/recaptcha/admin and put them here.
+orbix.recaptcha.site_key=6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI
+orbix.recaptcha.secret=6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe

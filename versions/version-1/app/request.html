@@ -1,0 +1,1239 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Request an invite or a demo | MyOrbix</title>
+<meta name="description" content="Request an invite to MyOrbix or book a guided demo on a live plant. Our engineers shape the session around your process, equipment and goals.">
+<link rel="canonical" href="https://myorbix.ai/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="MyOrbix"><meta property="og:url" content="https://myorbix.ai/">
+<meta property="og:title" content="MyOrbix | An independent platform for end-to-end digitalization"><meta property="og:description" content="Live digital twin, maintenance, alerts and plant data in one application. By MPM Infosoft.">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" href="assets/ox-inf.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Libre+Caslon+Text:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
+<style>
+:root{--g:#8BAB2A;--g-hi:#A6C93A;--gd:#56761A;--gdd:#3F5A0E;--g-soft:#F2F6E6;--ink:#141414;--tx:#141414;--mu:#606060;--ln:#E4E4E0;--ln-d:rgba(255,255,255,.12);--paper2:#F7F7F5;--red:#D93A3F;--amber:#D7962F;--mu-d:#A3A3A9;
+  --f:Inter,system-ui,"Segoe UI",sans-serif;--fs:"Libre Caslon Text",Georgia,serif;--fm:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;font:16px/1.6 var(--f);color:var(--mu);background:#fff;overflow-x:hidden}
+img{max-width:100%;height:auto;display:block}
+a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 32px}
+section{position:relative;scroll-margin-top:100px}
+.sec{padding:96px 0}
+.dots{background-image:radial-gradient(rgba(20,20,20,.10) 1px,transparent 1.2px);background-size:22px 22px}
+h1,h2,h3{margin:0;color:var(--tx);font-weight:400}
+h1,h2{font-family:var(--fs);letter-spacing:-.01em}
+h1 em,h2 em,.rq-h em{font-style:normal;color:inherit}
+.rq-h{font-family:var(--fs);letter-spacing:-.01em;font-size:clamp(28px,3vw,38px);line-height:1.2;font-weight:inherit;margin:0}
+h2{font-size:clamp(28px,3vw,38px);line-height:1.2}
+h3{font:600 18px/1.35 var(--f)}
+.lbl{font:600 12.5px var(--f);letter-spacing:.12em;text-transform:uppercase;color:var(--gd);margin-bottom:10px}
+.lede{font-size:16.5px;color:var(--mu);margin:12px 0 0;max-width:760px}
+.lede b{color:var(--tx);font-weight:600}
+.head{margin-bottom:40px}
+:focus-visible{outline:2px solid var(--gd);outline-offset:3px}
+.rv{opacity:0;transform:translateY(12px);transition:opacity .6s ease,transform .6s ease}.rv.in{opacity:1;transform:none}
+
+#ox-load{position:fixed;inset:0;z-index:100;background:#fff;display:flex;align-items:center;justify-content:center;transition:opacity .3s,visibility .3s}
+#ox-load.done{opacity:0;visibility:hidden}
+#ox-load img{width:56px;height:56px;animation:spin 1.4s cubic-bezier(.65,.05,.35,.95) infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:46px;padding:0 22px;border-radius:4px;font:600 15px var(--f);text-decoration:none;border:1px solid transparent;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,color .15s}
+.btn-p{background:var(--gd);color:#fff}.btn-p:hover{background:var(--gdd)}
+.btn-d,.btn-o{border-color:var(--gd);color:var(--gd);background:#fff}.btn-d:hover,.btn-o:hover{background:var(--g-soft)}
+.btn-k{background:#141414;color:#fff}.btn-k:hover{background:#000}
+.btn-w{background:#fff;color:var(--gdd)}.btn-w:hover{background:var(--g-soft)}
+
+.hdr{position:fixed;top:14px;left:0;right:0;z-index:50;padding:0 20px;pointer-events:none;transition:top .25s ease}
+.hdr .wrap{pointer-events:auto;height:70px;display:flex;align-items:center;gap:28px;max-width:1240px;padding:0 14px 0 20px;background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(16px) saturate(140%);backdrop-filter:blur(16px) saturate(140%);border:1px solid rgba(20,20,20,.08);border-radius:14px;box-shadow:0 12px 32px -14px rgba(30,40,10,.28),inset 0 1px 0 rgba(255,255,255,.7);transition:box-shadow .25s ease,background .25s ease}
+.hdr.scrolled{top:10px}
+.hdr.scrolled .wrap{background:rgba(255,255,255,.95);box-shadow:0 16px 40px -14px rgba(30,40,10,.38),inset 0 1px 0 rgba(255,255,255,.7)}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;flex:none}
+.logo .mk{width:34px;height:34px}
+.logo .ww{display:flex;flex-direction:column;gap:4px}
+.logo .wr{display:flex;align-items:flex-end;gap:1px}
+.logo .my{font:900 22px/.74 "Arial Black","Segoe UI Black",sans-serif;letter-spacing:-.02em;color:#8E8E94;padding-bottom:1px}
+.logo .wd{width:90px}
+.logo small{display:flex;justify-content:space-between;font:600 7.4px/1 var(--f);color:#6E737A}
+.logo small i{font-style:normal}
+.nav{display:flex;gap:4px}
+.nav a{font:500 14.5px var(--f);color:#2A2D31;text-decoration:none;padding:8px 12px}
+.nav a:hover{color:var(--gd)}
+.acts{display:flex;align-items:center;gap:10px;margin-left:auto}
+.acts .btn{height:40px;padding:0 16px;font-size:14px}
+.signin{font:500 14.5px var(--f);color:#2A2D31;text-decoration:none;padding:8px;white-space:nowrap}
+.signin:hover{color:var(--gd)}
+.burger{display:none;margin-left:auto;width:42px;height:42px;border-radius:4px;border:1px solid var(--ln);background:#fff;cursor:pointer;align-items:center;justify-content:center;color:var(--tx)}
+.burger svg{width:20px;height:20px}
+.mnav{display:none}
+
+.hero{padding:150px 0 0;text-align:center;border-bottom:1px solid var(--ln)}
+.hero h1{font-size:clamp(40px,5.2vw,68px);line-height:1.12;max-width:980px;margin:0 auto}
+.hero .sub{font-size:17px;color:var(--mu);max-width:760px;margin:22px auto 0}
+.hero .ctas{display:flex;justify-content:center;gap:12px;margin-top:32px;flex-wrap:wrap}
+.hstage{display:grid;grid-template-columns:1fr minmax(0,520px) 1fr;gap:28px;align-items:center;margin-top:48px;padding-bottom:72px;text-align:left}
+.hfacts{margin:0;border-top:1px solid var(--ln)}
+.hfacts div{padding:18px 0;border-bottom:1px solid var(--ln)}
+.hfacts dt{font:600 12px var(--f);letter-spacing:.1em;text-transform:uppercase;color:var(--gd)}
+.hfacts dd{margin:6px 0 0;color:var(--tx);font-size:15.5px;line-height:1.5}
+.globe{margin:0}
+.gstage{position:relative;aspect-ratio:1;width:100%;cursor:grab;touch-action:pan-y}
+.gstage:active{cursor:grabbing}
+.gstage canvas{position:absolute;inset:0;width:100%;height:100%}
+.gstage::before{content:"";position:absolute;inset:4%;border-radius:50%;border:1px dashed rgba(20,20,20,.12)}
+.gtick{position:absolute;font:500 11px var(--fm);color:#8E8E94}
+.gtick.t1{left:50%;top:-2px;transform:translateX(-50%)}
+.gtick.t2{right:0;bottom:6%}
+.globe figcaption{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center;margin-top:10px;font-size:12.5px;color:var(--mu)}
+.globe figcaption span{display:inline-flex;align-items:center;gap:8px}
+.globe figcaption i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.globe figcaption i.hub{background:var(--gd);box-shadow:0 0 0 3px rgba(86,118,26,.2)}
+.globe figcaption i.reg{background:#141414}
+.globe .ill{color:#8E8E94}
+.band{height:10px;background:linear-gradient(90deg,#2F4409,var(--gd) 35%,var(--g) 70%,#C8DC7A)}
+
+.grid{display:grid;border-top:1px solid var(--ln);border-left:1px solid var(--ln);background:#fff}
+.grid>*{border-right:1px solid var(--ln);border-bottom:1px solid var(--ln);padding:28px 26px 30px}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.grid.g3 .cap{padding:0!important;display:flex;flex-direction:column;overflow:hidden}
+.cap .cim{position:relative;aspect-ratio:16/9;overflow:hidden;background:#EEF0EA}
+.cap .cim img{width:100%;height:100%;object-fit:cover;transition:transform .6s ease,filter .4s ease;filter:saturate(.9)}
+.cap .cim::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--gd),var(--g-hi));transform:scaleX(0);transform-origin:left;transition:transform .35s ease}
+.cap:hover .cim img{transform:scale(1.05);filter:none}
+.cap:hover .cim::after{transform:scaleX(1)}
+.cap .ctx{padding:22px 26px 28px}
+@media (prefers-reduced-motion:reduce){.cap .cim img,.cap .cim::after{transition:none}}
+.cap .n{font:400 15px var(--fs);color:var(--gd)}
+.cap h3{margin:12px 0 8px}
+.cap p{margin:0;font-size:15px}
+.ind b{display:block;font:600 17px var(--f);color:var(--tx)}
+.ind span{display:block;margin-top:6px;font-size:14.5px}
+.ind:hover,.cap:hover{background:var(--g-soft)}
+.grid.g4 .ind{position:relative;min-height:230px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;padding:22px 22px 22px!important;background:#1b1d18;border-color:rgba(255,255,255,.9)}
+.ind .ii{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.001);transition:transform .6s ease}
+.ind::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(10,12,8,.05) 0%,rgba(10,12,8,.25) 38%,rgba(10,12,8,.82) 100%);transition:background .35s ease}
+.ind b,.ind span{position:relative;z-index:2}
+.ind b{color:#fff;font-size:18px;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.ind span{color:rgba(255,255,255,.86);margin-top:4px}
+.ind::after{content:"";position:absolute;left:0;right:0;bottom:0;z-index:3;height:4px;background:linear-gradient(90deg,var(--gd),var(--g-hi));transform:scaleX(0);transform-origin:left;transition:transform .35s ease}
+.grid.g4 .ind:hover{background:#1b1d18}
+.ind:hover .ii{transform:scale(1.06)}
+.ind:hover::before{background:linear-gradient(180deg,rgba(10,12,8,0) 0%,rgba(10,12,8,.2) 38%,rgba(22,34,6,.86) 100%)}
+.ind:hover::after{transform:scaleX(1)}
+@media (max-width:720px){.grid.g4 .ind{min-height:190px}}
+@media (prefers-reduced-motion:reduce){.ind .ii,.ind::after{transition:none}}
+.inote{margin-top:22px;font-size:15px}
+.inote b{color:var(--tx)}
+
+.archp{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);border:1px solid var(--ln);background:#fff}
+.archp .dia{padding:36px;border-right:1px solid var(--ln);background-image:linear-gradient(rgba(86,118,26,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(86,118,26,.06) 1px,transparent 1px);background-size:22px 22px;display:flex;flex-direction:column;gap:14px;justify-content:center}
+.node{display:grid;grid-template-columns:64px 1fr;gap:16px;align-items:center;border:1.5px solid var(--gd);background:#fff;padding:14px 16px;position:relative}
+.node img{max-height:56px;width:auto;margin:0 auto}
+.node .ic{width:44px;height:44px;margin:0 auto;border:1.5px solid var(--gd);display:flex;align-items:center;justify-content:center;font:600 12px var(--f);color:var(--gd)}
+.node b{display:block;color:var(--tx);font-weight:600}
+.node span{font-size:13.5px}
+.node+.node::before{content:"";position:absolute;left:47px;top:-15.5px;height:14px;border-left:1.5px solid var(--gd)}
+.node.core{background:var(--gd);border-color:var(--gd)}.node.core b,.node.core span{color:#fff}.node.core .ic{border-color:#fff;color:#fff}
+.archp .txt{padding:40px}
+.archp .txt h3{font:400 24px/1.3 var(--fs);color:var(--tx)}
+.archp .txt p{margin:14px 0 0;font-size:15.5px}
+.archp ul{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:10px}
+.archp li{display:flex;gap:12px;align-items:baseline;font-size:15px;color:var(--tx)}
+.archp li i{width:8px;height:8px;border-radius:50%;flex:none;transform:translateY(-1px)}
+
+.steps>div{text-align:center;padding:30px 24px}
+.steps .n{font:400 16px var(--fs);color:var(--gd);text-align:left}
+.steps svg{width:34px;height:34px;margin:10px auto 16px;fill:none;stroke:#2A2D31;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.steps h3{font-size:18px}
+.steps p{margin:8px 0 0;font-size:14.5px}
+
+#chairman .chair{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:56px;align-items:start}
+#chairman h2{font-size:clamp(30px,3.3vw,42px)}
+#chairman .who{margin:16px 0 0;font-size:15px;color:var(--gd);font-weight:600}
+#chairman .who b{display:block;font:400 30px var(--fs);color:var(--tx);margin-bottom:4px}
+#chairman .bio{margin-top:22px}
+#chairman .bio p{margin:0 0 14px;font-size:15.5px;line-height:1.7}
+#chairman blockquote{margin:22px 0 0;padding:26px 28px 26px 30px;background:var(--gd);color:#fff;position:relative}
+#chairman blockquote::before{content:"“";position:absolute;left:12px;top:-6px;font:400 60px var(--fs);color:rgba(255,255,255,.4)}
+#chairman blockquote p{margin:0;font-size:16.5px;line-height:1.65}
+#chairman .more{margin:18px 0 0}
+#chairman .more a{color:var(--gd);font-weight:600;text-decoration:none;border-bottom:1px solid currentColor}
+#chairman figure{margin:0;position:sticky;top:110px}
+#chairman .ph{position:relative;padding:28px 28px 0 0}
+#chairman .ph::before{content:"";position:absolute;right:0;top:0;width:70%;height:86%;background:var(--gd)}
+#chairman .ph img{position:relative;width:100%;aspect-ratio:305/375;object-fit:cover}
+#chairman figcaption{margin-top:12px;font:400 20px var(--fs);color:var(--tx)}
+
+.cta{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:center;background:#3E5A0F;color:#fff;padding:48px 52px;overflow:hidden}
+.cta h2{color:#fff;font-size:clamp(26px,2.8vw,34px)}
+.cta p{margin:10px 0 0;color:rgba(255,255,255,.88);max-width:560px}
+.cta .ctas{display:flex;gap:12px;margin-top:26px;flex-wrap:wrap}
+.cta img{width:100%;filter:drop-shadow(0 14px 18px rgba(0,0,0,.35))}
+
+.grp5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.gco{padding:0!important;display:flex;flex-direction:column}
+.glogo{height:118px;display:flex;align-items:center;justify-content:center;padding:18px 22px;background:#fff;border-bottom:1px solid var(--ln)}
+.glogo img{max-height:78px;max-width:100%;width:auto;object-fit:contain}
+.gco b{display:block;font:400 18px/1.3 var(--fs);color:var(--tx);min-height:48px;padding:22px 24px 0}
+.gco p{padding:0 24px 26px}
+.gco p{margin:10px 0 0;font-size:14px}
+.gco.me{background:var(--g-soft)}
+.gco.me b{color:var(--gdd)}
+
+
+
+/* header fit with the Foundry 4.0 item */
+.hdr .wrap{gap:18px;max-width:1340px}
+.nav{gap:0;white-space:nowrap}
+.nav a,.ndb{padding:8px 9px;font-size:14px;white-space:nowrap}
+.acts{gap:8px;flex:none}
+.acts .btn{padding:0 14px;white-space:nowrap}
+.signin{white-space:nowrap}
+@media (max-width:1320px){.nav a,.ndb{padding:8px 7px;font-size:13.5px}}
+/* industries: photo mosaic (compact: 4 x 3, equal tiles) */
+.bento{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:150px;gap:10px}
+.bt{position:relative;overflow:hidden;border-radius:8px;background:#DADDD4;outline:none}
+.bt img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .8s ease}
+.bt::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,12,8,0) 25%,rgba(10,12,8,.84));transition:background .35s}
+.bt span{position:absolute;left:14px;right:14px;bottom:11px;z-index:2}
+.bt b{display:block;font:500 15.5px var(--f);color:#fff}
+.bt em{display:block;margin-top:2px;font-style:normal;font-size:12.5px;color:#D9DCD2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bt i{display:block;font-style:normal;font-size:12.5px;line-height:1.4;color:#E8EBE1;max-height:0;opacity:0;overflow:hidden;transition:max-height .4s,opacity .3s,margin .3s}
+.bt i u{display:block;text-decoration:none;font:600 10px var(--f);letter-spacing:.12em;text-transform:uppercase;color:#A6C93A;margin-bottom:2px}
+.bt:hover img,.bt:focus-visible img{transform:scale(1.06)}
+.bt:hover::after,.bt:focus-visible::after{background:linear-gradient(180deg,rgba(10,12,8,.35),rgba(10,12,8,.9))}
+.bt:hover em,.bt:focus-visible em{display:none}
+.bt:hover i,.bt:focus-visible i{max-height:64px;opacity:1}
+.bt:focus-visible{box-shadow:0 0 0 2px var(--gd)}
+#industries .inote{margin-top:18px}
+#industries .inote a{color:var(--gd);font-weight:600}
+@media (max-width:980px){.bento{grid-template-columns:repeat(3,1fr);grid-auto-rows:130px}}
+@media (max-width:560px){.bento{grid-template-columns:1fr 1fr;grid-auto-rows:96px;gap:6px}.bt b{font-size:13.5px}.bt em,.bt i{display:none}.bt span{left:10px;right:10px;bottom:8px}}
+@media (prefers-reduced-motion:reduce){.bt img,.bt i{transition:none}}
+/* sensor-to-decision flow */
+.flow{border:1px solid var(--ln);background:#fff;position:relative}
+.fst{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.fst li{position:relative;padding:34px 28px 30px;border-right:1px solid var(--ln);transition:background .4s}
+.fst li:last-child{border-right:0}
+.fst li::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;z-index:2;background:var(--gd);transform:scaleX(0);transform-origin:left;transition:transform .6s ease}
+.fst li.on::before,.fst li.past::before{transform:scaleX(1)}
+.fst li.past::before{opacity:.35}
+.fst li.on{background:#F7F9F1}
+.fst .fic{display:block;width:48px;height:48px;color:var(--gd);margin-bottom:20px;transition:transform .5s ease}
+.fst .fic svg,.fst .fic img{width:48px;height:48px;display:block}
+.fst .fic{overflow:hidden}.fst .fic img{width:44px;height:44px;object-fit:contain;margin:2px 2px 0}
+.fst li.on .fic{transform:translateY(-3px)}
+.fst .sn{font:400 15px var(--fs);color:var(--gd)}
+.fst h3{margin:10px 0 8px;font:500 19px/1.3 var(--f);color:var(--tx)}
+.fst p{margin:0;font-size:14.5px;line-height:1.55}
+.fst .fk{display:block;margin-top:16px;padding-top:12px;border-top:1px dashed var(--ln);font:500 12px/1.4 "IBM Plex Mono",Consolas,monospace;letter-spacing:.02em;color:var(--mu)}
+.fst li:nth-child(2) .fk{color:var(--gd)}
+.frail{position:relative;height:2px;background:linear-gradient(90deg,var(--ln),var(--ln));margin:0 28px;overflow:visible}
+.frail::after{content:"";position:absolute;right:-2px;top:-4px;border:5px solid transparent;border-left:8px solid var(--gd);border-right:0}
+.fdot{position:absolute;top:-3px;left:0;width:8px;height:8px;border-radius:50%;background:var(--gd);box-shadow:0 0 0 4px rgba(86,118,26,.14);animation:fpulse 5.6s linear infinite}
+.fdot.d2{animation-delay:1.85s}.fdot.d3{animation-delay:3.7s}
+@keyframes fpulse{0%{left:0;opacity:0}6%{opacity:1}94%{opacity:1}100%{left:calc(100% - 8px);opacity:0}}
+.fbody{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);border-top:1px solid var(--ln);margin-top:0}
+.ftxt{padding:36px 36px 38px}
+.ftxt h3{font:400 24px/1.3 var(--fs);color:var(--tx);margin:0}
+.ftxt p{margin:14px 0 0;font-size:15.5px}
+.ftxt .hil{padding-left:14px;border-left:2px solid var(--gd)}
+.ftxt .hil b{color:var(--tx)}
+.flog{border-left:1px solid var(--ln);background:#FBFBF9;padding:22px 26px 26px;min-height:268px}
+.flh{display:flex;justify-content:space-between;font:600 11.5px var(--f);letter-spacing:.09em;text-transform:uppercase;color:var(--mu);padding-bottom:12px;border-bottom:1px solid var(--ln)}
+.flh .fex{font-weight:500;letter-spacing:.04em;text-transform:none}
+#flogl{list-style:none;margin:0;padding:0}
+.fr{display:grid;grid-template-columns:48px 26px minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:13px 0;border-bottom:1px solid #EEEEE9;font-size:14.5px;color:var(--tx);opacity:0;transform:translateY(6px);transition:opacity .45s,transform .45s}
+.fr.in{opacity:1;transform:none}
+.fr .ft,.fr .fs,.fr .fv{font:500 12.5px "IBM Plex Mono",Consolas,monospace;color:var(--mu)}
+.fr .fv{text-align:right;white-space:nowrap}
+.fr.r .fv{color:#B42318}.fr.a .fv{color:#9A6700}.fr.g .fv{color:var(--gd)}
+.fr.r .fm::before,.fr.a .fm::before,.fr.g .fm::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:9px;transform:translateY(-1px)}
+.fr.r .fm::before{background:#D92D20}.fr.a .fm::before{background:#DC8B0B}.fr.g .fm::before{background:var(--gd)}
+@media (max-width:980px){.fst{grid-template-columns:1fr 1fr}.fst li:nth-child(2){border-right:0}.fst li:nth-child(-n+2){border-bottom:1px solid var(--ln)}.fbody{grid-template-columns:1fr}.flog{border-left:0;border-top:1px solid var(--ln)}}
+@media (max-width:560px){.fst{grid-template-columns:1fr}.fst li{border-right:0;border-bottom:1px solid var(--ln);padding:24px 22px}.frail{display:none}.ftxt{padding:26px 22px}.flog{padding:18px 16px 20px}.fr{grid-template-columns:42px minmax(0,1fr) auto;font-size:13.5px}.fr .fs{display:none}.fr .fv{grid-column:2/4;text-align:left}}
+@media (prefers-reduced-motion:reduce){.fdot{animation:none;display:none}.fr{transition:none}.fst li::before{transition:none}}
+/* capabilities: 3 featured + 6 listed */
+.capf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
+.cf .cfi{aspect-ratio:16/10;overflow:hidden;border-radius:8px;background:#E4E6DF}
+.cf .cfi img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .8s ease}
+.cf:hover .cfi img{transform:scale(1.04)}
+.cf .n,.cl .n{font:400 15px var(--fs);color:var(--gd)}
+.cf .n{display:block;margin-top:20px}
+.cf h3{margin:6px 0 8px;font:500 21px/1.3 var(--f);color:var(--tx)}
+.cf p{margin:0;font-size:15px;line-height:1.6}
+.capl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:28px;margin-top:44px;border-top:1px solid var(--ln)}
+.cl{display:flex;gap:16px;padding:22px 0;border-bottom:1px solid var(--ln)}
+.cl h3{margin:0 0 6px;font:500 16.5px/1.35 var(--f);color:var(--tx)}
+.cl p{margin:0;font-size:14.5px;line-height:1.55}
+.cl .n{flex:none;width:26px;padding-top:1px}
+#chairman .more a+a{margin-left:22px}
+@media (max-width:980px){.capf{grid-template-columns:1fr 1fr}.capf .cf:last-child{grid-column:span 2}.capl{grid-template-columns:1fr 1fr}}
+@media (max-width:620px){.capf,.capl{grid-template-columns:1fr}.capf .cf:last-child{grid-column:auto}.capf{gap:34px}}
+@media (prefers-reduced-motion:reduce){.cf .cfi img{transition:none}}
+/* request page */
+.rqpage{padding-top:112px;background:#F6F6F3;min-height:70vh}
+.rqback{padding-top:8px;padding-bottom:0}
+.rqback a{font:500 14px var(--f);color:var(--gd);text-decoration:none}
+.rqback a:hover{text-decoration:underline}
+.rqpage .req{padding-top:28px}
+@media (max-width:720px){.rqpage{padding-top:92px}}
+/* Foundry 4.0 dropdown */
+/* About dropdown (small list, like the Company menu) */
+.ndd{position:relative;display:inline-flex}
+.amenu{position:absolute;left:50%;top:calc(100% + 14px);transform:translateX(-50%);min-width:220px;padding:18px 8px 10px;background:#fff;border:1px solid rgba(20,20,20,.08);border-radius:12px;box-shadow:0 24px 48px -20px rgba(20,30,0,.35);animation:mIn .18s ease;z-index:60}
+.amenu::before{content:"";position:absolute;left:0;right:0;top:-16px;height:16px}
+.amenu .mh{padding:0 14px;margin-bottom:8px}
+.amenu a{display:block;padding:10px 14px!important;border-radius:8px;font:500 15px var(--f);color:#2A2D31;text-decoration:none;white-space:nowrap}
+.amenu a:hover,.amenu a:focus-visible{background:var(--g-soft);color:var(--gd)}
+@media (prefers-reduced-motion:reduce){.amenu{animation:none}}
+/* Product mega menu: dark brand panel + capabilities and industries columns */
+.mega.pmega{max-width:820px;overflow:hidden}
+.pwrap{display:grid;grid-template-columns:290px minmax(0,1fr)}
+.ppanel{background:linear-gradient(170deg,#1C1F24 0%,#23292A 38%,#2F4320 72%,#56761A 100%);padding:28px 26px 30px;display:flex;flex-direction:column}
+.ppanel .plogo{height:30px;width:auto;align-self:flex-start;margin-bottom:22px}
+.ppanel .ph{font:700 12px var(--f);letter-spacing:.08em;color:#C9DB8A;margin:14px 0 6px}
+.ppanel a{font:500 15px var(--f);color:#fff;text-decoration:none;padding:8px 0;transition:color .15s,transform .15s}
+.ppanel a:hover,.ppanel a:focus-visible{color:#C9DB8A;transform:translateX(3px)}
+.pbody{padding:26px 34px 30px}
+.ptag{margin:0 0 20px;font-size:13.5px;color:var(--mu)}
+.pcols{display:grid;grid-template-columns:1fr 1fr;gap:0 34px;align-items:start}
+.pcol+.pcol{border-left:1px solid var(--ln);padding-left:34px}
+.pcol a{display:block;font:400 15px var(--f);color:#2A2D31;text-decoration:none;padding:7px 10px;margin:0 -10px;border-radius:8px;transition:background .15s,color .15s}
+.pcol a:hover,.pcol a:focus-visible{background:var(--g-soft);color:var(--gd)}
+.ndb{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:5px;font:500 14px var(--f);color:#2A2D31;padding:8px 9px;white-space:nowrap}
+.ndb svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.ndb:hover,.ndb[aria-expanded=true]{color:var(--gd)}
+.ndb[aria-expanded=true] svg{transform:rotate(180deg)}
+.ndb:focus-visible{outline:2px solid var(--gd);outline-offset:2px}
+.mega{pointer-events:auto;max-width:1240px;margin:10px auto 0;background:#fff;border:1px solid rgba(20,20,20,.08);border-radius:14px;box-shadow:0 30px 60px -24px rgba(20,30,0,.35);animation:mIn .2s ease}
+@keyframes mIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.mwrap{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);padding:28px 34px 30px}
+.mcol.iot{border-left:1px solid var(--ln);padding-left:34px}
+.mcol.ai{padding-right:34px}
+.mh{font:600 12.5px var(--f);letter-spacing:.08em;color:var(--mu);margin-bottom:14px}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px 28px}
+.mgrid.one{grid-template-columns:1fr}
+.mi{display:block;text-decoration:none;padding:12px 14px;margin:0 -14px;border-radius:10px;transition:background .15s}
+.mi b{display:block;font:500 16.5px var(--f);color:var(--tx)}
+.mi span{display:block;margin-top:4px;font-size:13.5px;line-height:1.45;color:var(--mu)}
+.mi:hover{background:var(--g-soft)}
+.mi:hover b{color:var(--gd)}
+.mall{display:inline-block;margin-top:16px;font:600 13.5px var(--f);color:var(--gd);text-decoration:none}
+.mall:hover{text-decoration:underline}
+.mdd{border-bottom:1px solid var(--ln)}
+.mdd summary{list-style:none;cursor:pointer;padding:13px 0;font:500 16px var(--f);color:var(--tx);display:flex;justify-content:space-between}
+.mdd summary::-webkit-details-marker{display:none}
+.mdd summary::after{content:"+";color:var(--gd);font-weight:600}
+.mdd[open] summary::after{content:"–"}
+.mdd .mlist{padding:0 0 10px 12px;display:flex;flex-direction:column}
+.mdd .mlist .mh{margin:8px 0 4px;font-size:11.5px}
+.mdd .mlist a{padding:9px 0!important;border-bottom:0!important;font-size:15px!important;color:#2A2D31!important}
+@media (max-width:1180px){.mega{display:none!important}}
+@media (prefers-reduced-motion:reduce){.mega{animation:none}}
+/* MPM Group orbit */
+.orbitwrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:40px;align-items:center;border:1px solid var(--ln);background:#fff;padding:34px}
+.opanel{position:relative;min-height:300px;display:flex;flex-direction:column;justify-content:center}
+.opanel.swap .ologo,.opanel.swap b,.opanel.swap p{animation:oIn .5s ease both}
+.opanel.swap b{animation-delay:.05s}.opanel.swap p{animation-delay:.1s}
+@keyframes oIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.otag{align-self:flex-start;font:600 11.5px var(--f);letter-spacing:.1em;text-transform:uppercase;color:#fff;background:var(--gd);padding:5px 10px;margin-bottom:14px}
+.ologo{height:84px;display:flex;align-items:center}
+.ologo img{max-height:76px;max-width:260px;width:auto;object-fit:contain}
+.opanel b{display:block;margin-top:16px;font:400 26px/1.25 var(--fs);color:var(--tx)}
+.opanel p{margin:10px 0 0;font-size:15.5px;line-height:1.65;max-width:440px}
+.odots{display:flex;gap:10px;margin-top:22px}
+.odots button{all:unset;cursor:pointer;width:28px;height:4px;background:#D9DCD3;transition:background .25s,width .25s}
+.odots button[aria-selected=true]{background:var(--gd);width:44px}
+.odots button:focus-visible{outline:2px solid var(--gd);outline-offset:4px}
+.ocorep{margin-top:26px;padding-top:16px;border-top:1px solid var(--ln);font-size:13.5px}
+.ocorep b{display:block;font:600 14px var(--f);color:var(--tx);margin:0 0 4px}
+.ostage{position:relative;aspect-ratio:1.35;width:100%;min-height:340px;overflow:hidden;background:radial-gradient(closest-side,rgba(139,171,42,.10),transparent 75%)}
+.olines{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.olines line{stroke:rgba(86,118,26,.18);stroke-width:1;stroke-dasharray:3 5}
+.olines line.on{stroke:var(--gd);stroke-width:1.6;stroke-dasharray:none}
+.olines .opulse{fill:var(--g-hi)}
+.oring{position:absolute;left:50%;top:50%;border:1px dashed rgba(86,118,26,.30);border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
+.oring.r1{width:84%;height:72%}
+.oring.r2{width:46%;height:40%;border-style:solid;border-color:rgba(86,118,26,.12)}
+.ocore{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:20;width:146px;height:146px;border-radius:50%;background:#fff;border:1px solid var(--ln);box-shadow:0 18px 40px -18px rgba(30,40,10,.4),0 0 0 10px rgba(139,171,42,.07);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.ocore::after{content:"";position:absolute;inset:-10px;border-radius:50%;border:1px solid rgba(86,118,26,.25);animation:oPulse 3.2s ease-out infinite}
+@keyframes oPulse{0%{transform:scale(1);opacity:.8}100%{transform:scale(1.35);opacity:0}}
+.ocore img{width:100px;height:auto}
+.ocore span{font:600 9.5px var(--f);letter-spacing:.14em;color:var(--gd)}
+.onode{all:unset;box-sizing:border-box;position:absolute;left:0;top:0;width:140px;height:140px;padding:16px;border-radius:50%;flex-direction:column;gap:8px;background:#fff;border:1px solid var(--ln);box-shadow:0 14px 30px -18px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;cursor:pointer;transform-origin:center;transition:border-color .2s,box-shadow .2s;will-change:transform}
+.onode img{max-width:64%;max-height:52%;width:auto;object-fit:contain;pointer-events:none}
+.onode.me{border-color:rgba(86,118,26,.55)}
+.onode .ol{display:block;font:600 11px/1.1 var(--f);color:#3A3E44;text-align:center;white-space:nowrap}
+.onode[aria-pressed=true] .ol{color:var(--gd)}
+.onode[aria-pressed=true]{border:2px solid var(--gd);box-shadow:0 18px 36px -16px rgba(40,60,10,.55),0 0 0 6px rgba(139,171,42,.14)}
+.onode:focus-visible{outline:2px solid var(--gd);outline-offset:3px}
+@media (max-width:980px){.orbitwrap{grid-template-columns:1fr;padding:24px}.opanel{min-height:0;order:2}.ostage{min-height:300px}}
+@media (max-width:520px){.ostage{aspect-ratio:.82;min-height:0}.onode{width:84px;height:84px;padding:8px;gap:3px}.onode .ol{font-size:8.5px}.ocore{width:84px;height:84px;gap:5px}.ocore img{width:60px}.ocore span{font-size:6.5px;letter-spacing:.08em}}
+@media (max-width:400px){.onode{width:76px;height:76px}.onode .ol{font-size:8px}.ocore{width:74px;height:74px}.ocore img{width:54px}.ocore span{display:none}}
+@media (max-width:340px){.onode{width:66px;height:66px;padding:6px}.onode .ol{display:none}.ocore{width:62px;height:62px}.ocore img{width:46px}}
+@media (prefers-reduced-motion:reduce){.ocore::after,.opanel.swap .ologo,.opanel.swap b,.opanel.swap p{animation:none}}
+.coc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:32px}
+.coc h3{font-size:16.5px}
+.coc p{margin:8px 0 0;font-size:15px;line-height:1.7}
+.coc a{color:var(--gd);text-decoration:none;font-weight:500}
+
+.req{padding:96px 0 104px;background:var(--paper2)}
+.req .head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:32px;align-items:end;padding:0;border:0}
+.seg{display:inline-flex;border:1px solid var(--gd);border-radius:4px;overflow:hidden;background:#fff}
+.seg button{all:unset;cursor:pointer;padding:12px 20px;font:600 15px var(--f);color:var(--gd)}
+.seg button+button{border-left:1px solid var(--gd)}
+.seg button[aria-selected=true]{background:var(--gd);color:#fff}
+.formwrap{margin-top:8px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start}
+.panel{border:1px solid var(--ln);background:#fff;padding:34px}
+.panel h3{font:400 26px var(--fs)}
+.panel .sub{margin:6px 0 0;font-size:15px}
+form .grp{margin-top:28px}
+form .grp>.gl{font:600 12px var(--f);letter-spacing:.1em;text-transform:uppercase;color:var(--gd);padding-bottom:10px;border-bottom:1px solid var(--ln);margin-bottom:18px}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:16px 18px}.fg .full{grid-column:1/-1}
+.f label{display:block;font:500 14px var(--f);color:#2A2D31;margin-bottom:7px}
+.rq{color:var(--gd);margin-left:3px}
+.f input,.f select,.f textarea{width:100%;height:46px;padding:0 14px;border-radius:3px;border:1px solid #CFCFC9;background:#fff;color:var(--tx);font:400 15px var(--f)}
+.f textarea{height:104px;padding:12px 14px;resize:vertical}
+.f select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,#606060 50%),linear-gradient(135deg,#606060 50%,transparent 50%);background-position:calc(100% - 18px) 20px,calc(100% - 13px) 20px;background-size:5px 5px;background-repeat:no-repeat;padding-right:36px}
+.f input:focus,.f select:focus,.f textarea:focus{outline:none;border-color:var(--gd);box-shadow:0 0 0 3px rgba(86,118,26,.14)}
+.f.err input,.f.err select,.f.err textarea{border-color:var(--red)}
+.f .em{display:none;font:500 12.5px var(--f);color:#B42318;margin-top:6px}.f.err .em{display:block}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:9px;padding:10px 14px;border-radius:3px;border:1px solid #CFCFC9;font:500 14px var(--f);color:#2A2D31;background:#fff}
+.chip::before{content:"";width:14px;height:14px;border-radius:2px;border:1.5px solid #9A9AA0;flex:none}
+.chip[aria-pressed=true]{border-color:var(--gd);background:var(--g-soft)}
+.chip[aria-pressed=true]::before{background:var(--gd) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px no-repeat;border-color:var(--gd)}
+.chips.err .chip{border-color:var(--red)}
+.consent{display:flex;gap:12px;align-items:flex-start;margin-top:26px;font-size:14px;cursor:pointer}
+.consent input{appearance:none;-webkit-appearance:none;width:18px;height:18px;border-radius:2px;border:1.5px solid #9A9AA0;flex:none;margin-top:2px;cursor:pointer;background:#fff}
+.consent input:checked{background:var(--gd) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px no-repeat;border-color:var(--gd)}
+.consent.err input{border-color:var(--red)}
+.fsub{margin-top:28px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}.fsub .note{font-size:13.5px}
+.fsub .btn[disabled]{opacity:.6;cursor:wait}
+.ferr{display:none;margin-top:16px;padding:12px 14px;border:1px solid rgba(217,58,63,.45);background:#FEF3F2;color:#B42318;font-size:14px}.ferr.on{display:block}
+.ferr a{color:inherit;font-weight:600}
+.hp{position:absolute!important;left:-9999px;width:1px;height:1px;overflow:hidden}
+.done{display:none}.done.on{display:block}
+.done .tick{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1.5px solid var(--gd)}
+.done .tick svg{width:22px;height:22px;stroke:var(--gd)}
+.done h3{margin-top:18px;font:400 24px var(--fs)}
+.done p{margin:8px 0 0;max-width:520px}
+.done .ref{display:inline-flex;gap:12px;margin-top:20px;padding:11px 15px;border:1px solid var(--ln);font:500 14px var(--fm);color:var(--tx)}
+.done .again{margin-top:22px}
+.aside{position:sticky;top:100px;border:1px solid var(--ln);background:#fff;padding:24px}
+.aside h4{margin:0 0 6px;font:400 20px var(--fs);color:var(--tx)}
+.aside p{margin:0;font-size:14.5px}
+.aside ol{margin:16px 0 0;padding:0;list-style:none;counter-reset:a}
+.aside ol li{counter-increment:a;display:grid;grid-template-columns:28px 1fr;font-size:14.5px;color:#2A2D31;padding:10px 0;border-top:1px solid var(--ln)}
+.aside ol li::before{content:"0" counter(a);font:400 14px var(--fs);color:var(--gd)}
+.aside .switch{all:unset;cursor:pointer;margin-top:16px;font:600 14.5px var(--f);color:var(--gd)}
+.aside .switch:hover{text-decoration:underline}
+.aside .contact{margin-top:20px;padding-top:16px;border-top:1px solid var(--ln);font-size:14px}
+.aside .contact b{color:var(--tx)}
+.aside .contact a{color:var(--gd)!important}
+.hidden{display:none!important}
+/* footer, MPM group style in green */
+.ft2{background:#141416;color:#C9C9CE;border-top:1px solid var(--ln-d);font-size:15px}
+.ft2 .ftop{display:flex;justify-content:space-between;align-items:center;padding:44px 0 36px}
+.ft2 .logo .mk{width:38px;height:38px}.ft2 .logo .wd{width:100px}.ft2 .logo .my{font-size:25px}.ft2 .logo small{font-size:8.4px}
+.ft2 .soc{display:flex;gap:18px}
+.ft2 .soc a{color:#D6D6DA;display:inline-flex}
+.ft2 .soc a:hover{color:var(--g-hi)}
+.ft2 .soc svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.fcols{display:grid;grid-template-columns:1fr 1.15fr;gap:48px;padding-bottom:48px}
+.fcols h5{margin:0 0 20px;font:600 19px var(--f);color:#fff;letter-spacing:0;text-transform:none}
+.fcols ul{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.fcols ul a{display:inline-flex;align-items:center;gap:14px;color:#E2E2E6;text-decoration:none}
+.fcols ul a::before{content:"";width:7px;height:7px;border-top:2px solid var(--g-hi);border-right:2px solid var(--g-hi);transform:rotate(45deg);flex:none}
+.fcols ul a:hover{color:var(--g-hi)}
+.fct p{margin:0;line-height:1.9;color:#E2E2E6}
+.fct p a{color:#E2E2E6;text-decoration:none}.fct p a:hover{color:var(--g-hi)}
+.fct .mii{margin:22px 0 0;width:150px;height:auto}
+.fct .nl{margin:22px 0 14px}
+.nlf{display:flex;border:1px solid rgba(255,255,255,.22);border-radius:6px;overflow:hidden;max-width:500px}
+.nlf input{flex:1;min-width:0;height:50px;padding:0 16px;border:0;background:transparent;color:#fff;font:400 15px var(--f)}
+.nlf input::placeholder{color:#8E8E94}
+.nlf input:focus{outline:none}
+.nlf:focus-within{border-color:var(--g-hi)}
+.nlf button{width:56px;border:0;border-left:1px solid rgba(255,255,255,.22);background:transparent;color:#fff;cursor:pointer}
+.nlf button:hover{background:var(--g);color:#0B0B0C}
+.nlf button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.nlf.err{border-color:var(--red)}
+.nlm{margin:10px 0 0!important;font-size:13.5px;color:var(--g-hi)!important;min-height:1em}
+.nlm.bad{color:#FF8F92!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.fbot2{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:22px 0 30px;border-top:1px solid var(--ln-d);font-size:14px;color:#A8A8AD}
+.fbot2 span:last-child{display:flex;gap:24px}
+.fbot2 a{color:#D6D6DA;text-decoration:none}.fbot2 a:hover{color:var(--g-hi)}
+@media (max-width:980px){.fcols{grid-template-columns:1fr 1fr}.fct{grid-column:1/-1}}
+@media (max-width:720px){.ft2 .ftop{flex-direction:column;align-items:flex-start;gap:20px}.fcols{grid-template-columns:1fr;gap:36px}}
+
+@media (max-width:1180px){.nav{display:none}.grp5{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:980px){
+  .acts .btn-d,.signin{display:none}
+  .hstage{grid-template-columns:1fr;max-width:560px;margin-left:auto;margin-right:auto}
+  .hstage .globe{order:-1}
+  .g3,.g4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .archp{grid-template-columns:1fr}.archp .dia{border-right:0;border-bottom:1px solid var(--ln)}
+  #chairman .chair{grid-template-columns:1fr}#chairman figure{position:static;max-width:340px;order:-1}
+  .cta{grid-template-columns:1fr}.cta img{max-width:300px}
+  .coc{grid-template-columns:1fr;gap:18px}
+  .req .head{grid-template-columns:1fr}
+  .formwrap{grid-template-columns:1fr}.aside{position:static}
+}
+@media (max-width:720px){
+  .wrap{padding:0 20px}.sec,.req{padding:72px 0}
+  .hdr{top:10px;padding:0 10px}.hdr .wrap{height:60px;padding:0 8px 0 14px}.acts{display:none}.burger{display:inline-flex}
+  .mnav{position:absolute;left:10px;right:10px;top:76px;padding:8px 18px 16px;background:#fff;border:1px solid var(--ln);border-radius:14px;box-shadow:0 18px 40px -16px rgba(0,0,0,.3);flex-direction:column;pointer-events:auto}
+  .mnav.on{display:flex}
+  .mnav{max-height:calc(100vh - 92px);max-height:calc(100dvh - 92px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  .mnav a{padding:13px 0;text-decoration:none;color:var(--tx);font:500 16px var(--f);border-bottom:1px solid var(--ln)}
+  .mnav .btn{margin-top:12px;height:46px}
+  .mnav a.btn-p{color:#fff;border-bottom:0}.mnav a.btn-o{color:var(--gd);border-bottom:1px solid var(--gd)}
+  .hero{padding-top:112px}
+  .hero .ctas .btn{flex:1}
+  .g3,.g4,.grp5{grid-template-columns:1fr}
+  .cta{padding:34px 24px}
+  .archp .dia,.archp .txt{padding:24px}
+  .fg{grid-template-columns:1fr}.panel{padding:24px 18px}
+  .seg{display:flex;width:100%}.seg button{flex:1;text-align:center;padding:12px 6px}
+  .gtick.t2{display:none}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}}
+
+</style>
+<style id="rq-type">
+/* 22 Dec: request page text at the same sizes as the landing page */
+.f label{font-size:15px}
+.f input,.f select,.f textarea{font-size:16px}
+.chip{font-size:15px}
+.gl{font-size:12.5px}
+.sub{font-size:16px}
+.fsub .note{font-size:14.5px}
+.aside h4{font-size:22px}
+.aside p,.aside ol li{font-size:15.5px}
+.aside ol li::before{font-size:15px;font-weight:600}
+.aside .switch{font-size:15.5px}
+.aside .contact{font-size:15px}
+</style>
+<style id="hdr-cta">/* 22 Dec: header "Book a demo" filled in the theme green #56761A */
+.acts .btn-d{background:#56761A;border-color:#56761A;color:#fff}.acts .btn-d:hover{background:#3F5A0E;border-color:#3F5A0E;color:#fff}
+</style>
+<link rel="stylesheet" href="assets/frutiger-web.css">
+<style id="logo-final">/* 21 Dec: final logo (Balanced "My"), one image with clear space under the y */
+.logo .wwi{height:40px;width:auto;display:block}.ft2 .logo .wwi{height:46px}@media (max-width:720px){.logo .wwi{height:34px}}</style>
+<style id="mega-gap">
+/* 22 Dec: menus hang straight under the header bar, no gap showing the page through */
+.mega{margin-top:0;border-top-left-radius:0;border-top-right-radius:0}
+</style>
+<style id="footer-light">
+/* light footer (user's design): pale green, dark text, colour logo, black Made in India mark */
+.ft2{background:#F3F6EA;color:#3A3D35;border-top:1px solid #E1E7D2}
+.ft2 .logo{display:flex;align-items:center;gap:12px}.ft2 .logo .fmk{width:72px;height:auto;margin-bottom:6px}.ft2 .logo .wwi{height:50px;width:auto}
+.ft2 .soc a{color:#23271E}.ft2 .soc a:hover{color:var(--gd)}
+.fcols h5{color:#141414}
+.fcols ul a{color:#23271E}.fcols ul a::before{border-color:var(--gd)}.fcols ul a:hover{color:var(--gd)}
+.fct p,.fct p a{color:#23271E}.fct p a:hover{color:var(--gd)}
+.fct .mii{filter:brightness(0)}
+.nlf{border-color:#C9CFBC;background:#fff}
+.nlf input{color:#141414}.nlf input::placeholder{color:#7A7F72}
+.nlf button{color:#141414;border-left-color:#C9CFBC}.nlf button:hover{background:var(--g);color:#0B0B0C}
+.nlm{color:var(--gd)!important}
+.fbot2{border-top-color:#DDE3CF;color:#5E6456}
+.fbot2 a{color:#23271E}.fbot2 a:hover{color:var(--gd)}
+</style>
+<style id="lime-menu">
+/* Product menu (user's design): lime platform panel, IIoT machines, explore and industries */
+.pmega{max-width:1000px}
+.m2{display:grid;grid-template-columns:330px minmax(0,1fr);font-family:var(--f)}
+.m2l{background:#F2F6E6;border-right:1px solid #DCE5C6;padding:18px 14px 16px}
+.m2l img{display:block;height:34px;width:auto;margin:4px 12px 20px}
+.m2 .t{font-size:14px;font-weight:600;color:#56761A;margin:0 0 8px}
+.m2l .t{color:#56761A;margin-left:12px}
+.m2 a{display:flex;align-items:center;gap:12px;text-decoration:none;color:#23271E;font-size:15.5px;line-height:1.35;padding:6px 12px;border-radius:5px}
+.m2l a{color:#1D2416;font-weight:600;font-size:16.5px;white-space:nowrap}
+.m2 svg{flex:none;width:20px;height:20px;fill:none;stroke:#56761A;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.m2l svg{stroke:#56761A}
+.m2 em{font-style:normal;font-size:12.5px;font-weight:500;color:#6B8A2A;margin-left:auto;padding-left:14px;white-space:nowrap}
+.m2 a:hover{background:#EFF4E2;color:#3F5812}
+.m2l a:hover{background:#fff;color:#3F5A0E}
+.m2 a:focus-visible{outline:2px solid #56761A;outline-offset:-2px}
+.m2r{padding:20px 16px 16px 22px}
+.m2r .tg{margin:0 12px 16px;color:#5E6456;font-size:15.5px}
+.m2c{display:grid;grid-template-columns:1.12fr 1fr}
+.m2c>div{padding-right:10px}
+.m2c>div+div{border-left:1px solid #E3E6DC;padding-left:14px}
+.m2c .t{margin-left:12px}
+.m2c .t:not(:first-child){margin-top:18px}
+.m2 small{display:block;font-size:13px;color:#5E6456;margin-top:1px}
+.mlist a small{font-size:12px;color:#7A7F72}
+</style>
+<style id="inf-logo">/* 22 Dec: infinity mark (assets/ox-inf.svg) replaces the old orbit mark: header, loader, tab icon */
+.hdr .logo{gap:10px}.hdr .logo .mk{width:46px;height:auto}
+@media (max-width:720px){.hdr .logo .mk{width:40px}}
+.ft2 .logo .fmk{width:58px;margin-bottom:0}
+#ox-load img{width:110px;height:auto;animation:infp 1.3s ease-in-out infinite}
+@keyframes infp{50%{opacity:.45;transform:scale(.94)}}
+@media (prefers-reduced-motion:reduce){#ox-load img{animation:none}}
+</style>
+
+<style id="light-only">.hdr #burger{margin-left:auto!important}</style>
+</head>
+<body>
+<div id="ox-load" aria-label="Loading"><img src="assets/ox-inf.svg" alt="" width="110" height="52"></div>
+<script>(function(){function h(){var l=document.getElementById('ox-load');if(l)l.classList.add('done')}if(document.readyState!=='loading')setTimeout(h,100);else document.addEventListener('DOMContentLoaded',function(){setTimeout(h,100)});setTimeout(h,1000)})();</script>
+
+<header class="hdr">
+  <div class="wrap">
+    <a class="logo" href="landing.html" aria-label="MyOrbix by MPM Infosoft, home"><img class="mk" src="assets/ox-inf.svg" alt="" width="60" height="28"><img class="wwi" src="assets/myorbix-word-light.png" alt="" width="1350" height="327"></a>
+    <nav class="nav" aria-label="Main"><button type="button" class="ndb npb" aria-expanded="false" aria-controls="prod">Platform<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg></button><a class="nlink" href="landing.html#industries">Industries</a><div class="ndd"><button type="button" class="ndb nab" aria-expanded="false" aria-controls="about-menu">About us<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg></button><div class="amenu" id="about-menu" hidden><a href="about.html#who"><i class="mic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.7-4.3 3.2-6 6.5-6s5.8 1.7 6.5 6M15.5 4.8a3.5 3.5 0 0 1 0 6.4M18 14.5c2 .8 3.1 2.6 3.5 5.5"/></svg></i>Who We Are<span>The team behind Orbix</span></a><a href="about.html#founder"><i class="mic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/></svg></i>Founder's Message<span>A word from our Chairman</span></a><a href="about.html#infosoft"><i class="mic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V4h9v17M14 9h5v12M8 8h3M8 12h3M8 16h3"/></svg></i>About MPM Infosoft<span>What we do and where we are</span></a></div></div><a class="nlink" href="about.html#contact">Contact</a></nav>
+    <div class="acts"><a class="signin" href="login.html">Sign in</a><a class="btn btn-d" href="request.html?type=demo">Book a demo</a></div>
+    <button class="burger" type="button" aria-label="Open menu" aria-expanded="false" id="burger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </div>
+  <div class="mega pmega" id="prod" role="region" aria-label="Orbix platform" hidden><div class="m2"><div class="m2l"><img src="assets/myorbix-word-light.png" alt="MyORBIX" width="1350" height="327"><p class="t">Orbix platform</p><a href="landing.html#slide-0"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg><span>Digital Twin</span></a><a href="landing.html#slide-1"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14.5 6.5a4 4 0 0 0-5.3 5L4 16.7V20h3.3l5.2-5.2a4 4 0 0 0 5-5.3L15 12l-3-3z"/></svg><span>Maintenance</span></a><a href="landing.html#build-with-ai"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 20h18M6 20v-8M12 20V5M18 20v-11"/></svg><span>Dynamic Dashboard</span></a><a href="landing.html#slide-5"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M12 8l3.5 2v4L12 16l-3.5-2v-4z"/></svg><span>Augmented Reality</span></a><a href="landing.html#slide-2"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12s4-6.5 10-6.5S22 12 22 12s-4 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>Machine Vision</span><em>Coming next</em></a><a href="landing.html#slide-6"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M10.8 7.2L6.2 15.8M13.2 7.2l4.6 8.6M7.5 18h9"/></svg><span>Agentic AI</span><em>Coming next</em></a><a href="#" data-ask><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h16v11h-9l-5 4v-4H4zM8 9.5h8M8 12.5h5"/></svg><span>AskOrbix</span></a></div><div class="m2r"><p class="tg">One independent platform, from process to finance.</p><div class="m2c"><div><p class="t">Connected machines (IIoT)</p><a href="https://www.mpmindia.com/foundry/mpm-gateway/" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 8h16v9H4zM8 8V4M12 8V4M16 8V4M8 17v3M16 17v3M8 12.5h3"/></svg><span>MPM Gateway<small>Reads PLCs, SCADA and sensors</small></span></a><a href="https://www.mpmindia.com/foundry/smart-hopper/" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h16l-5 9v7H9v-7zM6.5 8.5h11"/></svg><span>Smart Hopper<small>Level sensing and dosing alerts</small></span></a><a href="https://www.mpmindia.com/foundry/energy-analytics/" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M13 2L5 14h6l-1 8 9-12h-6z"/></svg><span>Energy Analytics<small>Tracks power use</small></span></a><a href="https://www.mpmindia.com/foundry/visionx/" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h11v10H3zM14 11l7-4v10l-7-4z"/></svg><span>VisionX<small>Cameras for shop-floor safety</small></span></a><p class="t">Explore</p><a href="landing.html#industries">Where you can use Orbix</a><a href="landing.html#flow">What it connects to</a><a href="#" data-ask>Questions plants ask us</a></div></div></div></div></div>
+  
+  <div class="mnav" id="mnav"><details class="mdd"><summary>Platform</summary><div class="mlist"><div class="mh">ORBIX PLATFORM</div><a href="landing.html#slide-0">Digital Twin</a><a href="landing.html#slide-1">Maintenance</a><a href="landing.html#build-with-ai">Dynamic Dashboard</a><a href="landing.html#slide-5">Augmented Reality</a><a href="landing.html#slide-2">Machine Vision <small>· Coming next</small></a><a href="landing.html#slide-6">Agentic AI <small>· Coming next</small></a><a href="#" data-ask>AskOrbix</a><div class="mh">CONNECTED MACHINES (IIOT)</div><a href="https://www.mpmindia.com/foundry/mpm-gateway/" target="_blank" rel="noopener">MPM Gateway</a><a href="https://www.mpmindia.com/foundry/smart-hopper/" target="_blank" rel="noopener">Smart Hopper</a><a href="https://www.mpmindia.com/foundry/energy-analytics/" target="_blank" rel="noopener">Energy Analytics</a><a href="https://www.mpmindia.com/foundry/visionx/" target="_blank" rel="noopener">VisionX</a><div class="mh">EXPLORE</div><a href="landing.html#industries">Where you can use Orbix</a><a href="landing.html#flow">What it connects to</a><a href="#" data-ask>Questions plants ask us</a></div></details><a href="landing.html#industries">Industries</a><details class="mdd"><summary>About us</summary><div class="mlist"><a href="about.html#who">Who We Are</a><a href="about.html#founder">Founder's Message</a><a href="about.html#infosoft">About MPM Infosoft</a></div></details><a href="about.html#contact">Contact</a><a href="login.html">Sign in</a><a class="btn btn-p" href="request.html?type=demo">Book a demo</a></div>
+</header>
+
+<main id="top" class="rqpage"><div class="wrap rqback"><a href="landing.html">&larr; Back to myorbix.ai</a></div><section class="req" id="request">
+  <div class="wrap">
+    <div class="head">
+      <div><div class="lbl">Get started</div><h1 class="rq-h">Request an <em>invite</em> or a <em>demo</em></h1></div>
+      <div>
+        <p class="lede" style="margin-bottom:22px">Ready to bring MyOrbix to your plant? Request an invite. Want to see it first? Book a demo.</p>
+        <div class="seg" role="tablist" aria-label="Request type">
+          <button type="button" role="tab" aria-selected="true" data-form="invite" id="tab-invite" aria-controls="p-invite">Request an invite</button>
+          <button type="button" role="tab" aria-selected="false" data-form="demo" id="tab-demo" aria-controls="p-demo">Book a demo</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="formwrap">
+      <div class="panel" id="p-invite" role="tabpanel" aria-labelledby="tab-invite">
+        <form id="f-invite" novalidate data-type="invite">
+          <h3>Request an invite</h3>
+          <p class="sub">For companies ready to onboard MyOrbix. Fields marked <span class="rq" style="margin:0">*</span> are required.</p>
+          <div class="grp"><div class="gl">Contact</div>
+            <div class="fg">
+              <div class="f"><label for="i-first">First name<span class="rq">*</span></label><input id="i-first" name="firstName" autocomplete="given-name" maxlength="100" required><div class="em">Enter your first name.</div></div>
+              <div class="f"><label for="i-last">Last name<span class="rq">*</span></label><input id="i-last" name="lastName" autocomplete="family-name" maxlength="100" required><div class="em">Enter your last name.</div></div>
+              <div class="f"><label for="i-title">Designation<span class="rq">*</span></label><input id="i-title" name="jobTitle" autocomplete="organization-title" placeholder="e.g. Plant Head" maxlength="120" required><div class="em">Enter your designation.</div></div>
+              <div class="f"><label for="i-dept">Department<span class="rq">*</span></label><input id="i-dept" name="department" placeholder="e.g. Production" maxlength="120" required><div class="em">Enter your department.</div></div>
+              <div class="f"><label for="i-email">Work email<span class="rq">*</span></label><input id="i-email" name="email" type="email" autocomplete="email" placeholder="name@company.com" required><div class="em">Enter a valid work email.</div></div>
+              <div class="f"><label for="i-phone">Phone</label><input id="i-phone" name="phone" type="tel" autocomplete="tel" placeholder="+91 98765 43210"><div class="em">Enter a valid phone number, or leave it empty.</div></div>
+              <div class="f full"><label for="i-src">How did you hear about MyOrbix?</label><select id="i-src" name="sourceOfInfo"><option value="">Select</option><option value="INTERNET">Internet</option><option value="EMAIL">E-mail</option><option value="SALES_REPRESENTATIVE">Sales representative</option><option value="OTHER">Other</option></select></div>
+            </div>
+          </div>
+          <div class="grp"><div class="gl">Company</div>
+            <div class="fg">
+              <div class="f"><label for="i-co">Company name<span class="rq">*</span></label><input id="i-co" name="company" autocomplete="organization" maxlength="160" required><div class="em">Enter your company name.</div></div>
+              <div class="f"><label for="i-cophone">Company phone<span class="rq">*</span></label><input id="i-cophone" name="companyPhone" type="tel" placeholder="044 4959 7202" required><div class="em">Enter a valid company phone number.</div></div>
+              <div class="f"><label for="i-web">Company website</label><input id="i-web" name="website" type="url" placeholder="https://"><div class="em">Enter a full web address, starting with https://</div></div>
+              <div class="f"><label for="i-ind">Industry<span class="rq">*</span></label><select id="i-ind" name="industry" required></select><div class="em">Choose your industry.</div></div>
+              <div class="f full"><label for="i-addr1">Address line 1<span class="rq">*</span></label><input id="i-addr1" name="address1" autocomplete="address-line1" maxlength="255" required><div class="em">Enter the company address.</div></div>
+              <div class="f full"><label for="i-addr2">Address line 2</label><input id="i-addr2" name="address2" autocomplete="address-line2" maxlength="255"></div>
+              <div class="f"><label for="i-city">City<span class="rq">*</span></label><input id="i-city" name="city" autocomplete="address-level2" maxlength="80" required><div class="em">Enter the city.</div></div>
+              <div class="f"><label for="i-state">State</label><input id="i-state" name="state" autocomplete="address-level1" maxlength="80"></div>
+              <div class="f"><label for="i-zip">PIN / ZIP code</label><input id="i-zip" name="zip" autocomplete="postal-code" maxlength="12" pattern="[A-Za-z0-9 \-]{3,12}"><div class="em">Enter a valid PIN / ZIP code, or leave it empty.</div></div>
+              <div class="f"><label for="i-country">Country<span class="rq">*</span></label><input id="i-country" name="country" autocomplete="country-name" value="India" maxlength="80" required><div class="em">Enter the country.</div></div>
+            </div>
+          </div>
+          <div class="grp"><div class="gl">Business</div>
+            <div class="fg">
+              <div class="f"><label for="i-size">Company size</label><select id="i-size" name="companySize"><option value="">Select</option><option>Up to 100 employees</option><option>101–500 employees</option><option>501–2,000 employees</option><option>More than 2,000 employees</option></select></div>
+              <div class="f"><label for="i-plants">Number of plants</label><select id="i-plants" name="plants"><option value="">Select</option><option>1</option><option>2–5</option><option>6–20</option><option>More than 20</option></select></div>
+              <div class="f"><label for="i-proc">Type of process</label><select id="i-proc" name="processType"><option value="">Select</option><option>Batch</option><option>Continuous</option><option>Both</option></select></div>
+              <div class="f"><label for="i-when">When would you like to start?</label><select id="i-when" name="timeline"><option value="">Select</option><option>Within 1 month</option><option>1–3 months</option><option>3–6 months</option><option>Just exploring</option></select></div>
+              <div class="f full"><label>Systems you use today</label><div class="chips" data-name="currentSystems"><button type="button" class="chip" aria-pressed="false">PLC / SCADA</button><button type="button" class="chip" aria-pressed="false">MES</button><button type="button" class="chip" aria-pressed="false">SAP / ERP</button><button type="button" class="chip" aria-pressed="false">Historian</button><button type="button" class="chip" aria-pressed="false">Spreadsheets</button><button type="button" class="chip" aria-pressed="false">None yet</button></div></div>
+              <div class="f full"><label for="i-goal">What would you like MyOrbix to help with?</label><textarea id="i-goal" name="goals" placeholder="For example: fewer unplanned stops, one live view of all lines and utilities, planned maintenance with spares checked"></textarea></div>
+            </div>
+          </div>
+          <div class="hp" aria-hidden="true"><label>Leave this field empty<input name="hp_website" tabindex="-1" autocomplete="off"></label></div>
+          <label class="consent"><input type="checkbox" name="consent" required><span>I agree that MPM Infosoft may contact me about this request and store these details for that purpose.<span class="rq">*</span></span></label>
+          <div class="ferr" role="alert"></div>
+          <div class="fsub"><button class="btn btn-p" type="submit">Submit invite request</button><span class="note">Every request is reviewed by our team. We reply by email.</span></div>
+        </form>
+        <div class="done" aria-live="polite">
+          <div class="tick"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+          <h3>Invite request received</h3>
+          <p>Thank you. Our team will review your request and contact you by email to start onboarding.</p>
+          <div class="ref"><span>Reference</span><b class="refno"></b></div>
+          <div><button class="btn btn-d again" type="button">Send another request</button></div>
+        </div>
+      </div>
+
+      <div class="panel hidden" id="p-demo" role="tabpanel" aria-labelledby="tab-demo">
+        <form id="f-demo" novalidate data-type="demo">
+          <h3>Book a demo</h3>
+          <p class="sub">A guided session on a live plant with our engineers. Fields marked <span class="rq" style="margin:0">*</span> are required.</p>
+          <div class="grp"><div class="gl">About you</div>
+            <div class="fg">
+              <div class="f"><label for="d-name">Full name<span class="rq">*</span></label><input id="d-name" name="name" autocomplete="name" required><div class="em">Enter your full name.</div></div>
+              <div class="f"><label for="d-title">Job title</label><input id="d-title" name="jobTitle" autocomplete="organization-title"></div>
+              <div class="f"><label for="d-email">Work email<span class="rq">*</span></label><input id="d-email" name="email" type="email" autocomplete="email" placeholder="name@company.com" required><div class="em">Enter a valid work email.</div></div>
+              <div class="f"><label for="d-phone">Phone<span class="rq">*</span></label><input id="d-phone" name="phone" type="tel" autocomplete="tel" placeholder="+91 98765 43210" required><div class="em">Enter a valid phone number.</div></div>
+              <div class="f"><label for="d-co">Company name<span class="rq">*</span></label><input id="d-co" name="company" autocomplete="organization" required><div class="em">Enter your company name.</div></div>
+              <div class="f"><label for="d-ind">Industry<span class="rq">*</span></label><select id="d-ind" name="industry" required></select><div class="em">Choose your industry.</div></div>
+            </div>
+          </div>
+          <div class="grp"><div class="gl">What you want to see</div>
+            <div class="fg">
+              <div class="f full"><label>Areas of interest<span class="rq">*</span></label><div class="chips" data-name="interests" data-required="1"><button type="button" class="chip" aria-pressed="false">Digital Twin</button><button type="button" class="chip" aria-pressed="false">Maintenance &amp; work orders</button><button type="button" class="chip" aria-pressed="false">Equipment KPIs</button><button type="button" class="chip" aria-pressed="false">Smart Alerts &amp; tickets</button><button type="button" class="chip" aria-pressed="false">Traceability</button><button type="button" class="chip" aria-pressed="false">Ask MyOrbix</button><button type="button" class="chip" aria-pressed="false">Data integration</button><button type="button" class="chip" aria-pressed="false">Cameras</button></div><div class="em" style="display:none" id="d-int-em">Choose at least one area.</div></div>
+              <div class="f full"><label for="d-need">Your requirements</label><textarea id="d-need" name="requirements" placeholder="Your process, the problem you want to solve, and who will join the demo"></textarea></div>
+            </div>
+          </div>
+          <div class="grp"><div class="gl">Scheduling</div>
+            <div class="fg">
+              <div class="f"><label for="d-mode">Demo format<span class="rq">*</span></label><select id="d-mode" name="format" required><option value="">Select</option><option>Online video call</option><option>At our office</option><option>At your plant</option></select><div class="em">Choose a demo format.</div></div>
+              <div class="f"><label for="d-people">People joining</label><select id="d-people" name="attendees"><option value="">Select</option><option>1–2</option><option>3–5</option><option>6 or more</option></select></div>
+              <div class="f"><label for="d-date">Preferred date</label><input id="d-date" name="preferredDate" type="date"><div class="em">Choose a date from tomorrow onwards.</div></div>
+              <div class="f"><label for="d-time">Preferred time</label><select id="d-time" name="preferredTime"><option value="">Select</option><option>Morning (10:00–13:00)</option><option>Afternoon (14:00–17:00)</option><option>Any time</option></select></div>
+            </div>
+          </div>
+          <div class="hp" aria-hidden="true"><label>Leave this field empty<input name="hp_website" tabindex="-1" autocomplete="off"></label></div>
+          <label class="consent"><input type="checkbox" name="consent" required><span>I agree that MPM Infosoft may contact me to arrange the demo and store these details for that purpose.<span class="rq">*</span></span></label>
+          <div class="ferr" role="alert"></div>
+          <div class="fsub"><button class="btn btn-p" type="submit">Request demo</button><span class="note">We reply by email to confirm a date and time.</span></div>
+        </form>
+        <div class="done" aria-live="polite">
+          <div class="tick"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+          <h3>Demo request received</h3>
+          <p>Thank you. Our team will contact you by email to confirm the date and time of your demo.</p>
+          <div class="ref"><span>Reference</span><b class="refno"></b></div>
+          <div><button class="btn btn-d again" type="button">Send another request</button></div>
+        </div>
+      </div>
+
+      <aside class="aside">
+        <div id="aside-invite">
+          <h4>What happens next</h4>
+          <p>Invites are for companies ready to bring MyOrbix to a plant.</p>
+          <ol><li>Our team reviews your request.</li><li>We contact you to understand your plant.</li><li>We plan the gateway connection and setup.</li><li>Your team goes live, role by role.</li></ol>
+          <button class="switch" type="button" data-form="demo">Not ready yet? Book a demo</button>
+        </div>
+        <div id="aside-demo" class="hidden">
+          <h4>What a demo covers</h4>
+          <p>A guided session on a live plant, shaped around your areas of interest.</p>
+          <ol><li>Digital twin and factory overview.</li><li>Maintenance, work orders and spares.</li><li>Alerts, tickets and Equipment KPIs.</li><li>Your questions, with our engineers.</li></ol>
+          <button class="switch" type="button" data-form="invite">Ready to onboard? Request an invite</button>
+        </div>
+        <div class="contact"><b>MPM Infosoft Private Limited</b><br>IIT Madras Research Park, Taramani, Chennai 600113<br><a href="tel:+914449597202" style="color:#E2E2E6">+91 44 4959 7202</a> · <a href="mailto:info@myorbix.ai" style="color:#E2E2E6">info@myorbix.ai</a></div>
+      </aside>
+    </div>
+  </div>
+</section></main>
+
+<footer class="ft2">
+  <div class="wrap">
+    <div class="fgrid">
+      <div class="fbrand"><a class="logo" href="landing.html" aria-label="MyOrbix, back to top"><img class="fmk" src="assets/ox-inf.svg" alt="" width="72" height="34"><img class="wwi" src="assets/myorbix-word-light.png" alt="" width="1350" height="327"></a><p class="ftag">An independent platform for end-to-end digitalization: process, operations, maintenance and finance, set up with your team.</p><div class="soc"><a href="https://twitter.com/mpmsandman" target="_blank" rel="noopener" aria-label="MPM Infosoft on X"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16M20 4L4 20"/></svg></a><a href="https://www.linkedin.com/company/mpm-infosoft-private-limited/" target="_blank" rel="noopener" aria-label="MPM Infosoft on LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 10v7M8 7v.01M12 17v-4a2 2 0 0 1 4 0v4M12 10v7"/></svg></a><a href="https://www.youtube.com/@yash_mpmgroup" target="_blank" rel="noopener" aria-label="MPM Group on YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5.5" width="19" height="13" rx="3.5"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></svg></a></div><img class="mii" src="assets/landing/made-in-india.webp" alt="Made in India" width="150" height="68" loading="lazy"></div>
+      <div><h5>Quick Links</h5><ul><li><a href="landing.html">Homepage</a></li><li><a href="landing.html#industries">Industries</a></li><li><a href="landing.html#flow">Platform</a></li><li><a href="about.html">About us</a></li><li><a href="#fcontact">Contact</a></li><li><a href="request.html?type=invite">Request an invite</a></li><li><a href="request.html?type=demo">Book a demo</a></li><li><a href="login.html">Sign in</a></li></ul></div>
+      <div><h5>Industries</h5><ul><li><a href="landing.html#ind-foundry">Foundry and Casting</a></li><li><a href="landing.html#ind-steel">Steel and Metals</a></li><li><a href="landing.html#ind-cement">Cement</a></li><li><a href="landing.html#ind-chemicals">Chemicals</a></li><li><a href="landing.html#ind-pharma">Pharmaceuticals</a></li><li><a href="landing.html#ind-food">Food and Beverage</a></li><li><a href="landing.html#ind-automotive">Automotive</a></li><li><a href="landing.html#ind-tyre">Rubber and Tyres</a></li></ul></div>
+      <div class="fct" id="fcontact"><h5>Contact Information</h5>
+        <p><a href="mailto:info@myorbix.ai">info@myorbix.ai</a><br><a href="tel:+914449597202">+91 44 4959 7202</a><br>MPM Infosoft Private Limited, IIT Madras Research Park, Chennai, India</p>
+        <h5 class="nl">Get the latest MyOrbix updates</h5>
+        <form class="nlf" id="nlf" novalidate><label for="nl-email" class="sr">Your email</label><input id="nl-email" type="email" placeholder="Enter your email" autocomplete="email" required><button type="submit" aria-label="Subscribe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
+        <p class="nlm" id="nlm" role="status"></p>
+      </div>
+    </div>
+    <div class="fbot2"><span>© 2026 MPM Infosoft Private Limited. All rights reserved.</span><span><a href="https://www.mpminfosoft.com/privacy-policy" target="_blank" rel="noopener">Privacy Policy</a><a href="https://www.mpminfosoft.com/" target="_blank" rel="noopener">mpminfosoft.com</a></span></div>
+  </div>
+</footer>
+<style id="footer-4col">
+/* 22 Dec: footer in four columns across the full width (no empty bands) */
+.ft2 > .wrap{max-width:1480px}
+.fgrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.8fr) minmax(0,.9fr) minmax(0,1.3fr);gap:48px;padding:52px 0 44px}
+.fgrid h5{margin:0 0 20px;font:600 19px var(--f);color:#141414}
+.fbrand .logo{display:inline-flex}
+.ftag{margin:18px 0 0;max-width:360px;font-size:15.5px;line-height:1.6;color:#3A3D35}
+.fbrand .soc{display:flex;gap:18px;margin-top:22px}
+.fbrand .mii{display:block;margin-top:24px;width:130px;height:auto}
+.fct p{margin:0 0 22px;line-height:1.75}
+.fgrid ul{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.fgrid ul a{display:inline-flex;align-items:center;gap:14px;color:#23271E;text-decoration:none}
+.fgrid ul a::before{content:"";width:7px;height:7px;border-top:2px solid var(--gd);border-right:2px solid var(--gd);transform:rotate(45deg);flex:none}
+.fgrid ul a:hover{color:var(--gd)}
+.fbrand .soc a{color:#23271E;display:inline-flex}.fbrand .soc a:hover{color:var(--gd)}
+.fbrand .mii{filter:brightness(0)}
+.fct h5.nl{margin-top:4px}
+@media (max-width:1100px){.fgrid{grid-template-columns:1fr 1fr;gap:40px}}
+@media (max-width:640px){.fgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px 16px;padding:40px 0 32px}.fbrand,.fct{grid-column:1 / -1}.fgrid ul{gap:12px}.fgrid ul a{gap:10px;font-size:14.5px}.fgrid h5{font-size:17px;margin-bottom:16px}}
+</style>
+
+
+<script>
+/* Lead submission hook for developers:
+   window.ORBIX_LEAD_SUBMIT(type, data) -> Promise resolving to {reference} or rejecting with Error(msg).
+   type is 'invite' or 'demo'. Or set window.ORBIX_LEAD_URL to a URL that accepts a JSON POST { type, data }.
+   With neither set (this preview), requests are kept in this browser under localStorage 'orbix.leads'. */
+(function(){
+  var INDUSTRIES=['Automotive & components','Cement & building materials','Chemicals & petrochemicals','Fertilisers','Food & beverage','Foundry & casting','Glass & ceramics','Mining & minerals','Oil & gas','Paper & pulp','Pharmaceuticals','Plastics & rubber','Power & utilities','Steel & metals','Sugar & distilleries','Textiles','Water & wastewater','Other process industry'];
+  document.querySelectorAll('select[name=industry]').forEach(function(s){ s.innerHTML='<option value="">Select</option>'+INDUSTRIES.map(function(x){return '<option>'+x.replace(/&/g,'&amp;')+'</option>'}).join('') });
+
+  var io='IntersectionObserver' in window ? new IntersectionObserver(function(es){es.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target) } })},{threshold:.1,rootMargin:'0px 0px -30px 0px'}) : null;
+  document.querySelectorAll('.rv').forEach(function(el){ io ? io.observe(el) : el.classList.add('in') });
+
+  var bg=document.getElementById('burger'), mn=document.getElementById('mnav');
+  bg.addEventListener('click',function(){ var on=mn.classList.toggle('on'); bg.setAttribute('aria-expanded',on) });
+  mn.addEventListener('click',function(e){ if(e.target.closest('a')){ mn.classList.remove('on'); bg.setAttribute('aria-expanded',false) } });
+
+  var tabs=[].slice.call(document.querySelectorAll('.mtab')), imgs=[].slice.call(document.querySelectorAll('.mview .shots img')), capL=document.getElementById('capL'); if(!capL) tabs=[];
+  var CAPS=['Digital Twin · Process view','Asset Performance · Maintenance plan','Data Management · Data integration','Administration · User management'];
+  tabs.forEach(function(t,i){ t.addEventListener('click',function(){ tabs.forEach(function(x,k){ x.setAttribute('aria-selected',k===i) }); imgs.forEach(function(m,k){ m.classList.toggle('on',k===i) }); capL.textContent=CAPS[i] }) });
+
+  if(!document.getElementById('request')) return;
+  var P={invite:document.getElementById('p-invite'),demo:document.getElementById('p-demo')}, A={invite:document.getElementById('aside-invite'),demo:document.getElementById('aside-demo')};
+  function openForm(k){ Object.keys(P).forEach(function(n){ P[n].classList.toggle('hidden',n!==k); A[n].classList.toggle('hidden',n!==k) }); document.querySelectorAll('.seg button').forEach(function(b){ b.setAttribute('aria-selected',b.dataset.form===k) }) }
+  document.querySelectorAll('.seg button,.aside .switch').forEach(function(b){ b.addEventListener('click',function(){ openForm(b.dataset.form) }) });
+  document.querySelectorAll('[data-open]').forEach(function(a){ a.addEventListener('click',function(){ openForm(a.dataset.open) }) });
+  if(location.hash==='#demo'||/[?&]type=demo/.test(location.search)) openForm('demo');
+
+  document.querySelectorAll('.chip').forEach(function(c){ c.addEventListener('click',function(){ var on=c.getAttribute('aria-pressed')!=='true'; var box=c.parentNode;
+    if(on && c.textContent==='None yet') box.querySelectorAll('.chip').forEach(function(o){ if(o!==c) o.setAttribute('aria-pressed','false') });
+    if(on && c.textContent!=='None yet'){ var n=[].find.call(box.querySelectorAll('.chip'),function(o){return o.textContent==='None yet'}); n && n.setAttribute('aria-pressed','false') }
+    c.setAttribute('aria-pressed',on); box.classList.remove('err'); var em=box.parentNode.querySelector('#d-int-em'); if(em) em.style.display='none' }) });
+
+  var dd=document.getElementById('d-date'); var t=new Date(); t.setDate(t.getDate()+1); dd.min=t.toISOString().slice(0,10);
+
+  var EMAIL=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  function check(el){ var f=el.closest('.f'); if(!f) return true; var v=(el.value||'').trim(), ok=true;
+    if(el.required && !v) ok=false;
+    else if(v && el.type==='email') ok=EMAIL.test(v);
+    else if(v && el.type==='tel') ok=v.replace(/[^\d]/g,'').length>=7 && /^[+\d\s()\-]+$/.test(v);
+    else if(v && el.type==='url') ok=/^https?:\/\/[^\s.]+\.[^\s]{2,}$/i.test(v);
+    else if(v && el.type==='date') ok=!el.min || v>=el.min;
+    else if(v && el.pattern) ok=new RegExp('^(?:'+el.pattern+')$').test(v);
+    f.classList.toggle('err',!ok); return ok }
+  document.querySelectorAll('form input,form select,form textarea').forEach(function(el){
+    el.addEventListener('blur',function(){ if(el.value) check(el) });
+    el.addEventListener('input',function(){ var f=el.closest('.f'); if(f && f.classList.contains('err')) check(el) });
+    el.addEventListener('change',function(){ var f=el.closest('.f'); if(f && f.classList.contains('err')) check(el); var c=el.closest('.consent'); if(c) c.classList.remove('err') }) });
+
+  function refNo(type){ var d=new Date(); return 'MYO-'+(type==='invite'?'INV':'DEMO')+'-'+String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'-'+Math.random().toString(36).slice(2,6).toUpperCase() }
+  /* Preview only on this computer: with no server hook, requests are kept in this browser. On the live site a request is never
+     shown as received unless a server accepted it; the visitor gets an email link with their details instead. */
+  var LOCAL=location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  function noBackend(type,data){ var lines=[]; Object.keys(data).forEach(function(k){ if(k==='consent'||k==='page'||k==='submittedAt') return; var v=data[k]; if(Array.isArray(v)) v=v.join(', '); if(v) lines.push(k+': '+v) });
+    var e=new Error('We could not send your request online just now.'); e.mailto='mailto:info@myorbix.ai?subject='+encodeURIComponent(type==='invite'?'MyOrbix invite request':'MyOrbix demo request')+'&body='+encodeURIComponent(lines.join('\n')); return e }
+  function submitLead(type,data){
+    if(typeof window.ORBIX_LEAD_SUBMIT==='function') return Promise.resolve(window.ORBIX_LEAD_SUBMIT(type,data));
+    if(window.ORBIX_LEAD_URL) return fetch(window.ORBIX_LEAD_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:type,data:data})}).then(function(r){ if(!r.ok) throw new Error('The server could not save your request (error '+r.status+'). Please try again.'); return r.json().catch(function(){return {}}) });
+    if(!LOCAL) return Promise.reject(noBackend(type,data));
+    return new Promise(function(res){ setTimeout(function(){ var ref=refNo(type); try{ var L=JSON.parse(localStorage.getItem('orbix.leads')||'[]'); L.push({reference:ref,type:type,at:new Date().toISOString(),data:data}); localStorage.setItem('orbix.leads',JSON.stringify(L)) }catch(e){} res({reference:ref}) },600) });
+  }
+
+  document.querySelectorAll('form[data-type]').forEach(function(fm){
+    var panel=fm.parentNode, done=panel.querySelector('.done'), err=fm.querySelector('.ferr'), btn=fm.querySelector('button[type=submit]');
+    fm.addEventListener('submit',function(e){ e.preventDefault(); err.classList.remove('on');
+      var ok=true, first=null;
+      fm.querySelectorAll('.f input,.f select,.f textarea').forEach(function(el){ if(!check(el)){ ok=false; first=first||el } });
+      fm.querySelectorAll('.chips[data-required]').forEach(function(c){ if(!c.querySelector('[aria-pressed=true]')){ ok=false; c.classList.add('err'); var em=document.getElementById('d-int-em'); if(em) em.style.display='block'; first=first||c.querySelector('.chip') } });
+      var cs=fm.querySelector('input[name=consent]'); if(!cs.checked){ ok=false; cs.closest('.consent').classList.add('err'); first=first||cs }
+      if(!ok){ err.textContent='Please check the highlighted fields.'; err.classList.add('on'); first && first.focus(); return }
+      var data={}; new FormData(fm).forEach(function(v,k){ data[k]=typeof v==='string'?v.trim():v });
+      var bot=!!data.hp_website; delete data.hp_website;
+      fm.querySelectorAll('.chips').forEach(function(c){ data[c.dataset.name]=[].map.call(c.querySelectorAll('[aria-pressed=true]'),function(b){return b.textContent}) });
+      data.consent=true; data.page=location.href.split('#')[0]; data.submittedAt=new Date().toISOString();
+      btn.disabled=true; var lbl=btn.innerHTML; btn.textContent='Sending…';
+      (bot?Promise.resolve({}):submitLead(fm.dataset.type,data)).then(function(r){ var ref=(r&&r.reference)||refNo(fm.dataset.type); done.querySelector('.refno').textContent=ref; fm.style.display='none'; done.classList.add('on'); var h=done.querySelector('h3'); h.setAttribute('tabindex','-1'); h.focus() })
+      .catch(function(x){ err.textContent=(x&&x.message)||'Something went wrong. Please try again.';
+        if(x&&x.mailto){ err.appendChild(document.createTextNode(' Please ')); var a=document.createElement('a'); a.href=x.mailto; a.textContent='send it by email'; err.appendChild(a); err.appendChild(document.createTextNode(' (your details are filled in), or write to info@myorbix.ai.')) }
+        err.classList.add('on') })
+      .then(function(){ btn.disabled=false; btn.innerHTML=lbl });
+    });
+    done.querySelector('.again').addEventListener('click',function(){ fm.reset(); fm.querySelectorAll('.chip').forEach(function(c){c.setAttribute('aria-pressed','false')}); fm.querySelectorAll('.err').forEach(function(x){x.classList.remove('err')}); var c=fm.querySelector('#i-country'); if(c) c.value='India'; done.classList.remove('on'); fm.style.display='' });
+  });
+})();
+</script>
+
+<script id="globe-js">
+/* 3D globe: plain canvas, no library. Orthographic projection of a dotted land mask (coarse continent outlines),
+   Chennai hub with great-circle arcs to industrial regions. Pauses off screen; still for reduced motion. */
+(function(){
+  var cv=document.getElementById('globe'); if(!cv||!cv.getContext) return;
+  var ctx=cv.getContext('2d'), D2R=Math.PI/180;
+  var LAND=[
+   [[-168,65],[-162,70],[-140,70],[-125,72],[-95,72],[-80,73],[-62,66],[-55,52],[-66,45],[-70,42],[-76,38],[-81,31],[-80,25],[-84,30],[-90,29],[-97,27],[-97,22],[-92,18],[-87,21],[-88,16],[-83,10],[-79,8],[-85,11],[-92,15],[-105,20],[-110,24],[-115,30],[-117,33],[-124,40],[-124,48],[-130,55],[-140,60],[-152,59],[-165,61]],
+   [[-55,60],[-43,60],[-20,70],[-18,80],[-40,83],[-65,80],[-72,77],[-55,70]],
+   [[-80,8],[-72,12],[-62,10],[-50,0],[-35,-6],[-38,-13],[-40,-22],[-48,-26],[-53,-34],[-58,-38],[-65,-42],[-68,-50],[-70,-55],[-74,-50],[-73,-40],[-71,-30],[-70,-18],[-76,-14],[-81,-6],[-80,0]],
+   [[-10,36],[-9,43],[-2,44],[-5,48],[2,51],[5,53],[8,57],[5,62],[14,68],[25,71],[40,68],[60,69],[70,73],[80,73],[100,78],[115,74],[130,72],[150,71],[170,70],[180,66],[175,62],[160,60],[155,58],[143,59],[137,54],[141,47],[135,43],[130,42],[127,38],[126,34],[121,31],[122,25],[117,23],[110,20],[108,16],[109,12],[105,9],[100,13],[101,7],[103,1],[98,8],[98,16],[94,17],[92,22],[88,22],[85,20],[80,15],[78,8],[73,16],[72,21],[67,24],[62,25],[57,26],[56,23],[59,22],[55,17],[44,12],[43,16],[39,22],[35,28],[32,31],[35,36],[30,36],[26,38],[26,40],[23,36],[20,40],[19,42],[13,45],[16,41],[18,40],[12,44],[10,44],[7,43],[3,43],[0,39],[-6,36]],
+   [[-17,15],[-17,21],[-13,27],[-9,32],[-5,36],[10,37],[11,33],[20,31],[25,32],[32,31],[34,28],[39,18],[43,12],[51,12],[48,5],[41,-2],[40,-10],[40,-16],[35,-22],[32,-29],[27,-34],[20,-35],[18,-30],[15,-26],[12,-18],[13,-10],[9,-1],[9,4],[5,6],[-4,5],[-8,4],[-13,8],[-17,12]],
+   [[44,-25],[47,-25],[50,-15],[49,-12],[44,-17]],
+   [[114,-22],[114,-34],[118,-35],[124,-33],[131,-31],[138,-35],[141,-38],[147,-38],[150,-37],[153,-28],[153,-25],[146,-19],[145,-15],[142,-11],[136,-12],[136,-15],[130,-12],[125,-14],[122,-18]],
+   [[95,5],[98,4],[106,-6],[104,-5],[100,-1]],[[109,1],[111,-3],[116,-4],[119,1],[117,7],[115,5]],[[105,-6],[114,-7],[114,-8.5],[106,-7.5]],
+   [[131,-1],[138,-2],[147,-6],[150,-10],[141,-9],[137,-5],[132,-4]],
+   [[130,31],[135,34],[140,35],[142,40],[141,45],[145,43],[140,41],[136,36],[131,34]],
+   [[-5,50],[1,51],[2,53],[-2,56],[-3,58.5],[-6,58],[-5,55],[-3,54],[-4,52]],[[-10,52],[-6,52],[-6,55],[-8,55]],
+   [[80,6],[82,7],[80,10]],[[120,18],[122,18],[126,7],[122,7],[120,14]],
+   [[172,-35],[178,-38],[174,-41],[168,-46],[172,-41]],[[-24,64],[-14,64],[-15,66],[-22,66]]
+  ];
+  function inPoly(x,y,p){ var c=false; for(var i=0,j=p.length-1;i<p.length;j=i++){ var xi=p[i][0],yi=p[i][1],xj=p[j][0],yj=p[j][1];
+      if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi)) c=!c } return c }
+  /* dots on an even grid: rows every 2 degrees, spacing widened toward the poles */
+  var DOTS=[]; for(var lat=-58;lat<=82;lat+=2){ var n=Math.max(8,Math.round(180*Math.cos(lat*D2R))), st=360/n;
+    for(var k=0;k<n;k++){ var lon=-180+k*st+(lat%4?st/2:0); for(var q=0;q<LAND.length;q++){ if(inPoly(lon,lat,LAND[q])){ DOTS.push(v3(lat,lon)); break } } } }
+  function v3(lat,lon){ var a=lat*D2R,b=lon*D2R; return [Math.cos(a)*Math.sin(b),Math.sin(a),Math.cos(a)*Math.cos(b)] }
+  var HUB={n:'Chennai',lat:13.08,lon:80.27};
+  var REG=[{lat:25.2,lon:55.3},{lat:51,lon:9},{lat:1.35,lon:103.8},{lat:31.2,lon:121.5},{lat:-26.2,lon:28},{lat:29.8,lon:-95.4},{lat:-23.5,lon:-46.6},{lat:-31.9,lon:115.9},{lat:35.7,lon:139.7},{lat:41,lon:29}];
+  var hv=v3(HUB.lat,HUB.lon), nv=v3(21.15,79.09);
+  function slerp(a,b,t){ var d=Math.acos(Math.max(-1,Math.min(1,a[0]*b[0]+a[1]*b[1]+a[2]*b[2]))), s=Math.sin(d)||1e-6, p=Math.sin((1-t)*d)/s, q=Math.sin(t*d)/s; return [a[0]*p+b[0]*q,a[1]*p+b[1]*q,a[2]*p+b[2]*q] }
+  var ARCS=REG.map(function(r,i){ var b=v3(r.lat,r.lon), pts=[], N=48, dist=Math.acos(hv[0]*b[0]+hv[1]*b[1]+hv[2]*b[2]), h=.05+.13*dist/Math.PI;
+    for(var k=0;k<=N;k++){ var t=k/N, p=slerp(hv,b,t), e=1+h*Math.sin(Math.PI*t); pts.push([p[0]*e,p[1]*e,p[2]*e]) } return {b:b,pts:pts,off:i*0.37} });
+  var rotY=-80*D2R, tilt=20*D2R, auto=true, drag=null, vel=0, W=0, R=0, C=0, DPR=1;
+  function size(){ var r=cv.getBoundingClientRect(); DPR=Math.min(2,window.devicePixelRatio||1); W=Math.round(r.width*DPR); if(!W) return; cv.width=cv.height=W; C=W/2; R=W*0.43 }
+  function proj(v){ var x=v[0]*Math.cos(rotY)+v[2]*Math.sin(rotY), z=-v[0]*Math.sin(rotY)+v[2]*Math.cos(rotY), y=v[1];
+    var y2=y*Math.cos(tilt)-z*Math.sin(tilt), z2=y*Math.sin(tilt)+z*Math.cos(tilt); return [C+x*R, C-y2*R, z2] }
+  function draw(time){
+    ctx.clearRect(0,0,W,W);
+    var g=ctx.createRadialGradient(C-R*.35,C-R*.4,R*.1,C,C,R); g.addColorStop(0,'#FFFFFF'); g.addColorStop(1,'#EEF0EA');
+    ctx.beginPath(); ctx.arc(C,C,R,0,Math.PI*2); ctx.fillStyle=g; ctx.fill();
+    ctx.lineWidth=1*DPR; ctx.strokeStyle='rgba(20,20,20,.14)'; ctx.stroke();
+    /* graticule */
+    ctx.strokeStyle='rgba(20,20,20,.07)'; ctx.lineWidth=1*DPR;
+    for(var la=-60;la<=60;la+=30){ ctx.beginPath(); var on=false; for(var lo=-180;lo<=180;lo+=4){ var p=proj(v3(la,lo)); if(p[2]>0){ on?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]); on=true } else on=false } ctx.stroke() }
+    for(var lo2=-180;lo2<180;lo2+=30){ ctx.beginPath(); var on2=false; for(var la2=-90;la2<=90;la2+=4){ var p2=proj(v3(la2,lo2)); if(p2[2]>0){ on2?ctx.lineTo(p2[0],p2[1]):ctx.moveTo(p2[0],p2[1]); on2=true } else on2=false } ctx.stroke() }
+    /* land dots, shaded by facing */
+    var r0=1.15*DPR;
+    for(var i=0;i<DOTS.length;i++){ var p3=proj(DOTS[i]); if(p3[2]<=0.02) continue; ctx.fillStyle='rgba(52,58,48,'+(0.18+0.62*p3[2]).toFixed(3)+')'; ctx.fillRect(p3[0]-r0,p3[1]-r0,r0*2,r0*2) }
+    /* arcs and moving data pulses */
+    var tt=(time||0)/1000;
+    ARCS.forEach(function(a){
+      var P=a.pts.map(proj); ctx.lineWidth=1.2*DPR;
+      function seen(q){ var dx=q[0]-C,dy=q[1]-C; return q[2]>0||dx*dx+dy*dy>R*R }
+      for(var k=1;k<P.length;k++){ if(!seen(P[k-1])||!seen(P[k])) continue; var vis=Math.max(0,Math.min(P[k-1][2],P[k][2]));
+        ctx.strokeStyle='rgba(86,118,26,'+(0.28+0.4*Math.max(0,vis)).toFixed(3)+')'; ctx.beginPath(); ctx.moveTo(P[k-1][0],P[k-1][1]); ctx.lineTo(P[k][0],P[k][1]); ctx.stroke() }
+      var f=((tt*0.22+a.off)%1), idx=Math.floor(f*(P.length-1)), pp=P[idx];
+      if(seen(pp)){ ctx.fillStyle='rgba(86,118,26,.95)'; ctx.beginPath(); ctx.arc(pp[0],pp[1],2.2*DPR,0,Math.PI*2); ctx.fill() }
+      var e=proj(a.b); if(e[2]>0){ ctx.fillStyle='rgba(20,20,20,'+(0.35+0.55*e[2]).toFixed(3)+')'; ctx.beginPath(); ctx.arc(e[0],e[1],2.6*DPR,0,Math.PI*2); ctx.fill() }
+    });
+    /* hub with slow pulse ring */
+    var h=proj(hv); if(h[2]>0){ var pr=(tt%2.4)/2.4;
+      ctx.strokeStyle='rgba(86,118,26,'+(0.6*(1-pr)).toFixed(3)+')'; ctx.lineWidth=1.4*DPR; ctx.beginPath(); ctx.arc(h[0],h[1],(4+14*pr)*DPR,0,Math.PI*2); ctx.stroke();
+      ctx.fillStyle='#56761A'; ctx.beginPath(); ctx.arc(h[0],h[1],4*DPR,0,Math.PI*2); ctx.fill();
+      ctx.font='500 '+(11*DPR)+'px Frutiger,"Frutiger LT Std","Segoe UI",sans-serif'; ctx.fillStyle='rgba(20,20,20,.85)'; ctx.fillText('CHENNAI',h[0]+9*DPR,h[1]+14*DPR) }
+    var ng=proj(nv); if(ng[2]>0){ ctx.fillStyle='#56761A'; ctx.beginPath(); ctx.arc(ng[0],ng[1],3.2*DPR,0,Math.PI*2); ctx.fill(); ctx.fillStyle='rgba(20,20,20,.85)'; ctx.fillText('NAGPUR',ng[0]+9*DPR,ng[1]-6*DPR) }
+    /* rim light */
+    var rim=ctx.createRadialGradient(C,C,R*.86,C,C,R*1.04); rim.addColorStop(0,'rgba(139,171,42,0)'); rim.addColorStop(1,'rgba(139,171,42,.16)');
+    ctx.beginPath(); ctx.arc(C,C,R*1.04,0,Math.PI*2); ctx.fillStyle=rim; ctx.fill();
+  }
+  var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches, visible=true, last=0, raf=0;
+  function loop(t){ raf=0; if(!visible) return; var dt=last?Math.min(50,t-last):16; last=t;
+    if(!drag){ if(auto&&!reduce) rotY+=dt*0.00012; if(vel){ rotY+=vel*dt; vel*=0.94; if(Math.abs(vel)<1e-5) vel=0 } }
+    draw(reduce?0:t); if(!reduce||drag||vel) raf=requestAnimationFrame(loop) }
+  function kick(){ if(!raf) raf=requestAnimationFrame(loop) }
+  size(); draw(0); kick();
+  window.addEventListener('resize',function(){ size(); draw(0); kick() });
+  if('IntersectionObserver' in window) new IntersectionObserver(function(es){ visible=es[0].isIntersecting; if(visible){ last=0; kick() } }).observe(cv);
+  var st=cv.parentNode, px=0, pt=0;
+  st.addEventListener('pointerdown',function(e){ drag={x:e.clientX}; px=e.clientX; pt=performance.now(); vel=0; st.setPointerCapture(e.pointerId); kick() });
+  st.addEventListener('pointermove',function(e){ if(!drag) return; var dx=e.clientX-px, now=performance.now(); rotY+=dx*0.006; vel=dx*0.006/Math.max(8,now-pt); px=e.clientX; pt=now; kick() });
+  function up(){ drag=null; kick() } st.addEventListener('pointerup',up); st.addEventListener('pointercancel',up);
+})();
+</script>
+
+<script id="updates-js">
+/* "Get the latest MyOrbix updates": same lead hook as the forms (type 'updates'); kept in this browser until the hook is connected. */
+(function(){ var f=document.getElementById('nlf'), m=document.getElementById('nlm'); if(!f) return; var i=f.querySelector('input');
+  f.addEventListener('submit',function(e){ e.preventDefault(); var v=i.value.trim();
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)){ f.classList.add('err'); m.className='nlm bad'; m.textContent='Enter a valid email address.'; i.focus(); return }
+    f.classList.remove('err'); var data={email:v,page:location.href.split('#')[0],submittedAt:new Date().toISOString()};
+    var p=typeof window.ORBIX_LEAD_SUBMIT==='function'?Promise.resolve(window.ORBIX_LEAD_SUBMIT('updates',data))
+      :window.ORBIX_LEAD_URL?fetch(window.ORBIX_LEAD_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'updates',data:data})}).then(function(r){ if(!r.ok) throw new Error() })
+      :new Promise(function(r){ try{ var L=JSON.parse(localStorage.getItem('orbix.leads')||'[]'); L.push({type:'updates',at:data.submittedAt,data:data}); localStorage.setItem('orbix.leads',JSON.stringify(L)) }catch(x){} r() });
+    p.then(function(){ m.className='nlm'; m.textContent='Thank you. You will receive MyOrbix updates at '+v+'.'; i.value='' },function(x){ m.className='nlm bad'; m.textContent=(x&&x.message)||'Could not subscribe. Please try again.' }) });
+  i.addEventListener('input',function(){ f.classList.remove('err') });
+})();
+</script>
+<script src="assets/assistant.js" defer></script>
+<script id="hdr-float">(function(){var h=document.querySelector('.hdr');function f(){h.classList.toggle('scrolled',scrollY>20)}addEventListener('scroll',f,{passive:true});f()})();</script>
+<script id="orbit-js">
+/* 21 Dec: MPM Group orbit. Group companies circle the group core on a tilted ring; hover, tap or the dots show one company.
+   Auto-cycles until someone interacts; pauses off screen; still for reduced motion. */
+(function(){
+  var st=document.getElementById('ostage'); if(!st) return;
+  var nodes=[].slice.call(st.querySelectorAll('.onode')), lines=st.querySelector('.olines'), dots=[].slice.call(document.querySelectorAll('.odots button'));
+  var oLogo=document.getElementById('oLogo'), oName=document.getElementById('oName'), oDesc=document.getElementById('oDesc'), oTag=document.getElementById('oTag'), pnl=document.querySelector('.opanel');
+  var N=nodes.length, rot=-Math.PI/2+0.35, cur=0, auto=true, hover=false, visible=true, last=0, raf=0, autoT=0;
+  var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  lines.innerHTML=nodes.map(function(){return '<line/>'}).join('')+'<circle class="opulse" r="3.5"/>';
+  var L=[].slice.call(lines.querySelectorAll('line')), P=lines.querySelector('.opulse');
+  function geo(){ var r=st.getBoundingClientRect(); var nw=nodes[0].offsetWidth, nh=nodes[0].offsetHeight; return {w:r.width,h:r.height,cx:r.width/2,cy:r.height/2,rx:r.width/2-nw/2-6,ry:r.height/2-nh/2-8} }
+  function place(t){ var g=geo(); lines.setAttribute('viewBox','0 0 '+g.w+' '+g.h);
+    nodes.forEach(function(n,i){ var a=rot+i*2*Math.PI/N, x=g.cx+g.rx*Math.cos(a), y=g.cy+g.ry*Math.sin(a), d=(Math.sin(a)+1)/2; /* 0 back .. 1 front */
+      var sc=g.w<420?(0.88+0.12*d):(0.9+0.14*d); n.style.transform='translate('+(x-n.offsetWidth/2)+'px,'+(y-n.offsetHeight/2)+'px) scale('+sc.toFixed(3)+')';
+      n.style.zIndex=String(10+Math.round(d*20)); n.style.opacity=i===cur?'1':String((0.86+0.14*d).toFixed(3));
+      var l=L[i]; l.setAttribute('x1',g.cx); l.setAttribute('y1',g.cy); l.setAttribute('x2',x); l.setAttribute('y2',y); l.setAttribute('class',i===cur?'on':'') });
+    /* a pulse runs from the core to the selected company */
+    var a2=rot+cur*2*Math.PI/N, f=((t||0)/1400)%1, x2=g.cx+g.rx*Math.cos(a2), y2=g.cy+g.ry*Math.sin(a2);
+    P.setAttribute('cx',g.cx+(x2-g.cx)*f); P.setAttribute('cy',g.cy+(y2-g.cy)*f); P.style.opacity=reduce?0:(1-f).toFixed(2) }
+  function show(i,user){ cur=i; var n=nodes[i];
+    nodes.forEach(function(x,k){ x.setAttribute('aria-pressed',String(k===i)) }); dots.forEach(function(d,k){ d.setAttribute('aria-selected',String(k===i)) });
+    pnl.classList.remove('swap'); void pnl.offsetWidth; pnl.classList.add('swap');
+    oLogo.src=n.dataset.logo; oLogo.alt=n.dataset.name+' logo'; oName.textContent=n.dataset.name; oDesc.textContent=n.dataset.desc;
+    oTag.textContent=n.dataset.tag||''; oTag.hidden=!n.dataset.tag;
+    if(user){ auto=false; clearTimeout(autoT); autoT=setTimeout(function(){ auto=true },12000) }
+    if(reduce) place(0) }
+  nodes.forEach(function(n,i){ n.addEventListener('click',function(){ show(i,true) }); n.addEventListener('mouseenter',function(){ hover=true; show(i,true) }); n.addEventListener('mouseleave',function(){ hover=false }); n.addEventListener('focus',function(){ show(i,true) }) });
+  dots.forEach(function(d,i){ d.addEventListener('click',function(){ show(i,true) }) });
+  var cyc=0;
+  function loop(t){ raf=0; if(!visible) return; var dt=last?Math.min(50,t-last):16; last=t;
+    if(!hover&&!reduce) rot+=dt*0.00009;
+    if(auto&&!reduce){ cyc+=dt; if(cyc>4200){ cyc=0; show((cur+1)%N) } }
+    place(t); if(!reduce) raf=requestAnimationFrame(loop) }
+  function kick(){ if(!raf) raf=requestAnimationFrame(loop) }
+  show(0); place(0); kick();
+  addEventListener('resize',function(){ place(0) });
+  if('IntersectionObserver' in window) new IntersectionObserver(function(es){ visible=es[0].isIntersecting; if(visible){ last=0; kick() } }).observe(st);
+})();
+</script>
+<script id="flow-js">
+/* Sensor-to-decision flow: stages light up in turn while an example event log plays (dummy values). */
+(function(){ var f=document.getElementById('flow'), L=document.getElementById('flogl'); if(!f||!L) return;
+  var st=f.querySelectorAll('.fst li');
+  var SC=[
+   [['Kiln inlet temperature','1,182 °C','r'],['Limit 1,150 °C crossed for 3 min','Equipment KPI','a'],['Alert to Process team · Ticket T-1042','Assigned','a'],['Feed rate reduced · approved by shift engineer','Closed','g']],
+   [['Cooler fan vibration','7.8 mm/s','r'],['Above 6.5 mm/s, rising for 20 min','Limit + trend','a'],['Alert to Maintenance · Work order WO-2217','Planned','a'],['Bearing check approved by maintenance lead','Closed','g']],
+   [['Feed pump discharge pressure','2.1 bar','r'],['Pump efficiency equation below 62 %','Equipment KPI','a'],['Alert to Utilities team · Ticket T-1058','Assigned','a'],['Standby pump started · approved by engineer','Closed','g']]];
+  var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches, k=0, n=0, tm=0;
+  function t(m){ var d=new Date(Date.now()+m*60000); return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2) }
+  function row(r,i){ var li=document.createElement('li'); li.className='fr '+r[2]; li.innerHTML='<span class="ft">'+t(i*2)+'</span><span class="fs">0'+(i+1)+'</span><span class="fm">'+r[0]+'</span><span class="fv">'+r[1]+'</span>'; L.appendChild(li); requestAnimationFrame(function(){ li.classList.add('in') }) }
+  function mark(i){ st.forEach(function(e,x){ e.classList.toggle('on',x===i); e.classList.toggle('past',x<i) }) }
+  function step(){ if(n===0) L.innerHTML=''; row(SC[k][n],n); mark(n); n++; if(n<4) tm=setTimeout(step,1700); else tm=setTimeout(function(){ n=0; k=(k+1)%SC.length; step() },4200) }
+  if(reduce){ SC[0].forEach(row); L.querySelectorAll('li').forEach(function(l){l.classList.add('in')}); mark(3); return }
+  var io=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting&&!tm){ step() } else if(!e.isIntersecting&&tm){ clearTimeout(tm); tm=0; n=0 } }) },{threshold:.25}); io.observe(f);
+})();
+</script>
+<script id="about-menu-js">
+/* About dropdown: hover or click, Esc / outside click closes */
+(function(){ var b=document.querySelector('.nab'), m=document.getElementById('about-menu'); if(!b||!m) return; var t=0, w=b.parentNode;
+  function set(on){ clearTimeout(t); m.hidden=!on; b.setAttribute('aria-expanded',String(on)) }
+  b.addEventListener('click',function(e){ e.stopPropagation(); set(matchMedia('(hover:hover)').matches?true:m.hidden) });   /* with a mouse, hover already opened it: a click must not close it again */
+  w.addEventListener('mouseenter',function(){ if(matchMedia('(hover:hover)').matches) set(true) });
+  w.addEventListener('mouseleave',function(){ t=setTimeout(function(){ set(false) },180) });
+  document.addEventListener('click',function(e){ if(!m.hidden&&!w.contains(e.target)) set(false) });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&!m.hidden){ set(false); b.focus() } });
+})();
+</script>
+<script id="product-menu-js">
+/* Product mega menu: hover or click; opening it closes Foundry 4.0 and the other way round. A capability link also opens that capability. */
+(function(){ var b=document.querySelector('.npb'), m=document.getElementById('prod'), f=document.getElementById('f40'); if(!b||!m) return; var t=0;
+  function set(on){ clearTimeout(t); m.hidden=!on; b.setAttribute('aria-expanded',String(on)); if(on&&f&&!f.hidden){ f.hidden=true; var fb=document.querySelector('.ndb:not(.nab):not(.npb)'); fb&&fb.setAttribute('aria-expanded','false') } document.querySelector('.hdr').classList.toggle('mega-on',on||(f&&!f.hidden)) }
+  var hov=matchMedia('(hover:hover)');
+  b.addEventListener('click',function(e){ e.stopPropagation(); set(hov.matches?true:m.hidden) });   /* with a mouse, hover already opened it: a click must not close it again */
+  [b,m].forEach(function(el){ el.addEventListener('mouseenter',function(){ if(hov.matches) set(true) }); el.addEventListener('mouseleave',function(){ t=setTimeout(function(){ set(false) },180) }) });
+  document.addEventListener('click',function(e){ if(!m.hidden&&!m.contains(e.target)&&e.target!==b) set(false) });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&!m.hidden){ set(false); b.focus() } });
+  m.addEventListener('click',function(e){ if(e.target.closest('a')) set(false) });
+  if(f) new MutationObserver(function(){ if(!f.hidden&&!m.hidden){ m.hidden=true; b.setAttribute('aria-expanded','false') } }).observe(f,{attributes:true,attributeFilter:['hidden']});
+  document.addEventListener('click',function(e){ var a=e.target.closest('a[data-cap]'); if(!a) return; var n=document.querySelector('.cnode[data-n="'+a.dataset.cap+'"]'); if(n) setTimeout(function(){ n.click() },450) });
+})();
+</script>
+<script id="mega-js">
+/* Foundry 4.0 dropdown: hover or click on desktop, Esc / outside click closes */
+(function(){ var b=document.querySelector('.ndb:not(.nab):not(.npb)'), m=document.getElementById('f40'); if(!b||!m) return; var t=0;
+  function set(on){ clearTimeout(t); m.hidden=!on; b.setAttribute('aria-expanded',String(on)); document.querySelector('.hdr').classList.toggle('mega-on',on) }
+  b.addEventListener('click',function(e){ e.stopPropagation(); set(matchMedia('(hover:hover)').matches?true:m.hidden) });
+  [b,m].forEach(function(el){ el.addEventListener('mouseenter',function(){ if(matchMedia('(hover:hover)').matches) set(true) }); el.addEventListener('mouseleave',function(){ t=setTimeout(function(){ set(false) },180) }) });
+  document.addEventListener('click',function(e){ if(!m.hidden&&!m.contains(e.target)) set(false) });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&!m.hidden){ set(false); b.focus() } });
+  m.addEventListener('click',function(e){ if(e.target.closest('a')) set(false) });
+})();
+</script>
+<style id="header-gap">
+/* 21 Dec: header bar closer to the top and wider, less empty space above and beside it */
+@media (min-width:1181px){
+  .hdr,.hdr.scrolled{top:6px;padding:0 12px}
+  .hdr .wrap{max-width:1760px}
+}
+</style>
+<style id="nav-spread">
+/* 22 Dec: header links sit together in the middle of the bar with an even gap (spreading them left big holes once Leadership and Group Companies moved under About) */
+@media (min-width:1181px){ .hdr .nav{flex:1;justify-content:center;gap:clamp(6px,1.3vw,26px);padding:0 6px} }
+/* narrow desktops: tighter links so Product fits without pushing the buttons out of the bar */
+@media (min-width:1181px) and (max-width:1440px){ .hdr .nav{gap:0;padding:0} .hdr .wrap{gap:12px} }
+</style>
+<script id="menu-actions-js">
+/* menu actions: hero slide links and AskOrbix */
+(function(){
+  function slide(n){ var d=document.querySelectorAll('.hdot'); if(!d[n]) return false; document.documentElement.style.scrollBehavior='auto'; window.scrollTo(0,0); document.documentElement.style.scrollBehavior=''; d[n].click(); return true }
+  document.addEventListener('click',function(e){
+    var a=e.target.closest('a[data-slide]'); if(a&&slide(+a.dataset.slide)){ e.preventDefault(); return }
+    var q=e.target.closest('a[data-ask]'); if(q){ e.preventDefault(); var b=document.querySelector('.oxa-btn'); if(b) setTimeout(function(){ b.click() },60) }
+  });
+  var m=/^#slide-(\d)$/.exec(location.hash); if(m) addEventListener('load',function(){ setTimeout(function(){ slide(+m[1]) },300) });
+  addEventListener('hashchange',function(){ var h=/^#slide-(\d)$/.exec(location.hash); if(h) slide(+h[1]) });
+})();
+</script>
+<style id="nav-contact">.nav a.nlink{text-decoration:none;color:#2A2D31}.nav a.nlink:hover{color:var(--gd)}</style>
+<style id="fab-phone">
+@media (max-width:760px){.oxa-btn{transition:transform .25s ease,opacity .25s ease}.oxa-btn.away{transform:translateY(120%);opacity:0;pointer-events:none}
+input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px!important}.f textarea{height:150px}}
+</style>
+<script id="fab-phone-js">
+/* Phones: the Ask Orbix button slides away while scrolling down or typing, so it never covers page content */
+(function(){ var mq=matchMedia('(max-width:760px)'), last=scrollY, typing=false;
+  function btn(){ return document.querySelector('.oxa-btn') }
+  function set(away){ var b=btn(); if(b) b.classList.toggle('away',mq.matches&&away) }
+  addEventListener('scroll',function(){ var y=scrollY; if(Math.abs(y-last)<8) return; set(typing||(y>last&&y>120)); last=y },{passive:true});
+  document.addEventListener('focusin',function(e){ if(e.target.matches('input,select,textarea')){ typing=true; set(true) } });
+  document.addEventListener('focusout',function(){ typing=false; set(false) });
+})();
+</script>
+<style id="ref-header">
+/* 22 Dec: header as in the reference (MyOrbix_Landing_Page_22-Dec-2026): full-width bar with a bottom line, Dark | Light switch next to the logo (assets/theme.js, light by default),
+   About us / Platform / Industries / Contact on the right, a thin divider, Sign in and Book a demo (#56761A, white text). Light colours are the default; dark ones sit under html[data-theme=dark]. */
+.hdr,.hdr.scrolled{position:fixed;top:0!important;left:0;right:0;padding:0!important;pointer-events:auto;background:#fff;border-bottom:1px solid rgba(30,42,12,.156);transition:box-shadow .25s}
+.hdr.scrolled{box-shadow:0 10px 30px -12px rgba(0,0,0,.25)}
+.hdr .wrap,.hdr.scrolled .wrap{background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;max-width:none!important;height:76px!important;margin:0 auto!important;padding:0 clamp(28px,3.3vw,72px)!important;display:flex;align-items:center;gap:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.hdr .nav{display:flex!important;flex:none!important;justify-content:flex-start!important;margin:0 0 0 auto!important;padding:0!important;gap:6px!important}
+.hdr .nav a.nlink,.hdr .ndb{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;color:rgb(67,73,58);font:500 15.5px var(--f);padding:10px 14px!important;white-space:nowrap;text-decoration:none}
+.hdr .ndb svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.hdr .ndb[aria-expanded=true] svg{transform:rotate(180deg)}
+.hdr .nav a.nlink:hover,.hdr .ndb:hover,.hdr .ndb[aria-expanded=true]{color:rgb(20,24,15)}
+.hdr .acts{display:flex!important;align-items:center;gap:8px;margin:0 0 0 22px!important;padding-left:22px;border-left:1px solid rgba(30,42,12,.234)}
+.hdr .signin{display:inline!important;color:rgb(67,73,58);font:500 15.5px var(--f);padding:10px 12px}
+.hdr .signin:hover{color:rgb(20,24,15)}
+.hdr .acts .btn-d{display:inline-flex!important;height:40px;padding:0 16px;font-size:14px;background:#56761A;border-color:#56761A;color:#fff}
+.hdr .acts .btn-d:hover{background:#3F5A0E;border-color:#3F5A0E;color:#fff}
+.hdr :focus-visible{outline:2px solid #56761A;outline-offset:2px}
+.hdr .burger{display:none;background:none;border:1px solid rgba(30,42,12,.455);color:rgb(20,24,15);margin-left:14px}
+/* About us dropdown (reference .abm): white panel hanging from the bar, icon + title + one line */
+.hdr .amenu{left:0;transform:none;top:calc(100% + 18px);width:330px;min-width:0;padding:10px;background:#fff;border:0;border-radius:0 0 6px 6px;box-shadow:0 34px 70px -22px rgba(0,0,0,.6)}
+.hdr .amenu::before{top:-20px;height:20px}
+.hdr .amenu a{display:grid;grid-template-columns:22px minmax(0,1fr);gap:0 14px;align-items:center;padding:10px 12px!important;border-radius:5px;color:#23271E;font:500 16px var(--f);white-space:normal}
+.hdr .amenu a span{display:block;grid-column:2;margin:2px 0 0;font-size:13.5px;font-weight:400;color:#5E6456}
+.hdr .amenu .mic{grid-row:span 2;width:22px;height:22px;display:flex}
+.hdr .amenu .mic svg{width:22px;height:22px;fill:none;stroke:#56761A;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.hdr .amenu a:hover,.hdr .amenu a:focus-visible{background:#EFF4E2;color:#3F5812}
+.hdr .amenu a:hover .mic svg{stroke:#3F5812}
+/* Dark | Light switch */
+.thm{display:inline-flex;align-items:center;margin-left:26px;border:1px solid #C9D1B8;border-radius:5px;padding:3px;gap:2px;flex:none}
+.thm button{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 11px;border-radius:3px;font:500 14px var(--f,"Segoe UI",sans-serif);color:#43493A}
+.thm svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.thm button:hover{color:#14180F}
+.thm button[aria-pressed=true]{background:#A6C93A;color:#0F120C}
+.thm button:focus-visible{outline:2px solid #56761A;outline-offset:2px}
+@media (max-width:1180px){.thm{margin-left:16px}.thm span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.thm button{padding:0 9px}}
+/* tablets: the links move into the phone menu */
+@media (min-width:961px){.hdr .mnav{display:none!important}}
+@media (max-width:960px){
+  .hdr .nav{display:none!important}.hdr .mega{display:none!important}
+  .hdr .acts{margin-left:auto!important;padding:0;border:0}
+  .hdr .burger{display:inline-flex}
+  .hdr .mnav{left:0!important;right:0!important;top:76px!important;border-radius:0;border:0;padding:6px 28px 24px;background:#fff;box-shadow:0 24px 40px -10px rgba(0,0,0,.25);max-height:calc(100vh - 76px);max-height:calc(100dvh - 76px)}
+  .hdr .mnav a,.hdr .mdd summary{color:rgb(20,24,15)!important;border-color:rgba(30,42,12,.195)!important}
+  .hdr .mdd{border-color:rgba(30,42,12,.195)}
+  .hdr .mdd .mlist a{color:rgb(67,73,58)!important}
+  .hdr .mdd .mh,.hdr .mdd summary::after{color:#56761A}
+  .hdr .mnav a.btn-p{background:#56761A;color:#fff!important;border:0}
+}
+@media (max-width:560px){
+  .hdr .wrap,.hdr.scrolled .wrap{height:66px!important;padding:0 20px!important}
+  .hdr .acts{display:none!important}
+  .hdr .burger{margin-left:0;width:40px;height:40px}
+  .hdr .mnav{top:66px!important;padding:6px 20px 22px;max-height:calc(100vh - 66px);max-height:calc(100dvh - 66px)}
+  .thm{margin-left:auto;margin-right:12px;padding:2px}.thm button{padding:0 8px;height:34px}
+  .hdr .logo .mk{width:44px}.hdr .logo .wwi{height:30px}.hdr .logo{gap:10px}
+}
+@media (max-width:400px){
+  .hdr .wrap,.hdr.scrolled .wrap{padding:0 14px!important}
+  .hdr .logo .mk{width:34px}.hdr .logo .wwi{height:24px}.hdr .logo{gap:8px}
+  .thm{margin-right:8px}.thm button{padding:0 7px}
+}
+/* dark theme: header only for now (the rest of the page follows later) */
+
+
+
+
+
+
+
+
+
+
+
+@media (max-width:960px){
+
+
+
+
+
+}
+/* hero: page title "Orbix / All-in-one Platform" (reference h1) above the per-slide headline; the headline is now an h2 with its old look */
+.hx .htl{margin:0 0 16px;font-size:clamp(30px,2.6vw,46px);line-height:1.07;letter-spacing:-.015em;font-weight:400;color:#56761A;max-width:none}
+
+.hero #hH{font-size:clamp(40px,5.2vw,68px);line-height:1.12;max-width:980px;margin:0 auto}
+.hx #hH{margin:0;max-width:none}
+@media (min-width:1181px) and (min-height:600px){
+  .hx-a #hH{font-size:clamp(40px,3.9vw,60px)}
+  .hx{padding-top:92px}
+}
+/* Platform menu: the Industries column is gone (the header has its own Industries link); the panel narrows so the two remaining columns have no empty gap */
+.hdr .mega.pmega{position:absolute;top:100%;left:0;right:0;max-width:760px;margin:0 auto}
+.hdr .pmega .m2c{grid-template-columns:minmax(0,1fr)}
+@media (min-width:961px) and (max-width:1180px){.hdr .mega:not([hidden]){display:block!important}}
+</style>
+<style id="rq-fit">
+/* Desktop: whole request page on one screen. Intro + "what happens next" left, form right in four columns. */
+@media (min-width:1181px) and (min-height:600px){
+  .rqpage{padding-top:77px;min-height:0}
+  .rqback{padding-top:10px}
+  .rqpage .req{padding:10px 0 18px;min-height:calc(100svh - 77px - 31px)}
+  .req>.wrap{max-width:1400px;display:grid;grid-template-columns:330px minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:36px;align-items:start}
+  .req .head{display:block;grid-column:1;grid-row:1}
+  .req .head .lbl{margin-bottom:6px}
+  .req .head .lede{margin:10px 0 14px!important;font-size:15.5px}
+  .req .seg{display:flex;width:100%}.req .seg button{flex:1;text-align:center;padding-left:8px;padding-right:8px}
+  .formwrap{display:contents}
+  .panel{grid-column:2;grid-row:1/span 2;padding:18px 26px 20px}
+  .aside{grid-column:1;grid-row:2;position:static;margin-top:16px;padding:14px 18px}
+  .aside h4{font-size:20px}
+  .aside p,.aside ol li{font-size:15px}
+  .aside ol{margin-top:8px}.aside ol li{padding:5px 0}
+  .aside .switch{margin-top:8px}
+  .aside .contact{margin-top:10px;padding-top:10px;font-size:14px}
+  .aside .switch,.aside p{display:none}
+  .req .rq-h{font-size:32px}
+  .req .head .lede{font-size:15px;margin:8px 0 12px!important}
+  .aside{margin-top:14px;padding:12px 16px}
+  .aside ol li{padding:4px 0;font-size:14.5px}
+  .panel form{row-gap:9px}
+  #f-invite .f textarea{height:56px}
+  .panel{padding-top:16px;padding-bottom:16px}
+  .rqback{padding-top:6px;max-width:1400px}
+  .rqpage .req{padding-top:4px;padding-bottom:14px;min-height:calc(100svh - 77px - 27px)}
+  .aside{margin-top:10px}
+  .aside ol li{padding:3px 0}
+  .aside ol{margin-top:6px}
+  .aside .contact{margin-top:8px;padding-top:8px}
+  .panel form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 16px;align-items:start}
+  .panel form>*{grid-column:1/-1}
+  .panel form>h3,.panel form .gl{display:none}
+  .panel form .grp,.panel form .fg{display:contents}
+  .panel .sub{margin:0 0 2px}
+  .panel form .f{grid-column:auto}
+  .panel form .consent,.panel form .ferr,.panel form .fsub{order:3}
+  #f-invite .f:has(.chips){grid-column:span 3;order:1}
+  #f-invite .f:has(#i-when){order:1}
+  #f-invite .f:has(textarea){grid-column:1/-1;order:2}
+  #f-demo .f:has(textarea){grid-column:span 2}
+  #f-demo .f:has(.chips){grid-column:1/-1;order:1}
+  .f label{margin-bottom:4px;font-size:14.5px}
+  .f input,.f select{height:38px;font-size:15px}
+  .f textarea{height:84px;font-size:15px}
+  #f-invite .f textarea{height:64px}
+  .chip{padding:7px 11px;font-size:14px}
+  .panel form .consent{margin-top:4px}
+  .panel form .fsub{margin-top:0}
+}
+</style>
+<script src="assets/menu-place.js"></script>
+<link rel="stylesheet" href="assets/contrast.css">
+
+</body>
+</html>

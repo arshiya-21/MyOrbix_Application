@@ -1,0 +1,17 @@
+Industry card photos (landing.html, Industries section), 21 Dec 2026.
+All from Unsplash, free licence (https://unsplash.com/license): free for commercial use, no permission or credit required.
+Not allowed under that licence: selling the photos unaltered, or building a competing photo service.
+Checked: no company logos or brand names visible in the crops used.
+
+cement     https://unsplash.com/photos/a-large-factory-building-next-to-a-body-of-water-EeqxbxILScA
+steel      https://unsplash.com/photos/industrial-blast-furnaces-with-metal-staircases-aFLTMBtA9Ok
+chemicals  https://unsplash.com/photos/a-factory-with-a-lot-of-red-and-white-pipes-76yzygeNLT0
+pharma     https://unsplash.com/photos/a-row-of-complex-industrial-machinery-in-a-modern-facility-K-AGcjpmU-c
+food       https://unsplash.com/photos/glass-bottles-on-top-of-gray-machine-Xlc8HG_FB2k
+power      https://unsplash.com/photos/industrial-power-plant-with-cooling-tower-emitting-steam-qDyL3-tk_ts
+water      https://unsplash.com/photos/top-view-of-concrete-structures-Ac97OqAWDvg
+paper      https://unsplash.com/photos/white-rolled-tissue-paper-rolls-51RXOjT9koo
+mining     https://unsplash.com/photos/a-dump-truck-driving-down-a-dirt-road-7qFRRHjfJ6c
+oilgas     https://unsplash.com/photos/industrial-refinery-with-storage-tanks-Wb4vcBqyGT8
+plastics   https://unsplash.com/photos/a-line-of-electrical-equipment-in-a-factory-ERXFD4jLpJc
+foundry    https://unsplash.com/photos/molten-metal-pouring-into-ladle-zHK__gTTTds

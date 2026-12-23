@@ -1,0 +1,10 @@
+/* One Orbix green for all fills: #A6C93A with black text. The deeper #56761A is only for small green text and thin lines on white, where the bright green cannot be read. */
+.btn-p,.btn.vbp,body .btn#go{background:#A6C93A!important;color:#0F120C!important}.btn-p:hover,.btn.vbp:hover,body .btn#go:hover{background:#B8DA4C!important}
+.oxa-btn,.oxa [style*="86,118,26"]{background:#A6C93A!important;color:#0F120C!important}.oxa-btn:hover{background:#B8DA4C!important}
+#chairman blockquote{background:#A6C93A;color:#14180F}#chairman blockquote p{color:#14180F}#chairman .ph::before{background:#A6C93A}
+.seg button[aria-selected=true]{background:#A6C93A;color:#0F120C}
+.chip[aria-pressed=true]::before,.consent input:checked,.chk input:checked{background-color:#A6C93A!important;border-color:#56761A}
+.nlf button:hover,.fst li::before,.fdot,.fr.g .fm::before{background:#A6C93A}.da i{background-image:linear-gradient(#A6C93A,#A6C93A)}.ind::after{background:#A6C93A}
+.m2l{background:#A6C93A!important}.m2l a,.m2l .t{color:#14180F!important}.m2l svg{stroke:#14180F!important}.m2l em{color:#2E3A12!important}.m2l a:hover{background:#0F120C!important;color:#fff!important}.m2l a:hover svg{stroke:#A6C93A!important}.m2l a:hover em{color:#D9DCD2!important}.m2l img{filter:brightness(0)}.m2l a:focus-visible{outline-color:#14180F!important}
+.v2c{margin-bottom:0}
+@media (min-width:701px) and (max-width:1020px) and (max-height:860px){.v2t{padding-top:20px}.v2v{min-height:200px}}

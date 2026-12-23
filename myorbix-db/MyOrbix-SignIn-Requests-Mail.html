@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MyOrbix Sign-In, Requests and E-Mail</title>
+<meta name="claude:search" content="A one-page reference for the MyOrbix web app: how the super admin and customer users sign in, how invite and demo requests from the website are saved and answered, how e-mails are queued and sent, sample e-mails, and which database tables each flow uses. Simple flow charts, table lists and e-mail mock-ups in a green and white theme. Also a system design note or onboarding guide.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#FFFFFF,#111410);--bg2:light-dark(#F4F7EC,#181D14);--ink:light-dark(#141414,#E8ECE1);--mu:light-dark(#545A4E,#A7AE9C);--ln:light-dark(#DDE2D2,#2E3527);--g:light-dark(#56761A,#A6C93A);--gd:light-dark(#3F5A0E,#C9E27A);--gs:light-dark(#EEF4DF,#1F2817);--hero:#2F4509;--red:light-dark(#B42318,#F28B82);--amb:light-dark(#9A4B00,#F0B25C);--card:light-dark(#FFFFFF,#161A13);--f:"Frutiger","Frutiger LT Std","Frutiger Next Pro","Segoe UI","Helvetica Neue",Arial,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 var(--f);overflow-x:clip}
+h1,h2,h3{line-height:1.12;font-weight:700;margin:0}
+h1{font-size:clamp(32px,5vw,50px)}h2{font-size:clamp(26px,3.4vw,36px);margin-bottom:10px}h3{font-size:19px;margin:22px 0 8px}
+p{margin:0 0 12px;max-width:72ch}
+code{font-family:var(--f);font-size:.92em;background:var(--gs);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+a{color:var(--g)}
+.band{padding-block:clamp(30px,4.5vw,64px);padding-inline:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+.alt{background:var(--bg2)}
+header.band{background:var(--hero);color:#F2F6E6;padding-block:clamp(30px,4vw,56px)}
+header .in{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.6fr);gap:36px;align-items:center}
+header p{color:#D9E6B8;font-size:17px}
+header .k{display:flex;flex-wrap:wrap;gap:22px;margin-top:22px}
+header .k b{display:block;font-size:34px;line-height:1;color:#C9E27A}header .k span{font-size:14px;color:#D9E6B8}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--ln);display:flex;gap:4px;padding-inline:max(5vw,16px);overflow-x:auto}
+nav a{flex:none;padding:13px 12px;color:var(--ink);text-decoration:none;font-size:15px;border-bottom:2px solid transparent}
+nav a:hover,nav a:focus-visible{border-bottom-color:var(--g);outline:none}
+.lead{font-size:18px;color:var(--mu);max-width:75ch;margin-bottom:22px}
+figure{margin:0}
+.dg{overflow-x:auto;background:var(--card);border:1px solid var(--ln);border-radius:10px;padding:14px}
+.dg svg{display:block;width:100%;height:auto;min-width:640px;color:var(--ink)}
+header .dg{background:#24360A;border-color:#466516}header .dg svg{color:#F2F6E6;min-width:560px}
+figcaption{font-size:14.5px;color:var(--mu);margin-top:10px;max-width:80ch}
+header figcaption{color:#C7D7A4}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+ul.r{margin:0;padding-left:20px}ul.r li{margin:5px 0}
+.steps{list-style:none;padding:0;margin:0;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--ln)}
+.steps li::before{content:counter(s);width:28px;height:28px;border-radius:50%;background:var(--g);color:var(--bg);display:grid;place-items:center;font-weight:700;font-size:14px}
+.steps b{display:block}
+.mails{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:22px}
+.mail{background:var(--card);border:1px solid var(--ln);border-radius:10px;overflow:hidden}
+.mail .h{padding:12px 16px;border-bottom:1px solid var(--ln);background:var(--gs);font-size:14px;display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:2px 8px}
+.mail .h span{color:var(--mu)}.mail .h b{font-weight:600;overflow-wrap:anywhere}
+.mail .b{padding:16px 18px;font-size:15px}
+.mail .b p{margin:0 0 11px}
+.mail .b .lk{color:var(--g);text-decoration:underline}
+.mail .sig{color:var(--mu);font-weight:700;margin:0}
+.mail .ft{border-top:2px solid #8BAB2A;margin-top:14px;padding-top:6px;font-size:12.5px;color:var(--mu)}
+.mail .rows{margin:0 0 12px;font-size:14.5px;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:2px 12px}
+.mail .rows dt{color:var(--mu)}.mail .rows dd{margin:0}
+.tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:20px;background:var(--gs);color:var(--gd);margin-bottom:8px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--ln);vertical-align:top}
+th{font-weight:600;color:var(--mu);font-size:14px}
+td:first-child{white-space:nowrap}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.grp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px}
+.grp div{background:var(--card);border:1px solid var(--ln);border-radius:10px;padding:12px 14px}
+.grp b{display:block;margin-bottom:4px}.grp span{font-size:14.5px;color:var(--mu)}
+.note{background:var(--gs);border-radius:10px;padding:14px 16px;font-size:15px}
+footer.band{background:var(--hero);color:#D9E6B8;font-size:14px;padding-block:26px}
+footer code{background:#24360A;color:#F2F6E6}
+@media(max-width:900px){header .in,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--ln)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mu)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band">
+  <div class="in">
+    <div>
+      <h1>MyOrbix Sign-In, Requests and E-Mail</h1>
+      <p style="margin-top:14px">Every website request and every sign-in goes through one server and one central database, <code style="background:#24360A;color:#F2F6E6">orbix_dev</code>. E-mails are written to an outbox table first, then sent from there.</p>
+      <div class="k">
+        <div><b>2</b><span>sign-in doors</span></div>
+        <div><b>3</b><span>request types</span></div>
+        <div><b>13</b><span>central tables</span></div>
+        <div><b>34</b><span>tables per customer</span></div>
+      </div>
+    </div>
+    <figure>
+      <div class="dg">
+        <svg viewBox="0 0 760 330" role="img" aria-label="Visitors, customer users and the super admin reach one MyOrbix server, which keeps everything in the central database and sends e-mail from the outbox">
+          <defs><marker id="a0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+          <g font-family="Segoe UI,Arial,sans-serif" font-size="13" fill="currentColor" stroke="currentColor">
+            <g fill="none" stroke-width="1.4">
+              <rect x="10" y="20" width="150" height="50" rx="8"/><rect x="10" y="140" width="150" height="50" rx="8"/><rect x="10" y="260" width="150" height="50" rx="8"/>
+              <rect x="250" y="20" width="190" height="290" rx="10" stroke-dasharray="5 4"/>
+              <rect x="270" y="45" width="150" height="40" rx="6"/><rect x="270" y="145" width="150" height="40" rx="6"/><rect x="270" y="245" width="150" height="40" rx="6"/>
+              <rect x="540" y="105" width="200" height="120" rx="10" stroke="#C9E27A" stroke-width="2"/>
+              <rect x="540" y="265" width="200" height="45" rx="8"/>
+            </g>
+            <g stroke="none" text-anchor="middle">
+              <text x="85" y="50">Website visitor</text><text x="85" y="170">Customer user</text><text x="85" y="282">Super admin</text><text x="85" y="299" font-size="11.5">MPM team</text>
+              <text x="345" y="38" font-size="11.5">MyOrbix server</text>
+              <text x="345" y="70">Request forms</text><text x="345" y="163">/home sign-in</text><text x="345" y="178" font-size="11.5">then the app</text><text x="345" y="263">/mosa/home</text><text x="345" y="278" font-size="11.5">console</text>
+              <text x="640" y="135" font-weight="700">orbix_dev</text>
+              <text x="640" y="158" font-size="12">site_request</text><text x="640" y="176" font-size="12">mail_outbox</text><text x="640" y="194" font-size="12">users · super_admin_user</text><text x="640" y="212" font-size="12">customers + 7 more</text>
+              <text x="640" y="292">Mail sender</text>
+            </g>
+            <g fill="none" stroke-width="1.4" marker-end="url(#a0)">
+              <path d="M160 45H266"/><path d="M160 165H266"/><path d="M160 285H266"/>
+              <path d="M420 65C480 65 480 140 536 140"/><path d="M420 165H536"/><path d="M420 265C480 265 480 200 536 200"/>
+              <path d="M640 225V261"/>
+            </g>
+            <g stroke="none" font-size="11.5"><text x="660" y="248">every 30 s</text></g>
+          </g>
+        </svg>
+      </div>
+      <figcaption>Three kinds of people, one server, one central database. The mail sender reads the outbox table and sends what is waiting.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+  <a href="#superadmin">Super admin sign-in</a><a href="#users">User sign-in</a><a href="#invite">Invite request</a><a href="#demo">Demo request</a><a href="#mail">How mail is sent</a><a href="#formats">E-mail formats</a><a href="#tables">Database tables</a><a href="#structure">Customer and user tables</a><a href="#settings">Settings</a>
+</nav>
+
+<section class="band" id="superadmin"><div class="in">
+  <h2>Super Admin Signs In at /mosa/home</h2>
+  <p class="lead">One super admin for all customers, as SandMan's <code>/smsa/home</code>. The database refuses a second one.</p>
+  <div class="two">
+    <figure>
+      <div class="dg">
+        <svg viewBox="0 0 640 300" role="img" aria-label="Super admin sign-in: user name and password are checked against super_admin_user; on success a JSESSIONID cookie opens the console dashboard">
+          <defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+          <g font-family="Segoe UI,Arial,sans-serif" font-size="13" fill="currentColor" stroke="currentColor">
+            <g fill="none" stroke-width="1.4">
+              <rect x="10" y="20" width="170" height="54" rx="8"/>
+              <rect x="235" y="20" width="170" height="54" rx="8"/>
+              <path d="M545 15L630 47L545 79L460 47Z"/>
+              <rect x="460" y="130" width="170" height="54" rx="8" stroke="#8BAB2A" stroke-width="2"/>
+              <rect x="460" y="230" width="170" height="54" rx="8" stroke="#8BAB2A" stroke-width="2"/>
+              <rect x="235" y="130" width="170" height="54" rx="8"/>
+            </g>
+            <g stroke="none" text-anchor="middle">
+              <text x="95" y="43">/mosa/home</text><text x="95" y="61" font-size="11.5">user name + password</text>
+              <text x="320" y="43">POST /mosa/api/login</text><text x="320" y="61" font-size="11.5">10 tries per 5 min</text>
+              <text x="545" y="44" font-size="12">Matches</text><text x="545" y="59" font-size="11.5">super_admin_user?</text>
+              <text x="545" y="153">Session made</text><text x="545" y="171" font-size="11.5">cookie JSESSIONID</text>
+              <text x="545" y="253">/mosa/admin/dashboard</text><text x="545" y="271" font-size="11.5">59 min idle limit</text>
+              <text x="320" y="153">"User name or</text><text x="320" y="171">password is wrong"</text>
+            </g>
+            <g fill="none" stroke-width="1.4" marker-end="url(#a1)">
+              <path d="M180 47H231"/><path d="M405 47H456"/><path d="M545 79V126"/><path d="M545 184V226"/><path d="M500 70L405 140"/>
+            </g>
+            <g stroke="none" font-size="11.5"><text x="553" y="108">yes</text><text x="440" y="96">no</text></g>
+          </g>
+        </svg>
+      </div>
+      <figcaption>The password is checked as SandMan does: SHA-256 of <code>password{user_name}</code>, compared in constant time.</figcaption>
+    </figure>
+    <div>
+      <h3 style="margin-top:0">Rules</h3>
+      <ul class="r">
+        <li>Table: <code>super_admin_user</code> (user name, e-mail, name, password hash). Created only with <code>node tools/create-super-admin.js</code>; the password is never written in any file.</li>
+        <li>Cookie <code>JSESSIONID</code>: HttpOnly, path <code>/mosa</code>, SameSite Strict, ends after 59 minutes without use, as SandMan's web.xml.</li>
+        <li>Sessions live in the server's memory: a server restart signs everyone out.</li>
+        <li>Without a session, every <code>/mosa/admin/…</code> page goes back to <code>/mosa/home</code>. Sign-out also goes there.</li>
+        <li>Console pages: <code>dashboard</code>, <code>customers</code>, <code>customers/&lt;pkey&gt;</code>, <code>requests</code>, <code>lite_modules</code>.</li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+
+<section class="band alt" id="users"><div class="in">
+  <h2>Customer Users Sign In at /home</h2>
+  <p class="lead">Company admins and their users, checked against <code>users</code>, as SandMan's <code>/home</code>. After sign-in they land on <code>/user/dashboard</code> (Digital Twin › Factory View).</p>
+  <ol class="steps">
+    <li><span><b>User name and password at /home</b>POST <code>/api/login</code>, 10 tries per 5 minutes per address.</span></li>
+    <li><span><b>Account checks</b>The user must exist, not be locked, be enabled, and belong to an active company whose database answers.</span></li>
+    <li><span><b>Wrong password</b><code>users.invalid_attempts</code> + 1. After 5 in a row the account is locked (<code>account_non_locked = 0</code>); the company admin or MPM unlocks it.</span></li>
+    <li><span><b>Session</b>Cookie <code>orbix_sid</code>, 8 hours without use, or 30 days with "Keep me signed in".</span></li>
+    <li><span><b>Temporary password</b>When <code>pwd_reset_required</code> is set, the user must choose a new password at <code>/change-password</code> first.</span></li>
+    <li><span><b>Log out</b>Back to plain <code>/home</code>, with "You have signed out." shown once.</span></li>
+  </ol>
+</div></section>
+
+<section class="band" id="invite"><div class="in">
+  <h2>An Invite Request Is Answered from One E-Mail</h2>
+  <p class="lead">The visitor asks for an invite on the website; the admin gets SandMan's e-mail with three links: approve full version, approve lite version, reject.</p>
+  <figure>
+    <div class="dg">
+      <svg viewBox="0 0 1180 300" role="img" aria-label="Invite request flow: form, server checks, saved in site_request and mail_outbox, mail sender, admin inbox, one-time link, request approved or rejected, e-mail to the person">
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+        <g font-family="Segoe UI,Arial,sans-serif" font-size="13" fill="currentColor" stroke="currentColor">
+          <g fill="none" stroke-width="1.4">
+            <rect x="10" y="30" width="150" height="62" rx="8"/>
+            <rect x="200" y="30" width="170" height="62" rx="8"/>
+            <rect x="410" y="10" width="160" height="44" rx="8" stroke="#8BAB2A" stroke-width="2"/>
+            <rect x="410" y="70" width="160" height="44" rx="8" stroke="#8BAB2A" stroke-width="2"/>
+            <rect x="610" y="70" width="140" height="44" rx="8"/>
+            <rect x="790" y="70" width="140" height="44" rx="8"/>
+            <rect x="970" y="40" width="200" height="104" rx="8"/>
+            <rect x="790" y="200" width="160" height="62" rx="8" stroke="#8BAB2A" stroke-width="2"/>
+            <rect x="560" y="200" width="190" height="62" rx="8"/>
+            <rect x="320" y="200" width="200" height="62" rx="8"/>
+          </g>
+          <g stroke="none" text-anchor="middle">
+            <text x="85" y="56">Invite form</text><text x="85" y="74" font-size="11.5">+ I'm not a robot</text>
+            <text x="285" y="52">POST /api/requests</text><text x="285" y="68" font-size="11.5">same site, 5 per 10 min,</text><text x="285" y="82" font-size="11.5">spam trap, reCAPTCHA</text>
+            <text x="490" y="30">site_request</text><text x="490" y="46" font-size="11.5">status new + link code</text>
+            <text x="490" y="90">mail_outbox</text><text x="490" y="106" font-size="11.5">queued</text>
+            <text x="680" y="90">Mail sender</text><text x="680" y="106" font-size="11.5">every 30 s</text>
+            <text x="860" y="90">Admin inbox</text><text x="860" y="106" font-size="11.5">MYORBIX_ADMIN_MAIL</text>
+            <text x="1070" y="64">Click one link</text><text x="1070" y="84" font-size="11.5">approve full version</text><text x="1070" y="100" font-size="11.5">approve lite version</text><text x="1070" y="116" font-size="11.5">reject</text><text x="1070" y="134" font-size="11">works once, no sign-in</text>
+            <text x="870" y="224">site_request</text><text x="870" y="240" font-size="11.5">approved (Full / Lite)</text><text x="870" y="254" font-size="11.5">or rejected</text>
+            <text x="655" y="224">E-mail to the person</text><text x="655" y="240" font-size="11.5">queued in mail_outbox,</text><text x="655" y="254" font-size="11.5">sent the same way</text>
+            <text x="420" y="224">Super admin creates</text><text x="420" y="240" font-size="11.5">the customer from the</text><text x="420" y="254" font-size="11.5">request (console)</text>
+          </g>
+          <g fill="none" stroke-width="1.4" marker-end="url(#a2)">
+            <path d="M160 61H196"/><path d="M370 50L406 34"/><path d="M370 72L406 88"/><path d="M570 92H606"/><path d="M750 92H786"/><path d="M930 92H966"/>
+            <path d="M1070 144V231H954"/><path d="M790 231H754"/><path d="M560 231H524"/>
+          </g>
+        </g>
+      </svg>
+    </div>
+    <figcaption>Saving the request and queuing the e-mail happen in one database transaction. The same request can also be handled in the console under Requests.</figcaption>
+  </figure>
+  <div class="two" style="margin-top:26px">
+    <div>
+      <h3 style="margin-top:0">The Links Are Safe to E-Mail</h3>
+      <ul class="r">
+        <li>Address: <code>/api/invite/&lt;code&gt;/approve_full</code>, <code>/approve_lite</code> or <code>/reject</code>.</li>
+        <li>The code is 43 random characters. Only its SHA-256 is stored (<code>site_request.action_token</code>), so a copy of the database cannot approve anything.</li>
+        <li>Opening a link shows a small page that sends the action. A mail scanner that only fetches the link changes nothing.</li>
+        <li>Each code works once. A second click says "This request has already been approved."</li>
+        <li>30 clicks per 10 minutes per address.</li>
+      </ul>
+    </div>
+    <div>
+      <h3 style="margin-top:0">Statuses</h3>
+      <ul class="r">
+        <li>Invite: <b>new</b> › <b>contacted</b> › <b>approved</b> or <b>rejected</b>. Approved and rejected are final.</li>
+        <li>Approve sets <code>approved_full</code> (1 Full, 0 Lite) and <code>handled_by = 'e-mail link'</code>.</li>
+        <li>"Create customer from this request" in the console fills in the company, website and Full or Lite.</li>
+        <li>Not built yet: SandMan's registration link for the approved person.</li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+
+<section class="band alt" id="demo"><div class="in">
+  <h2>A Demo Request Is Saved and Handled in the Console</h2>
+  <p class="lead">Same form page (Book a Demo tab), same checks and the same table as an invite. There are no links in the e-mail: the super admin moves it through its statuses.</p>
+  <figure>
+    <div class="dg">
+      <svg viewBox="0 0 1000 150" role="img" aria-label="Demo request flow: form, server checks, site_request and mail_outbox, admin e-mail with all answers, console statuses">
+        <defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+        <g font-family="Segoe UI,Arial,sans-serif" font-size="13" fill="currentColor" stroke="currentColor">
+          <g fill="none" stroke-width="1.4">
+            <rect x="10" y="45" width="150" height="60" rx="8"/><rect x="200" y="45" width="170" height="60" rx="8"/>
+            <rect x="410" y="20" width="160" height="44" rx="8" stroke="#8BAB2A" stroke-width="2"/><rect x="410" y="86" width="160" height="44" rx="8" stroke="#8BAB2A" stroke-width="2"/>
+            <rect x="610" y="86" width="160" height="44" rx="8"/><rect x="610" y="20" width="380" height="44" rx="8"/>
+          </g>
+          <g stroke="none" text-anchor="middle">
+            <text x="85" y="70">Book a demo form</text><text x="85" y="88" font-size="11.5">+ I'm not a robot</text>
+            <text x="285" y="70">POST /api/requests</text><text x="285" y="88" font-size="11.5">type demo, same checks</text>
+            <text x="490" y="40">site_request</text><text x="490" y="56" font-size="11.5">status new</text>
+            <text x="490" y="106">mail_outbox</text><text x="490" y="122" font-size="11.5">queued</text>
+            <text x="690" y="106">Admin e-mail</text><text x="690" y="122" font-size="11.5">all answers, plain text</text>
+            <text x="800" y="40">Console › Requests</text><text x="800" y="56" font-size="11.5">new › contacted › scheduled › done or closed</text>
+          </g>
+          <g fill="none" stroke-width="1.4" marker-end="url(#a3)"><path d="M160 75H196"/><path d="M370 66L406 46"/><path d="M370 84L406 104"/><path d="M570 108H606"/><path d="M570 42H606"/></g>
+        </g>
+      </svg>
+    </div>
+    <figcaption>SandMan does not store demo requests at all (e-mail only); MyOrbix keeps them in <code>site_request</code>. The "Get updates" e-mail box in the footer is type <b>updates</b>: same route, only the e-mail address is kept, statuses new › done.</figcaption>
+  </figure>
+</div></section>
+
+<section class="band" id="mail"><div class="in">
+  <h2>Every E-Mail Waits in the Outbox, Then Goes Out One at a Time</h2>
+  <p class="lead">Nothing is sent while a visitor waits. The request is saved with its e-mail as a row in <code>mail_outbox</code>; a sender inside the server picks it up.</p>
+  <div class="two">
+    <figure>
+      <div class="dg">
+        <svg viewBox="0 0 620 260" role="img" aria-label="Outbox states: queued, sending, sent; a failed try goes back to queued, and after 5 tries the e-mail is failed">
+          <defs><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+          <g font-family="Segoe UI,Arial,sans-serif" font-size="13" fill="currentColor" stroke="currentColor">
+            <g fill="none" stroke-width="1.4">
+              <rect x="20" y="40" width="140" height="52" rx="26"/><rect x="240" y="40" width="140" height="52" rx="26"/>
+              <rect x="460" y="40" width="140" height="52" rx="26" stroke="#8BAB2A" stroke-width="2.2"/>
+              <rect x="240" y="180" width="140" height="52" rx="26" stroke="#D93A3F" stroke-width="2"/>
+            </g>
+            <g stroke="none" text-anchor="middle" font-weight="700"><text x="90" y="71">queued</text><text x="310" y="71">sending</text><text x="530" y="71">sent</text><text x="310" y="211">failed</text></g>
+            <g fill="none" stroke-width="1.4" marker-end="url(#a4)">
+              <path d="M160 66H236"/><path d="M380 66H456"/><path d="M300 92C260 140 140 140 100 96"/><path d="M330 92V176"/>
+            </g>
+            <g stroke="none" font-size="11.5" text-anchor="middle"><text x="198" y="58">picked up</text><text x="418" y="58">Gmail took it</text><text x="185" y="146">try failed: back in queue</text><text x="392" y="140">5th failed try</text></g>
+          </g>
+        </svg>
+      </div>
+      <figcaption>A row stuck in "sending" when the server stopped goes back to "queued" at the next start.</figcaption>
+    </figure>
+    <div>
+      <ul class="r">
+        <li><b>Sender:</b> <code>myorbix-db/lib/mailer.js</code> (nodemailer), started with the server. It checks every 30 seconds and sends up to 20, one at a time.</li>
+        <li><b>Account:</b> Gmail, <code>smtp.gmail.com</code> port 465, an app password, sender name "MyOrbix". Temporary until a MyOrbix mailbox exists.</li>
+        <li><b>Admin inbox:</b> the address in <code>MYORBIX_ADMIN_MAIL</code> (now an MPM team address). info@myorbix.ai stays the address shown to visitors.</li>
+        <li><b>Errors:</b> saved in <code>last_error</code>, never with the password. 5 tries, then <code>failed</code>.</li>
+        <li><b>Format:</b> invite e-mails have an HTML part (<code>body_html</code>) and a plain-text part (<code>body</code>); demo and updates e-mails are plain text.</li>
+        <li><b>Links:</b> built from <code>MYORBIX_PUBLIC_URL</code>. Until it is set they point to <code>http://localhost:8000</code> and work only on that PC.</li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+
+<section class="band alt" id="formats"><div class="in">
+  <h2>Five E-Mails, Word for Word</h2>
+  <p class="lead">The texts the server sends today. Company, names and references below are examples.</p>
+  <div class="mails">
+    <article class="mail">
+      <div class="h"><span>To</span><b>Admin inbox</b><span>Subject</span><b>MyOrbix - New Invite Received: Shivalik Engineering Industries Ltd (MYO-INV-261223-YJFR8M)</b></div>
+      <div class="b">
+        <span class="tag">New invite request · HTML + text</span>
+        <p>Dear Admin,</p>
+        <p>Shivalik Engineering Industries Ltd has requested for using MyOrbix application.</p>
+        <p><b>Kindly <span class="lk">click here</span> to approve full version or <span class="lk">click here</span> to approve lite version or <span class="lk">click here</span> to reject.</b></p>
+        <p>Reference: MYO-INV-261223-YJFR8M</p>
+        <p class="sig">Thank You.<br>MPM Infosoft.</p>
+        <div class="ft">The electronic communication and its contents are confidential, non-public and privileged information and are intended solely for the addressee.</div>
+      </div>
+    </article>
+    <article class="mail">
+      <div class="h"><span>To</span><b>The person who asked</b><span>Subject</span><b>MyOrbix - Your request has been approved</b></div>
+      <div class="b">
+        <span class="tag">After "approve full" or "approve lite"</span>
+        <p>Dear Asha Menon,</p>
+        <p>Thank you for signing up with MyOrbix.</p>
+        <p>Your request has been approved for the MyOrbix Full version. Our team will set up your company's account and send you the sign-in details.</p>
+        <p>If there are any questions during this process, please send email to <span class="lk">info@myorbix.ai</span>.</p>
+        <p class="sig">Thank You.<br>MPM Infosoft.</p>
+        <div class="ft">Same confidentiality line. "Lite" in place of "Full" for approve lite.</div>
+      </div>
+    </article>
+    <article class="mail">
+      <div class="h"><span>To</span><b>The person who asked</b><span>Subject</span><b>MyOrbix - Your request</b></div>
+      <div class="b">
+        <span class="tag">After "reject"</span>
+        <p>Dear Asha Menon,</p>
+        <p>Thank you for signing up with MyOrbix.</p>
+        <p>Your account cannot be activated.</p>
+        <p>If there are any questions, please send email to <span class="lk">info@myorbix.ai</span>.</p>
+        <p class="sig">Thank You.<br>MPM Infosoft.</p>
+        <div class="ft">Same confidentiality line.</div>
+      </div>
+    </article>
+    <article class="mail">
+      <div class="h"><span>To</span><b>Admin inbox</b><span>Subject</span><b>MyOrbix demo request: Kaveri Castings (MYO-DEMO-261223-K3QX7P)</b></div>
+      <div class="b">
+        <span class="tag">New demo request · plain text</span>
+        <p>Demo request from the MyOrbix website.</p>
+        <dl class="rows">
+          <dt>Reference</dt><dd>MYO-DEMO-261223-K3QX7P</dd><dt>Name</dt><dd>Ravi Kumar</dd><dt>Job title</dt><dd>Plant Head</dd>
+          <dt>E-mail</dt><dd>ravi@kaveri-castings.example</dd><dt>Phone</dt><dd>+91 98765 43210</dd><dt>Company</dt><dd>Kaveri Castings</dd>
+          <dt>Industry</dt><dd>Foundry &amp; casting</dd><dt>Demo format</dt><dd>Online</dd><dt>Preferred date</dt><dd>2027-01-08</dd><dt>Areas of interest</dt><dd>Digital twin, Maintenance</dd>
+        </dl>
+      </div>
+    </article>
+    <article class="mail">
+      <div class="h"><span>To</span><b>Admin inbox</b><span>Subject</span><b>MyOrbix updates sign-up: reader@example.com (MYO-UPD-261223-H7KD2M)</b></div>
+      <div class="b">
+        <span class="tag">"Get updates" footer box · plain text</span>
+        <p>Updates sign-up from the MyOrbix website.</p>
+        <dl class="rows"><dt>Reference</dt><dd>MYO-UPD-261223-H7KD2M</dd><dt>E-mail</dt><dd>reader@example.com</dd></dl>
+      </div>
+    </article>
+  </div>
+  <p style="margin-top:16px;font-size:14.5px;color:var(--mu)">Examples only: the company, people, addresses and references above are made up. References are <code>MYO-INV</code>, <code>MYO-DEMO</code> or <code>MYO-UPD</code>, then the date (yymmdd) and 6 random characters.</p>
+</div></section>
+
+<section class="band" id="tables"><div class="in">
+  <h2>One Central Database for Everyone, One Database per Customer</h2>
+  <p class="lead">Sign-in, requests and e-mail use only the central <code>orbix_dev</code>, shared by every customer. Plant data lives in each customer's own <code>&lt;name&gt;_orbix</code> database.</p>
+  <h3>Central Tables (Common to All Customers): orbix_dev, 13 Tables</h3>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Table</th><th>What it holds</th><th>Used by</th></tr></thead>
+    <tbody id="ct"></tbody>
+  </table></div>
+  <div class="two" style="margin-top:28px">
+    <div>
+      <h3 style="margin-top:0">site_request: Key Columns</h3>
+      <div class="scroll"><table class="stack"><thead><tr><th>Column</th><th>Meaning</th></tr></thead><tbody id="sr"></tbody></table></div>
+    </div>
+    <div>
+      <h3 style="margin-top:0">mail_outbox: Key Columns</h3>
+      <div class="scroll"><table class="stack"><thead><tr><th>Column</th><th>Meaning</th></tr></thead><tbody id="mo"></tbody></table></div>
+    </div>
+  </div>
+  <h3 style="margin-top:30px">Per-Customer Tables: &lt;name&gt;_orbix, 34 Tables Each</h3>
+  <p>Not used by sign-in, requests or e-mail. Listed so the split is clear. Each new customer gets its own <code>&lt;name&gt;_orbix</code> database. The exception is the demo account <b>MPM Demo</b>, kept for demos and testing as SandMan's demo customer: its 34 tables sit inside <code>orbix_dev</code> itself, so one database holds everything for it.</p>
+  <div class="grp" id="cg"></div>
+</div></section>
+
+<section class="band alt" id="structure"><div class="in">
+  <h2>Customer and User Tables, Column by Column</h2>
+  <p class="lead">The three central tables behind every customer and every sign-in, as they stand in <code>orbix_dev</code> today. Names follow SandMan's tables.</p>
+  <figure>
+    <div class="dg">
+      <svg viewBox="0 0 900 250" role="img" aria-label="customers has one customer_info row and many users; customers.admin_pkey points to one user; users.role_pkey points to customer_role">
+        <defs><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+        <g font-family="Segoe UI,Arial,sans-serif" font-size="13" fill="currentColor" stroke="currentColor">
+          <g fill="none" stroke-width="1.4">
+            <rect x="340" y="20" width="220" height="92" rx="8" stroke="#8BAB2A" stroke-width="2"/>
+            <rect x="20" y="20" width="220" height="92" rx="8"/>
+            <rect x="340" y="150" width="220" height="92" rx="8" stroke="#8BAB2A" stroke-width="2"/>
+            <rect x="660" y="150" width="220" height="92" rx="8"/>
+          </g>
+          <g stroke="none" text-anchor="middle">
+            <text x="450" y="44" font-weight="700">customers</text><text x="450" y="64" font-size="11.5">name, Full or Lite, active,</text><text x="450" y="80" font-size="11.5">its database (db_properties),</text><text x="450" y="96" font-size="11.5">admin_pkey</text>
+            <text x="130" y="44" font-weight="700">customer_info</text><text x="130" y="64" font-size="11.5">address, phones, e-mails,</text><text x="130" y="80" font-size="11.5">time zone, currency, logo</text><text x="130" y="96" font-size="11.5">one row per customer</text>
+            <text x="450" y="174" font-weight="700">users</text><text x="450" y="194" font-size="11.5">user name, password hash,</text><text x="450" y="210" font-size="11.5">name, e-mail, admin flag,</text><text x="450" y="226" font-size="11.5">lock and reset fields</text>
+            <text x="770" y="174" font-weight="700">customer_role</text><text x="770" y="194" font-size="11.5">pages and actions</text><text x="770" y="210" font-size="11.5">for a group of users</text>
+          </g>
+          <g fill="none" stroke-width="1.4" marker-end="url(#a5)">
+            <path d="M244 66H336"/><path d="M420 146V116"/><path d="M480 112V146"/><path d="M564 196H656"/>
+          </g>
+          <g stroke="none" font-size="11.5"><text x="252" y="58">1 to 1</text><text x="300" y="136">customer_pkey</text><text x="488" y="134">admin_pkey</text><text x="572" y="188">role_pkey</text><text x="252" y="84">customer_pkey</text></g>
+        </g>
+      </svg>
+    </div>
+    <figcaption>One customer has one information row and many users. Exactly one of those users is its admin: the database allows only one (<code>uq_users_one_admin</code>).</figcaption>
+  </figure>
+  <h3>customers</h3>
+  <div class="scroll"><table class="stack"><thead><tr><th>Column</th><th>Type</th><th>Rules</th><th>Meaning</th></tr></thead><tbody id="t-cust"></tbody></table></div>
+  <h3>users</h3>
+  <div class="scroll"><table class="stack"><thead><tr><th>Column</th><th>Type</th><th>Rules</th><th>Meaning</th></tr></thead><tbody id="t-user"></tbody></table></div>
+  <h3>customer_info</h3>
+  <div class="scroll"><table class="stack"><thead><tr><th>Column</th><th>Type</th><th>Rules</th><th>Meaning</th></tr></thead><tbody id="t-info"></tbody></table></div>
+  <p style="margin-top:16px;font-size:14.5px;color:var(--mu)">Every one of the three tables also ends with the same six record columns: <code>created_on</code>, <code>created_by</code>, <code>last_updated_on</code>, <code>last_updated_by</code>, <code>version</code> (counts saves, so two people cannot overwrite each other) and <code>deleted</code> (0 or 1, rows are marked, not removed).</p>
+</div></section>
+
+<section class="band" id="settings"><div class="in">
+  <h2>Settings Live Outside the Code</h2>
+  <div class="two">
+    <div>
+      <h3 style="margin-top:0">myorbix-db/config/orbix.properties (not in git)</h3>
+      <ul class="r">
+        <li><code>orbix.db.*</code>: central database host, port, login, password.</li>
+        <li><code>orbix.mail.*</code>: the sending account (host, port, user, app password, sender name). Empty means e-mails stay queued.</li>
+        <li><code>orbix.recaptcha.*</code>: "I'm not a robot" keys. Google's test keys for now.</li>
+      </ul>
+    </div>
+    <div>
+      <h3 style="margin-top:0">Server Environment</h3>
+      <ul class="r">
+        <li><code>MYORBIX_PUBLIC_URL</code>: the live https address, used in e-mail links.</li>
+        <li><code>MYORBIX_ADMIN_MAIL</code>: where admin e-mails go.</li>
+      </ul>
+      <div class="note" style="margin-top:14px"><b>Before go-live:</b> a MyOrbix mailbox in place of the temporary Gmail account, the live address in <code>MYORBIX_PUBLIC_URL</code>, real reCAPTCHA keys for the MyOrbix domain, and the client address from the proxy for the rate limits.</div>
+    </div>
+  </div>
+</div></section>
+
+<footer class="band"><div class="in">Built from the MyOrbix code on 23 Dec 2026: <code>myorbix-db/lib</code> (auth, requests, invite-mail, mailer) and <code>versions/version-1/server</code>.</div></footer>
+
+<script>
+{
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const C = [
+  ['super_admin_user', 'The one MPM super admin: user name, e-mail, name, password hash', 'Super admin sign-in'],
+  ['users', 'Every customer user: user name, password hash, role, lock and reset fields', 'User sign-in'],
+  ['customers', 'Company, admin, active, Full or Lite, its database settings', 'User sign-in, console'],
+  ['customer_info', 'Address, phones, e-mails, time zone, currency, logo', 'Console, Customer Information'],
+  ['customer_role', 'Roles per customer: pages and actions', 'User sign-in (pages)'],
+  ['customer_line', 'Each customer\'s lines', 'Console'],
+  ['orbix_module', 'The modules and which are in Lite', 'User sign-in (pages)'],
+  ['customer_module', 'Module on or off per customer', 'User sign-in (pages)'],
+  ['customer_subscription', 'Plan, dates, payments', 'Console'],
+  ['line_subscription', 'Dates for one line', 'Console'],
+  ['site_request', 'Every website request: invite, demo, updates', 'Invite, demo, updates'],
+  ['mail_outbox', 'Every e-mail, waiting or sent', 'All e-mails'],
+  ['asset', 'Equipment drawing catalogue', 'Studio']
+];
+const SR = [
+  ['reference', 'MYO-INV / DEMO / UPD reference shown to the visitor'], ['request_type', 'invite, demo or updates'],
+  ['status', 'new, contacted, approved, rejected (invite); scheduled, done, closed (demo)'], ['action_token', 'SHA-256 of the e-mail link code (invite)'],
+  ['approved_full', '1 Full, 0 Lite'], ['first_name, last_name, job_title, department', 'Invite: the person, as SandMan (job_title = designation)'], ['source_of_info', 'Invite: INTERNET, EMAIL, SALES_REPRESENTATIVE or OTHER'], ['company, company_phone, website, industry', 'The company'], ['address_1, address_2, city, state, zip, country', 'Invite: company address, as SandMan'], ['company_size, plants, process_type, current_systems, additional_info, timeline', 'Invite: MyOrbix questions'], ['invite_email', 'Worked out by the database: one invite per e-mail, as SandMan'], ['details', 'Demo answers (JSON)'],
+  ['source_ip, consent_on', 'Where and when it came in'], ['admin_note, handled_by, handled_on', 'Who answered it, and how']
+];
+const MO = [
+  ['to_email, subject', 'Who and what'], ['body', 'Plain-text version'], ['body_html', 'HTML version (invite e-mails)'],
+  ['request_pkey', 'The request it is about'], ['status', 'queued, sending, sent or failed'],
+  ['attempts, last_error', 'Tries so far and the last error'], ['sent_on', 'When the mail server took it']
+];
+const G = [
+  ['Lines', 'foundry_line'], ['Designs (loops)', 'design, design_version, design_tag, equipment_card, category_card'],
+  ['Plant data', 'db_connection, tag_reading'], ['Alerts and tickets', 'alarm_event, alert_event, alert_day, alert_counter, alert_mail, alert_ticket'],
+  ['Procedures', 'sop, sop_step, sop_reaction, sop_file'],
+  ['Maintenance', 'maint_head, maint_equipment, maint_plan, maint_work_order, maint_stock, maint_store, maint_role, maint_member, maint_setting, maint_file'],
+  ['Traceability', 'trace_config, trace_booking_cache'], ['Calendar', 'holiday'], ['Other', 'audit_log, table_filter, kpi_doc']
+];
+const CU = [
+  ['pkey', 'int', 'primary key, auto number', 'Customer number'],
+  ['name', 'varchar(200)', 'required, unique', 'Company name'],
+  ['website', 'varchar(255)', '', 'Company website'],
+  ['admin_pkey', 'int', 'links to users.pkey', 'The company admin'],
+  ['is_active', 'tinyint(1)', 'required, default 1', 'Inactive customers cannot sign in'],
+  ['full_version', 'tinyint(1)', 'required, default 0', '1 Full, 0 Lite'],
+  ['weekly_holiday', 'varchar(10)', '', 'Weekly day off, for example SUN'],
+  ['db_properties', 'json', '', 'The customer\'s own database: url, username, password (as SandMan)']
+];
+const US = [
+  ['pkey', 'int', 'primary key, auto number', 'User number'],
+  ['customer_pkey', 'int', 'required, links to customers.pkey', 'The company the user belongs to'],
+  ['user_name', 'varchar(100)', 'required, unique', 'Sign-in name: letters, digits, . _ - (3-100)'],
+  ['password', 'varchar(255)', 'required', 'SHA-256 of password{user_name}, as SandMan; never the password itself'],
+  ['first_name, last_name', 'varchar(100)', 'first name required', 'Name'],
+  ['email_id', 'varchar(255)', 'required, unique', 'E-mail address'],
+  ['contact_no', 'varchar(40)', '', 'Phone'],
+  ['date_of_birth', 'date', '', ''],
+  ['designation, department', 'varchar(120)', '', 'Job title and department'],
+  ['role_pkey', 'int', 'links to customer_role.pkey', 'The user\'s role: pages and actions'],
+  ['extra_pages, removed_pages', 'json', '', 'Pages added to or taken from the role for this one user'],
+  ['activation_token', 'varchar(255)', '', 'For a sign-up link (not used yet)'],
+  ['is_admin', 'tinyint(1)', 'required, default 0', '1 for the company admin'],
+  ['enabled', 'tinyint(1)', 'required, default 0', 'Must be 1 to sign in'],
+  ['account_non_locked', 'tinyint(1)', 'required, default 1', '0 after 5 wrong passwords in a row'],
+  ['account_non_expired, credentials_non_expired', 'tinyint(1)', 'required, default 1', 'Kept as SandMan'],
+  ['last_pwd_changed_on', 'datetime', '', 'When the password last changed'],
+  ['invalid_attempts', 'int', 'required, default 0', 'Wrong passwords in a row'],
+  ['last_invalid_date_time', 'datetime', '', 'Time of the last wrong password'],
+  ['stay_logged_in', 'tinyint(1)', 'required, default 0', '"Keep me signed in" (30 days)'],
+  ['pwd_reset_required', 'tinyint(1)', 'required, default 0', '1 means a temporary password: choose a new one first'],
+  ['temp_pwd_expiry', 'datetime', '', 'When the temporary password stops working'],
+  ['admin_of_customer', 'int', 'worked out by the database, unique', 'customer_pkey when the user is an active admin; makes one admin per company']
+];
+const IN = [
+  ['pkey', 'int', 'primary key, auto number', ''],
+  ['customer_pkey', 'int', 'required, unique, links to customers.pkey', 'One row per customer'],
+  ['managing_dir, short_name', 'varchar(200), varchar(60)', '', 'Managing director, short company name'],
+  ['address_1, address_2', 'varchar(255)', '', 'Address'],
+  ['city, state, country', 'varchar(120)', '', ''],
+  ['zip', 'varchar(20)', '', 'Postal code'],
+  ['email_1, email_2', 'varchar(255)', '', 'Company e-mails'],
+  ['phone_1, phone_2', 'varchar(40)', '', 'Company phones'],
+  ['website, twitter, linkedin', 'varchar(255)', '', ''],
+  ['timezone', 'varchar(64)', '', 'For example Asia/Kolkata'],
+  ['currency', 'varchar(10)', '', 'For example INR'],
+  ['company_logo', 'longblob', '', 'The logo file itself'],
+  ['logo_file_name, logo_content_type, logo_updated_on', 'varchar, datetime', '', 'About the logo'],
+  ['latitude, longitude', 'decimal(10,7)', '', 'Plant location']
+];
+const row = r => '<tr>' + r.map((c, i) => `<td>${i === 0 ? '<code>' + esc(c) + '</code>' : esc(c)}</td>`).join('') + '</tr>';
+document.getElementById('ct').innerHTML = C.map(row).join('');
+document.getElementById('t-cust').innerHTML = CU.map(row).join('');
+document.getElementById('t-user').innerHTML = US.map(row).join('');
+document.getElementById('t-info').innerHTML = IN.map(row).join('');
+document.getElementById('sr').innerHTML = SR.map(row).join('');
+document.getElementById('mo').innerHTML = MO.map(row).join('');
+document.getElementById('cg').innerHTML = G.map(([g, t]) => `<div><b>${esc(g)}</b><span>${t.split(', ').map(x => '<code>' + esc(x) + '</code>').join(' ')}</span></div>`).join('');
+}
+</script>
+</body>
+</html>

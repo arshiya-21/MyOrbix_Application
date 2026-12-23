@@ -1,0 +1,56 @@
+# MyOrbix - files kept out of GitHub
+
+# ---- Secrets: never commit ----
+# Database, mail and reCAPTCHA passwords. Copy orbix.properties.example to orbix.properties instead.
+myorbix-db/config/orbix.properties
+*.properties
+!*.properties.example
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# ---- Dependencies: run npm install instead ----
+node_modules/
+
+# ---- Separate git repository (github.com/arshiya-21/Digital-Loop) ----
+Digital-Loop/
+
+# ---- Backups, database dumps, archives, moved-out folders ----
+# _backup holds old copies of pages and full database dumps (with users and the DB password).
+_backup/
+New folder/
+*.zip
+*.7z
+*.rar
+*.bak
+*.dump
+
+# ---- Test output and tools' output ----
+.playwright-mcp/
+playwright-report/
+test-results/
+coverage/
+*.log
+__pycache__/
+*.pyc
+
+# ---- Editor and OS files ----
+.vscode/
+.idea/
+*.swp
+~$*
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- Local only ----
+# Working notes (personal details, full history): kept on this computer
+PROJECT-NOTES.md
+# Old 21 Dec change bundle: copies of removed pages and the old plain-text preview sign-in
+versions/version-1/changes/21-dec/
+# Build timeline spreadsheet: local only
+Digital_Loop_Build_Timeline.xlsx

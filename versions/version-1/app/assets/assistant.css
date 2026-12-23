@@ -1,0 +1,100 @@
+/* MyOrbix website assistant (21 Dec 2026) */
+.oxa-btn{position:fixed;right:22px;bottom:10px;z-index:90;display:flex;align-items:center;gap:10px;height:52px;padding:0 20px 0 14px;border-radius:26px;border:0;cursor:pointer;
+  background:#56761A;color:#fff;font:600 15px var(--ox-font,"Segoe UI",sans-serif);box-shadow:0 12px 28px -10px rgba(20,30,0,.55),inset 0 1px 0 rgba(255,255,255,.2);transition:transform .15s,background .15s}
+.oxa-btn:hover{background:#3F5A0E;transform:translateY(-1px)}
+.oxa-btn .oxa-i{width:28px;height:28px;flex:none;color:#fff;overflow:visible}
+.oxa-btn .oxa-dot{fill:#C9E46A;stroke:#56761A;stroke-width:1.4;transform-origin:16.5px 14.5px;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.oxa-btn:hover .oxa-dot,.oxa-btn:focus-visible .oxa-dot{transform:rotate(-200deg)}
+.oxa-btn:focus-visible{outline:3px solid #C9E46A;outline-offset:3px}
+.oxa-btn[aria-expanded=true]{display:none}
+.oxa{position:fixed;right:22px;bottom:16px;z-index:91;width:400px;max-width:calc(100vw - 24px);height:620px;max-height:calc(100vh - 32px);display:none;flex-direction:column;
+  background:#fff;color:#16191D;border:1px solid rgba(30,40,20,.10);border-radius:20px;overflow:hidden;
+  box-shadow:0 40px 90px -30px rgba(20,30,10,.55),0 8px 24px -12px rgba(20,30,10,.25);font:15px/1.5 var(--ox-font,"Segoe UI",sans-serif)}
+.oxa.on{display:flex;animation:oxaIn .22s cubic-bezier(.2,.8,.2,1);transform-origin:100% 100%}
+@keyframes oxaIn{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+/* header: light, with the MyOrbix logo */
+.oxa-h{position:relative;display:flex;align-items:center;gap:12px;padding:15px 12px 14px 16px;color:#16191D;background:#fff;border-bottom:1px solid #E8EBE3}
+.oxa-h::after{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:#56761A}
+.oxa-h b{display:block;font-size:16px;letter-spacing:.1px}
+.oxa-h span{display:block;font-size:12.5px;color:#6B7280}
+.oxa-h span i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#6E9B23;margin-right:6px;vertical-align:1px}
+.oxa-x{margin-left:auto;width:34px;height:34px;border:0;border-radius:10px;background:transparent;color:#5F6672;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.oxa-x:hover{background:#F1F3EE;color:#16191D}
+.oxa-x svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+/* avatar: the MyOrbix logo mark */
+.oxa-av{flex:none;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:#fff;border:1px solid #E1E5D8}
+.oxa-av img{width:72%;height:72%;object-fit:contain}
+.oxa-av.lg{width:40px;height:40px}
+.oxa-av.xl{width:56px;height:56px;box-shadow:0 8px 18px -12px rgba(63,90,14,.6)}
+/* messages */
+.oxa-m{flex:1;overflow-y:auto;padding:18px 16px 10px;display:flex;flex-direction:column;gap:12px;scroll-behavior:smooth;
+  background:#F7F8F5}
+.oxa-row{display:flex;align-items:flex-end;gap:8px;max-width:92%}
+.oxa-r{max-width:86%;padding:10px 14px;border-radius:16px;white-space:pre-line;word-wrap:break-word;font-size:14.5px}
+.oxa-row .oxa-r{max-width:100%}
+.oxa-r.bot{background:#fff;border:1px solid #E6E8E1;border-bottom-left-radius:5px;box-shadow:0 4px 12px -8px rgba(20,30,10,.25)}
+.oxa-r.me{align-self:flex-end;background:#56761A;color:#fff;border-bottom-right-radius:5px;box-shadow:0 6px 14px -8px rgba(63,90,14,.6)}
+.oxa-r a{color:#56761A;font-weight:600}
+.oxa-r ul{margin:6px 0 0;padding-left:18px}
+.oxa-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.oxa-acts button{border:1px solid #56761A;background:#fff;color:#56761A;border-radius:10px;padding:7px 12px;font:600 13px var(--ox-font,"Segoe UI",sans-serif);cursor:pointer}
+.oxa-acts button:hover{background:#F2F6E6}
+.oxa-acts button.p{background:#56761A;color:#fff}
+/* welcome */
+.oxa-w{display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 2px 4px}
+.oxa-w h3{margin:10px 0 2px;font-size:20px;line-height:1.25;color:#16191D;font-weight:700}
+.oxa-w p{margin:0 auto 14px;max-width:310px;color:#5D6470;font-size:14.5px}
+.oxa-sg{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+.oxa-sg button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:10px 11px 11px;border:1px solid #E1E5D8;border-radius:14px;background:#fff;cursor:pointer;
+  font:inherit;color:#16191D;transition:border-color .15s,transform .15s,box-shadow .15s}
+.oxa-sg button:hover,.oxa-sg button:focus-visible{border-color:#8BAB2A;transform:translateY(-1px);box-shadow:0 10px 20px -14px rgba(63,90,14,.6);outline:none}
+.oxa-sg svg{width:20px;height:20px;margin-bottom:4px;padding:5px;box-sizing:content-box;border-radius:9px;background:#EEF4DD;fill:none;stroke:#56761A;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.oxa-sg b{font-size:13.5px;font-weight:700}
+.oxa-sg small{font-size:12px;color:#6B7280;line-height:1.35}
+/* follow-up chips */
+.oxa-q{display:flex;gap:8px;padding:10px 14px 2px;background:#fff;overflow-x:auto;scrollbar-width:none;border-top:1px solid #EDEFE8}
+.oxa-q:empty{display:none}
+.oxa-q::-webkit-scrollbar{display:none}
+.oxa-q button{flex:none;border:1px solid #D7DECA;background:#F6F8F1;color:#3F5A0E;border-radius:999px;padding:6px 12px;font:600 12.5px var(--ox-font,"Segoe UI",sans-serif);cursor:pointer}
+.oxa-q button:hover{background:#EAF1D8;border-color:#8BAB2A}
+.oxa-typing .oxa-dots{display:flex;gap:4px;padding:12px 14px;background:#fff;border:1px solid #E6E8E1;border-radius:16px;border-bottom-left-radius:5px}
+.oxa-typing i{width:6px;height:6px;border-radius:50%;background:#8BAB2A;animation:oxaDot 1s infinite}
+.oxa-typing i:nth-child(2){animation-delay:.15s}.oxa-typing i:nth-child(3){animation-delay:.3s}
+@keyframes oxaDot{0%,80%,100%{opacity:.3;transform:none}40%{opacity:1;transform:translateY(-2px)}}
+/* composer */
+.oxa-f{padding:10px 14px 8px;background:#fff}
+.oxa-in{display:flex;align-items:center;gap:6px;padding:5px 5px 5px 14px;border:1.5px solid #D9DDD2;border-radius:16px;background:#fff;transition:border-color .15s,box-shadow .15s}
+.oxa-in:focus-within{border-color:#6E9B23;box-shadow:0 0 0 4px rgba(110,155,35,.13)}
+.oxa-f input{flex:1;min-width:0;height:38px;border:0;outline:none;background:transparent;font:15px var(--ox-font,"Segoe UI",sans-serif);color:#16191D}
+.oxa-f button{width:38px;height:38px;flex:none;border:0;border-radius:12px;background:#56761A;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s,opacity .15s}
+.oxa-f button:hover{background:#3F5A0E}
+.oxa-f button:disabled{background:#C9D2B8;cursor:default}
+.oxa-f svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.oxa-note{padding:0 16px 12px;background:#fff;font-size:11px;color:#9097A0;text-align:center}
+@media (max-width:520px){.oxa{right:0;bottom:0;width:100vw;max-width:100vw;height:100%;max-height:100%;border-radius:0;border:0}.oxa-btn{right:14px;bottom:8px;height:48px;padding:0 16px 0 12px}}
+@media (prefers-reduced-motion:reduce){.oxa.on,.oxa-typing i{animation:none}.oxa-sg button{transition:none}}
+
+/* phones: icon-only button so it does not cover page text */
+/* compact: round icon button on phones and short screens; the name shows as a tag on hover / focus */
+@media (max-width:620px){
+  .oxa-btn{width:50px;height:50px!important;padding:0!important;justify-content:center;border-radius:50%;bottom:10px}
+  .oxa-btn .oxa-l{position:absolute;right:calc(100% + 10px);top:50%;transform:translate(6px,-50%);white-space:nowrap;padding:6px 12px;border-radius:8px;
+    background:#1E2329;color:#fff;font-size:13px;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s}
+  .oxa-btn:hover .oxa-l,.oxa-btn:focus-visible .oxa-l{opacity:1;transform:translate(0,-50%)}
+}
+@media (prefers-reduced-motion:reduce){.oxa-btn .oxa-dot,.oxa-btn .oxa-l{transition:none}}
+
+/* 22 Dec: pill like the reference - infinity mark in a white circle + AskOrbix */
+.oxa-btn{padding:0 22px 0 9px;gap:11px;font-size:16px;letter-spacing:.01em}
+.oxa-btn .oxa-mk{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(20,30,0,.25)}
+.oxa-btn .oxa-mk img{width:24px;height:auto;display:block}
+@media (max-width:620px){.oxa-btn .oxa-mk{width:34px;height:34px}}
+/* 22 Dec: lime like the reference */
+.oxa-btn{background:#A6C93A;color:#0F120C}.oxa-btn:hover{background:#B8DA4C}
+.oxa-btn:focus-visible{outline-color:#56761A}
+/* 22 Dec: keep the mark centred in every round avatar */
+.oxa .oxa-av,.oxa-h .oxa-av{display:grid!important;place-items:center;padding:0;overflow:hidden}
+.oxa .oxa-av img,.oxa-h .oxa-av img{display:block;width:74%!important;height:74%!important;margin:0!important;object-fit:contain;object-position:center}
+
+/* No title bar: just a floating close button in the top-right corner */
+.oxa .oxa-xf{position:absolute;top:10px;right:10px;z-index:3;margin:0;background:rgba(255,255,255,.9)}

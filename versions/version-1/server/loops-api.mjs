@@ -1,0 +1,87 @@
+// /api/loops: Digital Twin loops per customer and per foundry line, kept in the customer's own database.
+//   GET  /api/loops/<line>/<process>          the loop (draft for people who may edit; published for everyone)
+//   POST /api/loops/<line>/<process>/draft    autosave {layout}            (edit right)
+//   POST /api/loops/<line>/<process>/publish  publish the draft {note?}   (edit right)
+// View = the user may open the Studio (plan modules + own pages). Edit = company admin, or a role with
+// the "Manage master data" action. /api/studio-context.js hands the same answers to the Studio before it starts.
+import { readJson, sendJson } from './http-util.mjs'
+import { modulesForPage, userPagesForPage } from './access.mjs'
+import { listLines, lineOf, validProcess, validateLayout, getLoop, saveDraft, publishLoop, MAX_LAYOUT_BYTES } from '../../../myorbix-db/lib/loops.js'
+
+const ROUTE_RE = /^\/api\/loops\/(\d{1,9})\/([A-Za-z0-9_-]{1,40})(?:\/(draft|publish))?$/
+const STUDIO = '/studio.html'
+const BODY_MAX = MAX_LAYOUT_BYTES + 64 * 1024
+
+/** MPM Demo (as SandMan keeps its demo account in code). Since 22 Dec it starts empty like every customer; the flag is only passed on. */
+export const DEMO_CUSTOMER_PKEY = 1
+
+/**
+ * @param {{ central, customerPools, access, log }} deps
+ */
+export function createLoopsApi ({ central, customerPools, access, log }) {
+  async function poolOf (customerPkey) {
+    const [[c]] = await central.query('SELECT db_properties FROM customers WHERE pkey = ?', [customerPkey])
+    return customerPools.get(customerPkey, c?.db_properties)
+  }
+
+  /** What this user may do with loops: {view, edit}. */
+  async function rights (user) {
+    const plan = await access.get(user.customerPkey)
+    const me = await access.user(user)
+    const needModules = modulesForPage(STUDIO) ?? []
+    const needPages = userPagesForPage(STUDIO) ?? []
+    const view = Boolean(me) && plan.modules.some((m) => needModules.includes(m)) && me.pages.some((p) => needPages.includes(p))
+    const edit = view && !user.mustChangePassword && (Boolean(user.isAdmin) || (me.actions ?? []).includes('admin'))
+    return { view, edit }
+  }
+
+  /** The script the Studio loads first: who is signed in, the lines, and the edit right. */
+  async function studioContext (user) {
+    if (!user) return 'window.ORBIX_STUDIO=null;'
+    const [lines, r] = await Promise.all([listLines(central, user.customerPkey), rights(user)])
+    const ctx = {
+      customer: user.customerPkey, user: user.userPkey, demo: user.customerPkey === DEMO_CUSTOMER_PKEY,
+      lines, canView: r.view, canEdit: r.edit
+    }
+    const json = JSON.stringify(ctx).replace(/</g, '\\u003c')
+    // The line: ?line= when it is one of the customer's lines, else the one this user picked last, else the first.
+    return `window.ORBIX_STUDIO=${json};(function(c){try{var ok=function(v){v=Number(v);return c.lines.some(function(l){return l.pkey===v})?v:0};` +
+      `c.line=ok(new URLSearchParams(location.search).get('line'))||ok(localStorage.getItem('orbix-line#c'+c.customer+'#u'+c.user))||(c.lines[0]?c.lines[0].pkey:0)}catch(e){c.line=c.lines[0]?c.lines[0].pkey:0}` +
+      `window.ORBIX_VIEW_ONLY=!!c.line&&!c.canEdit})(window.ORBIX_STUDIO);`
+  }
+
+  /** Handles /api/loops/...; returns true when handled. */
+  async function handle (req, res, path, method, user) {
+    const m = ROUTE_RE.exec(path)
+    if (!m) return false
+    if (!user) { sendJson(res, 401, { error: 'Sign in first.' }); return true }
+    const [, lineParam, processParam, action] = m
+    const r = await rights(user)
+    if (!r.view) { sendJson(res, 403, { error: 'Your role cannot open the Digital Twin. Ask your company admin.' }); return true }
+    const line = await lineOf(central, user.customerPkey, lineParam)
+    const process = validProcess(processParam)
+    const pool = await poolOf(user.customerPkey)
+
+    if (!action && method === 'GET') {
+      const loop = await getLoop(pool, user.customerPkey, line.pkey, process, { withDraft: r.edit })
+      sendJson(res, 200, { line, process, canEdit: r.edit, ...loop })
+      return true
+    }
+    if (method !== 'POST' || !action) { sendJson(res, 405, { error: 'Not allowed.' }); return true }
+    if (!r.edit) { sendJson(res, 403, { error: 'Only your company admin, or a role with "Manage master data", can change loops.' }); return true }
+
+    if (action === 'draft') {
+      const body = await readJson(req, BODY_MAX)
+      const saved = await saveDraft(pool, user.customerPkey, line.pkey, process, validateLayout(body.layout), user.userName)
+      sendJson(res, 200, { ok: true, ...saved })
+      return true
+    }
+    const body = await readJson(req)
+    const out = await publishLoop(pool, user.customerPkey, line.pkey, process, body.note, user.userName)
+    log(`customer ${user.customerPkey} line ${line.pkey} loop "${process}" published as version ${out.version} by ${user.userName}`)
+    sendJson(res, 200, { ok: true, ...out })
+    return true
+  }
+
+  return { handle, studioContext, rights }
+}

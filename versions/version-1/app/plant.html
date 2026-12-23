@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MyOrbix · Factory overview</title>
+<style>
+/* 17 Dec · Factory View: the foundry as one flow, raw material to dispatch.
+   Every card comes from the PROCESSES list in the script below. A process without data or a picture stays blank. */
+*{box-sizing:border-box}
+body{margin:0;background:#F3F5F8;font-family:Inter,system-ui,"Segoe UI",Roboto,sans-serif;color:#101828;overflow-x:hidden}
+button{font-family:inherit}
+#pg{padding:20px 26px 26px;display:flex;flex-direction:column;gap:16px;max-width:1880px;margin:0 auto}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.top h1{margin:0;font-size:24px;font-weight:700;letter-spacing:-.01em}
+.top p{margin:4px 0 0;font-size:14px;color:#475467}
+.btn{border:0;background:#101828;color:#fff;font:600 13.5px Inter,system-ui,sans-serif;padding:10px 16px;border-radius:9px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:#000}
+.card{background:#fff;border-radius:12px;box-shadow:0 0 0 1px #E9EBEF,0 1px 2px rgba(16,24,40,.04)}
+/* status strip */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.kpi{padding:14px 20px;min-width:0}.kpi+.kpi{border-left:1px solid #EEF0F3}
+.kpi small{display:block;font-size:12.5px;color:#475467;margin-bottom:4px}
+.kpi b{display:block;font-size:24px;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.kpi span{font-size:13px;color:#475467}
+.kpi .run{display:flex;align-items:center;gap:8px}.kpi .run i{width:10px;height:10px;border-radius:50%;background:#12B76A}
+.kpi .bad{color:#B42318}.kpi .good{color:#067647}
+.bars{display:inline-flex;align-items:flex-end;gap:3px;height:22px;margin-left:12px;vertical-align:-2px}.bars i{width:6px;border-radius:1px;background:#B2CCFF}.bars i:last-child{background:#2E6FE0}
+.lim{position:relative;height:5px;border-radius:3px;background:#F2F4F7;margin:8px 0 4px;max-width:220px}.lim i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:#101828}.lim u{position:absolute;top:-4px;bottom:-4px;width:2px;background:#F04438}
+.dots{display:flex;gap:14px;font-size:13px;color:#475467;margin-top:2px}.dots i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+/* flow */
+.flow{position:relative}
+.row1{display:grid;grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr) 34px minmax(0,1fr);width:66%;min-width:760px}
+.row2{display:grid;grid-template-columns:minmax(0,2.25fr) 34px minmax(0,1fr) 34px minmax(0,1fr) 34px minmax(0,1fr) 34px minmax(0,1fr);margin-top:42px}
+.row1,.row2{align-items:start}.arr{display:flex;align-items:center;justify-content:center;color:#344054;align-self:center}.arr svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pc{display:flex;flex-direction:column;min-width:0;overflow:hidden;text-align:left;border:0;padding:0;color:inherit;font:inherit}
+.pc.go{cursor:pointer;transition:box-shadow .15s,transform .15s}.pc.go:hover{transform:translateY(-2px);box-shadow:0 0 0 1px #D0D5DD,0 12px 24px -14px rgba(16,24,40,.3)}
+.pc.go:focus-visible{outline:2px solid #2E6FE0;outline-offset:2px}
+.pc.stop{box-shadow:0 0 0 1.5px #F04438,0 1px 2px rgba(16,24,40,.04)}
+.pc.main{box-shadow:0 0 0 1.5px #2E6FE0,0 1px 2px rgba(16,24,40,.04)}
+.pc.main.stop{box-shadow:0 0 0 1.5px #F04438,0 1px 2px rgba(16,24,40,.04)}
+.ph{display:flex;align-items:center;gap:9px;padding:12px 14px 0}
+.ph svg{width:20px;height:20px;flex:none;fill:none;stroke:#344054;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.ph h3{margin:0;font-size:14.5px;font-weight:600;line-height:1.25;min-width:0}
+.ph em{font-style:normal;font-size:12.5px;color:#667085;margin-left:6px;font-weight:400}
+.st{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;white-space:nowrap}.st i{width:7px;height:7px;border-radius:50%}
+.st.run{color:#067647}.st.run i{background:#12B76A}.st.watch{color:#B54708}.st.watch i{background:#F79009}.st.stop{color:#B42318}.st.stop i{background:#F04438}.st.none{color:#98A2B3}.st.none i{background:#D0D5DD}
+.pic{margin:10px 14px 0;height:96px;border-radius:9px;background:#F6F7F9;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+.pic img{max-width:88%;max-height:86px;object-fit:contain;margin-bottom:6px}
+.pic.empty{height:56px;background:repeating-linear-gradient(135deg,#F6F7F9 0 10px,#F2F4F7 10px 20px)}
+.pc.main .pic{height:auto;flex:1;min-height:150px;background:#fff;border:1px solid #EEF0F3;align-items:center;margin-bottom:12px}
+.pc.main .pic img{max-width:100%;max-height:200px;margin:0}
+.vals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:auto}
+.vals div{padding:10px 14px 12px;min-width:0}.vals div+div{border-left:1px solid #EEF0F3}
+.vals small{display:block;font-size:12px;color:#667085;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vals b{display:block;font-size:17px;font-weight:600;margin-top:2px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.vals b.na{color:#D0D5DD;font-weight:500}
+.note{font-size:12px;color:#667085;padding:0 14px 4px}
+.lp{display:flex;align-items:center;gap:6px;margin:0 14px 12px;padding:7px 10px;border-radius:8px;background:#F4F7FD;font-size:12.5px;color:#344054}.lp b{font-weight:600;color:#101828}.lp span{margin-left:auto;color:#1F5FA8;font-weight:600;white-space:nowrap}
+#elbow{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+/* panels */
+.pan{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr);gap:16px}
+.pn{padding:14px 16px}.pn h4{margin:0 0 10px;font-size:14px;font-weight:600;display:flex;justify-content:space-between;align-items:baseline}.pn h4 small{font-weight:400;font-size:12.5px;color:#667085}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}.tbl th{text-align:left;font-weight:600;font-size:12px;color:#475467;background:#F7F8FA;padding:5px 8px}.tbl td{padding:4px 8px;border-top:1px solid #F2F4F7}
+.dt{display:flex;flex-direction:column;gap:9px}.dt div{font-size:13.5px}.dt b{font-weight:600}.dt span{color:#667085;font-size:12.5px;margin-left:6px}.dt em{float:right;font-style:normal;font-weight:600}
+.dt u{display:block;height:5px;border-radius:3px;margin-top:5px;background:#F2F4F7;position:relative;overflow:hidden}.dt u i{position:absolute;left:0;top:0;bottom:0;border-radius:3px}
+.al{display:flex;flex-direction:column}.al div{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #F2F4F7;font-size:13.5px}.al div:first-child{border-top:0}
+.al svg{width:18px;height:18px;flex:none;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.al time{margin-left:auto;font:500 12.5px ui-monospace,Consolas,monospace;color:#475467}
+.en b{font-size:22px;font-weight:600}.en span{font-size:13px;color:#475467;margin-left:6px}.en .tg{float:right;font-size:12.5px;color:#B42318}
+.eb{display:flex;height:8px;border-radius:4px;overflow:hidden;margin:10px 0 10px}.eb i{display:block;height:100%}
+.el{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:13px}.el i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:7px}.en .el b{font-size:13px;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.foot{font-size:12px;color:#98A2B3}
+/* narrower windows: the flow keeps its order and stacks */
+/* 18 Dec: narrower windows keep the flow tight: Sand Loop full width, the four cards after it in one row */
+@media (max-width:1200px){.row1{width:100%;min-width:0;grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr) 24px minmax(0,1fr)}.row2{grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr) 24px minmax(0,1fr) 24px minmax(0,1fr);row-gap:16px;margin-top:36px}.row2 .pc.main{grid-column:1 / -1}.row2>.arr:first-of-type{display:none}.pan{grid-template-columns:1fr 1fr}.pc.main{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);grid-template-rows:auto auto 1fr auto}.pc.main .ph{grid-column:1 / -1}.pc.main .pic{grid-column:1;grid-row:2 / 5;min-height:0;height:210px;margin:10px 0 12px 14px}.pc.main .pic img{max-height:200px}.pc.main .note{grid-column:2;grid-row:2;padding:12px 14px 0!important}.pc.main .vals{grid-column:2;grid-row:4;grid-template-columns:1fr 1fr}.vals b{font-size:16px}.ph h3{font-size:14px}}
+@media (max-width:760px){.kpis{grid-template-columns:1fr 1fr}.kpi:nth-child(3){border-left:0}.row1,.row2{grid-template-columns:1fr;row-gap:12px}#elbow{display:none}.row2{margin-top:12px}.row2>.arr:first-of-type{display:flex}.arr{transform:rotate(90deg);height:18px}.pan{grid-template-columns:1fr}#pg{padding:14px}}
+</style>
+<link rel="stylesheet" href="assets/frutiger.css">
+</head>
+<body>
+<main id="pg" aria-label="Factory overview">
+  <div class="top"><div><h1>Factory Overview</h1><p>End-to-end view of the foundry from raw material to casting dispatch. Monitor process status, key performance and alerts.</p></div>
+    <button class="btn" type="button" data-go="loop">Open Cockpit view ›</button></div>
+  <section class="card kpis" id="kpis" aria-label="Plant status"></section>
+  <section class="flow" id="flow" aria-label="Process flow"><svg id="elbow" aria-hidden="true"></svg><div class="row1" id="row1"></div><div class="row2" id="row2"></div></section>
+  <section class="pan" id="pan"></section>
+  <div class="foot">Sample figures until live data is connected. Processes without data stay blank.</div>
+</main>
+<script>
+(function(){
+  /* ---- the plant, in flow order. pic / vals: leave empty when not available; the card stays blank ---- */
+  var PROCESSES=[
+    {k:'mh',  name:'Material Handling',     icon:'silo',  status:'none', pic:'', vals:[['Inventory',''],['Feed rate','']], loop:'mh'},
+    {k:'core',name:'Core Making',           icon:'box',   status:'none', pic:'', vals:[['Core rate',''],['Core rejection','']], loop:'core'},
+    {k:'melt',name:'Melting',               icon:'flame', status:'run',  pic:'assets/plant/melting.webp', vals:[['Metal temp','1,512 °C'],['Melt rate','6.1 t/h']], loop:'melting'},  /* pilot: its own process loop */
+    {k:'loop',name:'Digital Sand Loop',     icon:'loop',  status:'stop', main:true, pic:'assets/plant/loop.webp', sub:'Sand preparation, mixing, moulding, pouring and sand return',
+        note:'Moulding line 2 stopped 18 min, waiting for sand', vals:[['Moulds','310 /h'],['Return sand','36 t/h']], go:'loop'},
+    {k:'fet', name:'Shot Blast & Fettling', icon:'blast', status:'run',  pic:'assets/plant/finishing.webp', vals:[['Castings','2,100 /h'],['Rejects','1.2 %']], loop:'fet'},
+    {k:'mach',name:'Machining',             icon:'gear',  status:'none', pic:'', vals:[['Machine OEE',''],['Cycle time','']], loop:'mach'},
+    {k:'insp',name:'Inspection',            icon:'search',status:'none', pic:'', vals:[['Inspection rate',''],['Defect rate','']], loop:'insp'},
+    {k:'disp',name:'Dispatch',              icon:'truck', status:'none', pic:'', vals:[['Dispatch today',''],['On-time','']], loop:'disp'}
+  ];
+  var KPI={effect:'84.6 %',effectNote:'Last 9 shifts · <span class="good">up 1.2 points on last week</span>',reject:'2.4 %',rejectNote:'Top defect: sand inclusion',rejectLimit:4,
+    alerts:{total:4,alarm:1,watch:3}};
+  var DOWNTIME=[['Moulding line 2','Waiting for sand',18,'#F04438'],['Mixer MX-1','Moisture correction',9,'#F79009'],['Furnace 2','Waiting for ladle',8,'#F79009'],['Shakeout 1','Belt jam cleared',6,'#98A2B3']];
+  var ALERTS=[['bad','Moulding line 2 stopped, waiting for sand','11:02'],['watch','Mixer moisture above target','10:51'],['watch','Furnace 1 sulphur above spec','10:36']];
+  var ENERGY={perT:565,target:550,total:48.2,parts:[['Melting',31.6,'#F79009'],['Sand prep',5.1,'#2E90FA'],['Moulding',4.3,'#7A5AF8'],['Utilities',3.9,'#667085'],['Finishing',2.2,'#12B76A'],['Other',1.1,'#D0D5DD']]};
+
+  var IC={silo:'<path d="M5 21V8a3 3 0 0 1 6 0v13M13 21V8a3 3 0 0 1 6 0v13M3 21h18M5 12h6M13 12h6"/>',box:'<path d="M12 3 4 7v10l8 4 8-4V7z"/><path d="M4 7l8 4 8-4M12 11v10"/>',
+    flame:'<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-6 1 1 2 2 2 3 1-2 1-4 1-7z"/>',loop:'<path d="M4 12a8 8 0 0 1 14-5.3L20 9"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-14 5.3L4 15"/><path d="M4 20v-5h5"/>',
+    blast:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
+    search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',truck:'<path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>'};
+  var ST={run:'Running',watch:'Watch',stop:'Stopped',none:'No data'};
+  var ARR='<div class="arr" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>';
+  function esc(t){ return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]}) }
+  /* 17 Dec · process loops (pilot: Melting): the loop is saved by the Studio as 'sandman-flowsheet-v2@<loop>' */
+  var DECO={areaBox:1,title:1,legend:1,label:1,text:1,note:1,image:1};
+  function count(o){ if(!o||!o.DOC) return null; var m=(o.DOC.blocks||[]).filter(function(b){ return !DECO[b.type] }).length; return {machines:m, readings:Object.keys(o.REG||{}).length} }
+  /* 22 Dec · inside MyOrbix loops are kept per customer and foundry line in the customer's database: the card counts come from /api/loops */
+  function oxLine(){ try{ return parent!==window&&parent.ORBIX_LINE?parent.ORBIX_LINE():0 }catch(e){ return 0 } }
+  var LOOPC={};
+  function fetchLoops(){ var l=oxLine(); if(!l) return; PROCESSES.forEach(function(p){ if(!p.loop) return;
+      fetch('/api/loops/'+l+'/'+encodeURIComponent(p.loop),{credentials:'same-origin'}).then(function(r){ return r.ok?r.json():null }).then(function(j){
+        var lay=j&&((j.draft&&j.draft.layout)||(j.published&&j.published.layout)); try{ LOOPC[p.loop]=lay?count(JSON.parse(lay)):null }catch(e){ LOOPC[p.loop]=null } refreshLoops() }).catch(function(){}) }) }
+  function loopInfo(id){ if(oxLine()) return LOOPC[id]||null; try{ return count(JSON.parse(localStorage.getItem('sandman-flowsheet-v2@'+id)||'null')) }catch(e){ return null } }
+  function loopLine(p){ var i=loopInfo(p.loop); return '<div class="lp" data-loopline="'+p.k+'">'+(i&&i.machines?'<b>Loop</b> · '+i.machines+' machine'+(i.machines===1?'':'s')+' · '+i.readings+' reading'+(i.readings===1?'':'s')+'<span>Open ›</span>':'<b>No loop yet</b><span>Build loop ›</span>')+'</div>' }
+  function card(p){
+    if(p.loop){ p.go='process:'+p.loop; }
+    var tag=p.go?'button type="button"':'div', end=p.go?'button':'div';
+    return '<'+tag+' class="card pc'+(p.go?' go':'')+(p.main?' main':'')+(p.status==='stop'?' stop':'')+'"'+(p.go?' data-go="'+p.go+'" aria-label="'+esc(p.name)+', '+ST[p.status]+'. '+(p.loop?'Open its process loop':'Open in the Cockpit view')+'"':'')+' data-k="'+p.k+'">'+
+      '<div class="ph"><svg viewBox="0 0 24 24" aria-hidden="true">'+IC[p.icon]+'</svg><h3>'+esc(p.name)+(p.sub?'<em>'+esc(p.sub)+'</em>':'')+'</h3><span class="st '+p.status+'"><i></i>'+ST[p.status]+'</span></div>'+
+      '<div class="pic'+(p.pic?'':' empty')+'">'+(p.pic?'<img src="'+p.pic+'" alt="'+esc(p.name)+'">':'')+'</div>'+
+      (p.note?'<div class="note" style="color:#B42318;padding-top:0">'+esc(p.note)+'</div>':'')+
+      '<div class="vals">'+p.vals.map(function(v){ return '<div><small>'+esc(v[0])+'</small><b class="'+(v[1]?'':'na')+'">'+(v[1]?esc(v[1]):'—')+'</b></div>' }).join('')+'</div>'+(p.loop?loopLine(p):'')+'</'+end+'>' }
+
+  /* status strip */
+  var mon=PROCESSES.filter(function(p){ return p.status!=='none' }), run=mon.filter(function(p){ return p.status==='run' }).length, stopped=mon.filter(function(p){ return p.status==='stop' });
+  document.getElementById('kpis').innerHTML=
+    '<div class="kpi"><small>Plant status</small><b class="run"><i></i>Running</b><span>'+run+' of '+mon.length+' monitored processes running'+(stopped.length?' · <span class="bad">'+esc(stopped[0].note||stopped[0].name+' stopped')+'</span>':'')+'</span></div>'+
+    '<div class="kpi"><small>Equipment effectiveness</small><b>'+KPI.effect+'<span class="bars" aria-hidden="true"><i style="height:30%"></i><i style="height:38%"></i><i style="height:45%"></i><i style="height:52%"></i><i style="height:60%"></i><i style="height:68%"></i><i style="height:76%"></i><i style="height:86%"></i><i style="height:100%"></i></span></b><span>'+KPI.effectNote+'</span></div>'+
+    '<div class="kpi"><small>Rejection rate today</small><b>'+KPI.reject+'</b><div class="lim" aria-hidden="true"><i style="width:'+(parseFloat(KPI.reject)/KPI.rejectLimit*75)+'%"></i><u style="left:75%"></u></div><span>'+KPI.rejectNote+' · limit '+KPI.rejectLimit+' %</span></div>'+
+    '<div class="kpi"><small>Open alerts</small><b class="bad">'+KPI.alerts.total+'</b><div class="dots"><span><i style="background:#F04438"></i>'+KPI.alerts.alarm+' alarm</span><span><i style="background:#F79009"></i>'+KPI.alerts.watch+' to watch</span></div></div>';
+  /* flow: first three on the top row, the sand loop and the rest below */
+  var r1=PROCESSES.slice(0,3), r2=PROCESSES.slice(3);
+  document.getElementById('row1').innerHTML=r1.map(card).join(ARR);
+  document.getElementById('row2').innerHTML=r2.map(card).join(ARR);
+  /* panels */
+  var dmax=Math.max.apply(null,DOWNTIME.map(function(d){return d[2]}));
+  document.getElementById('pan').innerHTML=
+    '<div class="card pn"><h4>Process status</h4><table class="tbl"><thead><tr><th>Process</th><th>Status</th></tr></thead><tbody>'+PROCESSES.map(function(p){ return '<tr><td>'+esc(p.name)+'</td><td><span class="st '+p.status+'" style="margin:0"><i></i>'+ST[p.status]+'</span></td></tr>' }).join('')+'</tbody></table></div>'+
+    '<div class="card pn"><h4>Downtime today<small>'+DOWNTIME.reduce(function(a,d){return a+d[2]},0)+' min in all</small></h4><div class="dt">'+DOWNTIME.map(function(d){ return '<div><b>'+esc(d[0])+'</b><span>'+esc(d[1])+'</span><em>'+d[2]+' min</em><u><i style="width:'+(d[2]/dmax*100)+'%;background:'+d[3]+'"></i></u></div>' }).join('')+'</div></div>'+
+    '<div class="card pn"><h4>Alerts and notifications<small>latest '+ALERTS.length+' of '+KPI.alerts.total+'</small></h4><div class="al">'+ALERTS.map(function(a){ return '<div>'+(a[0]==='bad'?'<svg viewBox="0 0 24 24" stroke="#D92D20"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>':'<svg viewBox="0 0 24 24" stroke="#DC6803"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>')+'<span>'+esc(a[1])+'</span><time>'+a[2]+'</time></div>' }).join('')+'</div></div>'+
+    '<div class="card pn en"><h4>Energy today<small>'+ENERGY.total+' MWh</small></h4><b>'+ENERGY.perT+'</b><span>kWh per tonne melted</span><span class="tg">target '+ENERGY.target+'</span>'+
+      '<div class="eb" aria-hidden="true">'+ENERGY.parts.map(function(e){ return '<i style="width:'+(e[1]/ENERGY.total*100)+'%;background:'+e[2]+'"></i>' }).join('')+'</div>'+
+      '<div class="el">'+ENERGY.parts.map(function(e){ return '<span><i style="background:'+e[2]+'"></i>'+e[0]+'</span><b>'+e[1].toFixed(1)+' MWh</b>' }).join('')+'</div></div>';
+
+  /* the elbow from Melting down into the Digital Sand Loop */
+  function elbow(){ var svg=document.getElementById('elbow'), f=document.getElementById('flow'), a=f.querySelector('[data-k="melt"]'), b=f.querySelector('[data-k="loop"]'); if(!a||!b||getComputedStyle(svg).display==='none') return;
+    var R=f.getBoundingClientRect(), s=R.width/f.offsetWidth||1, A=a.getBoundingClientRect(), B=b.getBoundingClientRect();
+    var x1=(A.left+A.width/2-R.left)/s, y1=(A.bottom-R.top)/s, x2=(B.left+B.width/2-R.left)/s, y2=(B.top-R.top)/s, ym=(y1+y2)/2;
+    svg.innerHTML='<path d="M'+x1+' '+y1+' V'+ym+' H'+x2+' V'+(y2-3)+'" fill="none" stroke="#F79009" stroke-width="2.5" stroke-linejoin="round"/><path d="M'+(x2-6)+' '+(y2-10)+' L'+x2+' '+(y2-2)+' L'+(x2+6)+' '+(y2-10)+'" fill="none" stroke="#F79009" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>' }
+
+  /* open the loop in MyOrbix (the Digital Twin tab "Process View") */
+  function go(where){ try{
+      if(where.indexOf('process:')===0){ var id=where.slice(8), p=PROCESSES.filter(function(x){ return x.loop===id })[0]; if(parent&&parent.ORBIX_PROCESS_LOOP){ parent.ORBIX_PROCESS_LOOP(id,p?p.name:id); return } }
+      if(parent&&parent.ORBIX_PLANT){ parent.ORBIX_PLANT(where); return } }catch(e){} }
+  /* the loop line refreshes when the Studio saves (storage event) or when MyOrbix comes back from the loop */
+  function refreshLoops(){ PROCESSES.forEach(function(p){ if(!p.loop) return; var el=document.querySelector('[data-loopline="'+p.k+'"]'); if(el) el.outerHTML=loopLine(p) }) }
+  addEventListener('storage',function(e){ if(e.key&&e.key.indexOf('sandman-flowsheet-v2@')===0) refreshLoops() });
+  addEventListener('message',function(e){ if(e.data&&e.data.orbix==='loops-changed'){ refreshLoops(); fetchLoops() } });
+  fetchLoops();
+  document.addEventListener('click',function(e){ var el=e.target.closest('[data-go]'); if(el){ e.preventDefault(); go(el.getAttribute('data-go')) } });
+
+  /* fit the page to the window on large screens, like the previous Factory View */
+  var pg=document.getElementById('pg');
+  function fit(){ pg.style.transform=''; pg.style.width=''; pg.style.marginBottom=''; document.body.style.overflow='';
+    if(innerWidth>=1200){ var s=Math.max(0.78,Math.min(1.15,innerHeight/pg.offsetHeight));
+      if(Math.abs(s-1)>0.01){ pg.style.transformOrigin='top center'; pg.style.transform='scale('+s+')'; if(s<1) pg.style.marginBottom=(-pg.offsetHeight*(1-s))+'px' }
+      document.body.style.overflow=(pg.offsetHeight*s<=innerHeight+2)?'hidden':'' }
+    elbow() }
+  addEventListener('resize',function(){ requestAnimationFrame(fit) }); addEventListener('load',function(){ requestAnimationFrame(fit) });
+  [].forEach.call(document.images,function(im){ im.addEventListener('load',function(){ requestAnimationFrame(fit) }) });
+  requestAnimationFrame(fit);
+})();
+</script>
+</body>
+</html>

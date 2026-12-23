@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MyOrbix Administration</title>
+<link rel="icon" href="/assets/ox-inf.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/admin.css">
+</head>
+<body>
+<main class="wrap">
+  <div class="msg" id="msg" role="status" aria-live="polite"></div>
+
+  <!-- User Management (SandMan /customer/admin/user_mgmt) -->
+  <section class="page" id="pg-users" hidden>
+    <div class="ph"><h1>User Management</h1><button type="button" class="btn ghost" id="rolesBtn">Roles</button></div>
+    <div class="card">
+      <h2 class="cap">Registered Users</h2>
+      <div class="scroll"><table class="grid" id="userTable">
+        <thead><tr><th>Full Name</th><th>Designation</th><th>Department</th><th>Contact No.</th><th>Email Id</th><th>Access Rules</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </div>
+    <form class="card" id="addUser" novalidate hidden>
+      <h2 class="cap">Add New User</h2>
+      <div class="frm">
+        <div class="row"><label for="nuFirst">Name <i>*</i></label>
+          <div class="pair"><input id="nuFirst" name="firstName" placeholder="First name" maxlength="100" required autocomplete="off"><input id="nuLast" name="lastName" placeholder="Last name" maxlength="100" autocomplete="off" aria-label="Last name"></div></div>
+        <div class="row"><label for="nuEmail">Email Id <i>*</i></label><input id="nuEmail" name="email" type="email" maxlength="255" required autocomplete="off"></div>
+        <div class="row"><label for="nuPhone">Contact No.</label><input id="nuPhone" name="contactNo" maxlength="40" autocomplete="off"></div>
+        <div class="row"><label for="nuDesig">Designation <i>*</i></label><input id="nuDesig" name="designation" maxlength="120" required autocomplete="off"></div>
+        <div class="row"><label for="nuDept">Department <i>*</i></label><input id="nuDept" name="department" maxlength="120" required autocomplete="off"></div>
+        <div class="row"><label for="nuRole">Role <i>*</i></label><select id="nuRole" name="rolePkey" required></select></div>
+        <div class="row"><label for="nuUser">User Name <i>*</i></label><input id="nuUser" name="userName" maxlength="100" required autocomplete="off" spellcheck="false"></div>
+        <div class="row"><label for="nuPw">Temporary Password <i>*</i></label>
+          <div class="pair"><input id="nuPw" name="password" type="password" required autocomplete="new-password" placeholder="At least 8 characters"><input id="nuPw2" name="confirm" type="password" required autocomplete="new-password" placeholder="Type it again" aria-label="Confirm temporary password"></div></div>
+        <p class="note">Give the user name and temporary password to the person. They choose their own password the first time they sign in.</p>
+        <div class="acts"><button type="submit" class="btn">Add User</button><button type="reset" class="btn ghost">Reset</button></div>
+      </div>
+    </form>
+  </section>
+
+  <!-- Access Rules (SandMan /customer/admin/access_control/{user}) -->
+  <section class="page" id="pg-access" hidden>
+    <div class="ph"><div><h1>Access Rules</h1><p class="sub" id="acWho"></p></div></div>
+    <form class="card" id="acForm">
+      <p class="note" id="acRole"></p>
+      <div id="acGroups"></div>
+      <div class="acts"><button type="submit" class="btn">Save Access Rules</button><button type="button" class="btn ghost" id="acBack">Back</button></div>
+    </form>
+  </section>
+
+  <!-- Customer Information (SandMan /customer/info) -->
+  <section class="page" id="pg-info" hidden>
+    <div class="ph"><h1>Customer Information</h1><button type="button" class="btn ghost" id="ciEdit" hidden>Edit</button></div>
+    <div class="card" id="ciView"></div>
+    <form class="card" id="ciForm" novalidate hidden></form>
+  </section>
+
+  <!-- Holidays (SandMan /customer/holidays) -->
+  <section class="page" id="pg-holidays" hidden>
+    <div class="ph"><h1>Holidays</h1></div>
+    <div class="card">
+      <h2 class="cap">Weekly Holidays</h2>
+      <form class="inline" id="hwForm"><label for="hwDay">Select Day</label><select id="hwDay"></select><button type="submit" class="btn">Save</button></form>
+      <div class="inline" id="hlLineBox" hidden><label for="hlLine">Foundry Line</label><select id="hlLine"></select></div>
+    </div>
+    <div class="card">
+      <div class="calbar">
+        <button type="button" class="btn ghost small" id="calPrev" aria-label="Previous month">‹</button>
+        <h2 class="cap" id="calTitle"></h2>
+        <button type="button" class="btn ghost small" id="calNext" aria-label="Next month">›</button>
+        <button type="button" class="btn ghost small" id="calToday">Today</button>
+        <span class="sp"></span>
+        <span class="lg"><i class="k hol"></i>Holiday</span><span class="lg"><i class="k wrk"></i>Holiday but worked</span><span class="lg"><i class="k tdy"></i>Today</span>
+      </div>
+      <div class="cal" id="cal" role="grid" aria-labelledby="calTitle"></div>
+      <p class="note">Click a day to add a holiday, or a holiday to change it.</p>
+    </div>
+    <dialog id="hDlg" aria-labelledby="hDlgT">
+      <form method="dialog" id="hForm" novalidate>
+        <h2 id="hDlgT">Add Holiday</h2>
+        <div class="msg" id="hMsg" role="alert"></div>
+        <div class="row"><label for="hDate">Date</label><input id="hDate" readonly></div>
+        <div class="row"><span class="lab" id="hShiftL">Shift</span><div class="checks" id="hShifts" role="group" aria-labelledby="hShiftL"></div></div>
+        <div class="row"><label for="hText">Holiday <i>*</i></label><input id="hText" maxlength="200" required autocomplete="off" placeholder="For example Pongal"></div>
+        <div class="row" id="hLineRow"><span class="lab">For</span><span id="hLine"></span></div>
+        <label class="tick" id="hWorkedRow"><input type="checkbox" id="hWorked"> Holiday but worked</label>
+        <div class="acts"><button type="submit" class="btn" id="hSave" value="save">Save</button><button type="button" class="btn danger" id="hDel" hidden>Delete</button><button type="button" class="btn ghost" id="hCancel">Cancel</button></div>
+      </form>
+    </dialog>
+  </section>
+</main>
+<script src="/assets/admin.js"></script>
+<script src="/assets/admin-users.js"></script>
+<script src="/assets/admin-company.js"></script>
+<script src="/assets/admin-holidays.js"></script>
+<script>window.ADM && ADM.start();</script>
+</body>
+</html>

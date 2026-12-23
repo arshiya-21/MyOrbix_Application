@@ -1,0 +1,112 @@
+// /api/team: the customer's users and roles (SandMan /customer/admin users + access_control).
+// Every signed-in user of the customer may read the list (names for technician, team and e-mail pickers);
+// only the customer admin may change it. Changes sign the affected users out, as SandMan does.
+import { readJson, sendJson } from './http-util.mjs'
+import { validateNewPassword } from '../../../myorbix-db/lib/auth.js'
+import {
+  PAGES, ACTIONS, ADMIN_ROLE, listUsers, listRoles, validateUser, createUser, updateUser, setUserEnabled, setUserLocked,
+  resetUserPassword, validateRole, createRole, updateRole, deleteRole, usersWithRole
+} from '../../../myorbix-db/lib/team.js'
+
+const ROUTE_RE = /^\/api\/team((?:\/(?:[a-z]+|\d{1,9})){0,3})$/
+
+/** What a user who is not the admin may see of colleagues. */
+const colleague = (u) => ({
+  pkey: u.pkey, name: u.name, firstName: u.firstName, lastName: u.lastName, email: u.email, contactNo: u.contactNo,
+  designation: u.designation, department: u.department, role: u.role, rolePkey: u.rolePkey, isAdmin: u.isAdmin, enabled: u.enabled
+})
+
+/** The team as one user may see it: everything for the admin, colleagues' contact details for others. */
+export async function teamFor (central, access, me) {
+  const [users, roles, mine] = await Promise.all([listUsers(central, me.customerPkey), listRoles(central, me.customerPkey), access.user(me)])
+  return {
+    canManage: Boolean(me.isAdmin), me: mine, pages: PAGES, actions: ACTIONS, adminRole: ADMIN_ROLE,
+    users: me.isAdmin ? users : users.filter((u) => u.enabled).map(colleague),
+    roles: roles.map((r) => (me.isAdmin ? r : { pkey: r.pkey, name: r.name, pages: r.pages, actions: r.actions }))
+  }
+}
+
+/**
+ * @param {{ central, userSessions, access, log }} deps
+ */
+export function createTeamApi ({ central, userSessions, access, log }) {
+  const signOut = (userPkeys) => {
+    const set = new Set(userPkeys)
+    userSessions.destroyWhere((u) => set.has(u.userPkey))
+    userPkeys.forEach((p) => access.forgetUser(p))
+  }
+  const ok = (res, body = { ok: true }) => sendJson(res, 200, body)
+
+  const routes = {
+    'POST /users': async (req, res, me) => {
+      const u = validateUser(await readJson(req), { isNew: true })
+      const pkey = await createUser(central, me.customerPkey, u, me.userName)
+      log(`customer ${me.customerPkey} user ${u.userName} created by ${me.userName}`)
+      sendJson(res, 201, { pkey })
+    },
+    'POST /users/:id': async (req, res, me, [id]) => {
+      await updateUser(central, me.customerPkey, id, validateUser(await readJson(req), { isNew: false }), me.userName)
+      signOut([id])
+      log(`customer ${me.customerPkey} user ${id} changed by ${me.userName}`)
+      ok(res)
+    },
+    'POST /users/:id/active': async (req, res, me, [id]) => {
+      const active = Boolean((await readJson(req)).active)
+      await setUserEnabled(central, me.customerPkey, id, active, me.userName)
+      if (!active) signOut([id])
+      log(`customer ${me.customerPkey} user ${id} ${active ? 'enabled' : 'DISABLED'} by ${me.userName}`)
+      ok(res)
+    },
+    'POST /users/:id/lock': async (req, res, me, [id]) => {
+      const locked = Boolean((await readJson(req)).locked)
+      await setUserLocked(central, me.customerPkey, id, locked, me.userName)
+      if (locked) signOut([id])
+      log(`customer ${me.customerPkey} user ${id} ${locked ? 'LOCKED' : 'unlocked'} by ${me.userName}`)
+      ok(res)
+    },
+    'POST /users/:id/password': async (req, res, me, [id]) => {
+      await resetUserPassword(central, me.customerPkey, id, validateNewPassword(await readJson(req)), me.userName)
+      signOut([id])
+      log(`customer ${me.customerPkey} user ${id} password reset by ${me.userName}`)
+      ok(res)
+    },
+    'POST /roles': async (req, res, me) => {
+      const r = validateRole(await readJson(req))
+      const pkey = await createRole(central, me.customerPkey, r, me.userName)
+      log(`customer ${me.customerPkey} role "${r.name}" created by ${me.userName}`)
+      sendJson(res, 201, { pkey })
+    },
+    'POST /roles/:id': async (req, res, me, [id]) => {
+      const r = validateRole(await readJson(req))
+      await updateRole(central, me.customerPkey, id, r, me.userName)
+      signOut(await usersWithRole(central, me.customerPkey, id))
+      log(`customer ${me.customerPkey} role ${id} ("${r.name}") changed by ${me.userName}`)
+      ok(res)
+    },
+    'POST /roles/:id/delete': async (req, res, me, [id]) => {
+      await readJson(req)
+      await deleteRole(central, me.customerPkey, id, me.userName)
+      log(`customer ${me.customerPkey} role ${id} deleted by ${me.userName}`)
+      ok(res)
+    }
+  }
+
+  /** Handles /api/team...; returns true when handled. */
+  return async function handle (req, res, path, method, me) {
+    const m = ROUTE_RE.exec(path)
+    if (!m) return false
+    if (!me) { sendJson(res, 401, { error: 'Sign in first.' }); return true }
+    if (m[1] === '' && method === 'GET') {
+      ok(res, await teamFor(central, access, me))
+      return true
+    }
+    const ids = []
+    const sub = m[1].replace(/\/(\d+)/g, (x, d) => { ids.push(Number(d)); return '/:id' })
+    const handler = routes[`${method} ${sub}`]
+    if (!handler) { sendJson(res, 404, { error: 'Not found.' }); return true }
+    if (!me.isAdmin) { sendJson(res, 403, { error: 'Only your company admin can change users and roles.' }); return true }
+    if (me.mustChangePassword) { sendJson(res, 403, { error: 'Choose a new password first.' }); return true }
+    await handler(req, res, me, ids)
+    return true
+  }
+}

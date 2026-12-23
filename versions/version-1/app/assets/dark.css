@@ -1,0 +1,192 @@
+/* Dark theme for every section of landing, about and request.
+   Turned on by assets/theme.js (html[data-theme=dark]); light stays the default.
+   Loaded last on each page so these rules win over the inline page styles. */
+html[data-theme=dark]{color-scheme:dark;
+  --ink:#ECEFE6;--tx:#ECEFE6;--mu:#A9AE9F;--ln:rgba(255,255,255,.12);--paper2:#141810;--g-soft:#1C2414;
+  --dk-bg:#0F120C;--dk-s1:#151911;--dk-s2:#1B2016;--dk-s3:#232A1C;--dk-ln:rgba(255,255,255,.12);--dk-tx:#ECEFE6;--dk-mu:#A9AE9F;--dk-acc:#A6C93A}
+html[data-theme=dark] body{background:var(--dk-bg);color:var(--dk-mu)}
+
+/* ---------- shared ---------- */
+html[data-theme=dark] #ox-load{background:var(--dk-bg)}
+html[data-theme=dark] .lbl,html[data-theme=dark] .rqback a{color:var(--dk-acc)}
+html[data-theme=dark] h1,html[data-theme=dark] h2,html[data-theme=dark] h3,html[data-theme=dark] h4{color:var(--dk-tx)}
+html[data-theme=dark] .btn-o,html[data-theme=dark] .btn-w{background:transparent;color:var(--dk-tx);border-color:rgba(255,255,255,.35)}
+html[data-theme=dark] .btn-o:hover,html[data-theme=dark] .btn-w:hover{background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.6)}
+html[data-theme=dark] .btn-p{background:#56761A;color:#fff}
+html[data-theme=dark] .btn-p:hover{background:#6A8E22}
+
+/* ---------- landing: hero ---------- */
+html[data-theme=dark] .hlap-card{background:rgba(27,32,22,.94);border-color:rgba(255,255,255,.1);box-shadow:0 14px 30px -12px rgba(0,0,0,.6)}
+html[data-theme=dark] .harr,html[data-theme=dark] .hdot{background:#2A3121;border-color:transparent;color:var(--dk-tx)}
+html[data-theme=dark] .hdot[aria-selected=true]{background:var(--dk-acc)}
+
+/* ---------- landing: industries / process line ---------- */
+html[data-theme=dark] #industries{background:var(--dk-bg)}
+html[data-theme=dark] .df-tabs{background:var(--dk-s2)}
+html[data-theme=dark] .df-seg{background:var(--dk-s2);color:var(--dk-tx);border-color:var(--dk-ln)}
+html[data-theme=dark] .pl-pop{background:var(--dk-s2);color:var(--dk-tx);box-shadow:0 20px 40px -14px rgba(0,0,0,.7)}
+
+/* ---------- landing: bridge ---------- */
+html[data-theme=dark] .br-side,html[data-theme=dark] .br-core,html[data-theme=dark] .br-badge,html[data-theme=dark] .br-loop>span{background:var(--dk-s2);border-color:var(--dk-ln)}
+
+/* ---------- landing: CTA shots ---------- */
+html[data-theme=dark] .cta-shots .cs,html[data-theme=dark] .cs-chip{background:var(--dk-s2);border-color:var(--dk-ln);color:var(--dk-tx)}
+html[data-theme=dark] .cs-bar{background:var(--dk-s3)}
+html[data-theme=dark] .cs-bar>i{background:#4A5340}
+
+/* ---------- footer ---------- */
+html[data-theme=dark] .ft2{background:#0B0D09;border-top-color:var(--dk-ln)}
+html[data-theme=dark] .nlf{background:var(--dk-s2);border-color:var(--dk-ln)}
+html[data-theme=dark] .nlf input{background:transparent;color:var(--dk-tx)}
+
+/* ---------- about ---------- */
+html[data-theme=dark] #who .ldr img{background:#fff;box-shadow:0 0 0 4px var(--dk-bg),0 0 0 7px #8BAB2A,0 10px 24px rgba(0,0,0,.4)}
+html[data-theme=dark] #founder blockquote{background:var(--dk-s2);color:var(--dk-tx)}
+html[data-theme=dark] #founder .ph::before{background:linear-gradient(160deg,#1E2716,#141810)}
+html[data-theme=dark] .who,html[data-theme=dark] .more a{color:var(--dk-acc)}
+html[data-theme=dark] .cc-a,html[data-theme=dark] .cc-o{background:var(--dk-s2);border-color:var(--dk-ln)}
+html[data-theme=dark] .cc-m{background:var(--dk-s1);border-color:var(--dk-ln)}
+
+/* ---------- request ---------- */
+html[data-theme=dark] .rqpage{background:var(--dk-bg)}
+html[data-theme=dark] .panel,html[data-theme=dark] .aside{background:var(--dk-s1);border-color:var(--dk-ln)}
+html[data-theme=dark] .seg{background:transparent;border-color:var(--dk-acc)}
+html[data-theme=dark] .seg button{color:var(--dk-tx)}
+html[data-theme=dark] .seg button[aria-selected=true]{background:#56761A;color:#fff}
+html[data-theme=dark] .f label{color:#D5D9CC}
+html[data-theme=dark] .f input,html[data-theme=dark] .f select,html[data-theme=dark] .f textarea{background-color:#10130D;border-color:#3A4230;color:var(--dk-tx)}
+html[data-theme=dark] .f input::placeholder,html[data-theme=dark] .f textarea::placeholder{color:#7C8273}
+html[data-theme=dark] .f input:focus,html[data-theme=dark] .f select:focus,html[data-theme=dark] .f textarea:focus{border-color:var(--dk-acc);box-shadow:0 0 0 3px rgba(166,201,58,.18)}
+html[data-theme=dark] .chip{background-color:#10130D;border-color:#3A4230;color:#D5D9CC}
+html[data-theme=dark] .chip[aria-pressed=true]{border-color:var(--dk-acc);color:#fff}
+html[data-theme=dark] .consent input{background:#10130D;border-color:#4A5340}
+html[data-theme=dark] .aside ol li{color:#D5D9CC}
+html[data-theme=dark] .aside ol li::before,html[data-theme=dark] .aside .switch{color:var(--dk-acc)}
+html[data-theme=dark] .aside .contact a{color:var(--dk-acc)!important}
+html[data-theme=dark] .done .ref{background:var(--dk-s2)}
+
+/* ---------- pass 2: text colours ---------- */
+html[data-theme=dark] .hlap-card strong{color:var(--dk-acc)}
+html[data-theme=dark] .hlap-card.warn small strong{color:#E8A33E}
+/* industries */
+html[data-theme=dark] .df-tab{color:#C9CEBF}
+html[data-theme=dark] .df-tab span{color:inherit}
+html[data-theme=dark] .df-tab:not([aria-pressed=true]):hover{background:var(--dk-s3);color:#fff}
+html[data-theme=dark] .df-tab[aria-pressed=true]{background:#56761A;color:#fff}
+html[data-theme=dark] .df-ml,html[data-theme=dark] .df-step .n{color:var(--dk-acc)}
+html[data-theme=dark] .df-mat{color:#C9CEBF}
+html[data-theme=dark] .df-mat:hover{background:var(--dk-s3);color:#fff}
+html[data-theme=dark] .df-mat[aria-pressed=true]{background:#56761A;color:#fff}
+html[data-theme=dark] .pl-h{color:var(--dk-tx)}
+html[data-theme=dark] .pl-h span{color:#8E9484}
+html[data-theme=dark] .pl-c b,html[data-theme=dark] .pl-s{color:#B5C08F}
+html[data-theme=dark] .pl-s{border-top-color:var(--dk-ln)}
+html[data-theme=dark] .pl-r small{color:#9EA493}
+html[data-theme=dark] .pl-r em{color:var(--dk-tx)}
+html[data-theme=dark] .pl-r em.out,html[data-theme=dark] .pl-s.chk{color:#F0A44A}
+html[data-theme=dark] .df-node .gl{color:#C9D2B8}
+html[data-theme=dark] .df-node.on .gl{color:#E4F0C0}
+html[data-theme=dark] .pl-t path[stroke="#E3E7DB"]{stroke:#2A3122}
+html[data-theme=dark] .pl-t path[stroke="#7C8A68"]{stroke:#8E9C78}
+html[data-theme=dark] .pl-t path[fill="#7C8A68"]{fill:#8E9C78}
+html[data-theme=dark] .pl-t path[stroke="#3F5A0E"]{stroke:#A6C93A}
+html[data-theme=dark] .pl-t path[fill="#3F5A0E"]{fill:#A6C93A}
+html[data-theme=dark] .pl-pulse{stroke:#E9F3CF}
+html[data-theme=dark] .pl-glow{fill:#2C3A1A}
+html[data-theme=dark] .pl-m circle[fill="#D9822B"]{stroke:var(--dk-s1)}
+html[data-theme=dark] .df-panel,html[data-theme=dark] .df-sheet,html[data-theme=dark] .df-step,html[data-theme=dark] .df-own-box,html[data-theme=dark] .df-own-g figure,html[data-theme=dark] .df-sheet.df-list{background:var(--dk-s2);border-color:var(--dk-ln)}
+html[data-theme=dark] .df-step.on{background:#1F2A14;border-color:var(--g)}
+html[data-theme=dark] .df-step b,html[data-theme=dark] .df-step em,html[data-theme=dark] .df-step em.al{color:var(--dk-tx)}
+html[data-theme=dark] .df-eq li,html[data-theme=dark] .df-pb>p,html[data-theme=dark] .df-rb .t,html[data-theme=dark] .df-own-box p,html[data-theme=dark] .df-own-g figure{color:#C9CEBF}
+html[data-theme=dark] .df-eq li{border-bottom-color:var(--dk-ln)}
+html[data-theme=dark] .df-rb .bar{background:#2A3122}
+html[data-theme=dark] .df-rb .win{background:#4D6420}
+html[data-theme=dark] .df-rb .mk{background:#E4F0C0}
+html[data-theme=dark] .df-x:hover{background:var(--dk-s3);color:#fff}
+/* bridge: same hues, lifted for a dark background */
+html[data-theme=dark] #flow{--tl:#3CC7B1;--tl-s:rgba(60,199,177,.15);--bl:#8C9BFF;--bl-s:rgba(140,155,255,.15);--vi:#B394F5;--vi-s:rgba(179,148,245,.15);--or:#F08A4B;--or-s:rgba(240,138,75,.15)}
+/* CTA */
+html[data-theme=dark] .cs-bar em{color:var(--dk-acc)}
+/* footer */
+html[data-theme=dark] .ft2{color:#B9BEB0}
+html[data-theme=dark] .fgrid h5{color:var(--dk-tx)}
+html[data-theme=dark] .ftag,html[data-theme=dark] .ft2 p{color:#B9BEB0}
+html[data-theme=dark] .fgrid ul a,html[data-theme=dark] .ft2 a,html[data-theme=dark] .fbrand .soc a,html[data-theme=dark] .ft2 .soc a{color:#D5D9CC}
+html[data-theme=dark] .fgrid ul a:hover,html[data-theme=dark] .ft2 a:hover,html[data-theme=dark] .fbrand .soc a:hover{color:var(--dk-acc)}
+html[data-theme=dark] .fbot2,html[data-theme=dark] .fbot2 span{color:#8E9484;border-top-color:var(--dk-ln)}
+/* about */
+html[data-theme=dark] #founder blockquote p,html[data-theme=dark] #founder blockquote p span{color:#D5D9CC}
+html[data-theme=dark] .cc-a p a,html[data-theme=dark] .cc-o,html[data-theme=dark] .cc-o:hover{color:var(--dk-acc)}
+html[data-theme=dark] .cc-m iframe{filter:invert(.9) hue-rotate(180deg) brightness(.95)}
+/* request */
+html[data-theme=dark] .rq{color:var(--dk-acc)}
+html[data-theme=dark] #founder .who,html[data-theme=dark] #founder .more a{color:var(--dk-acc)}
+
+/* hero photo: its soft edge is light grey, which glows on dark; fade it out sooner */
+html[data-theme=dark] .hlap-body{
+  -webkit-mask-image:linear-gradient(90deg,transparent 9%,#000 19%,#000 81%,transparent 91%),linear-gradient(180deg,transparent 5%,#000 13%,#000 87%,transparent 95%);
+  -webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent 9%,#000 19%,#000 81%,transparent 91%),linear-gradient(180deg,transparent 5%,#000 13%,#000 87%,transparent 95%);mask-composite:intersect}
+/* footer: Made in India mark is black artwork */
+html[data-theme=dark] .ft2 .mii{filter:invert(1) brightness(.85)}
+
+html[data-theme=dark] .f select{background-image:linear-gradient(45deg,transparent 50%,#B9BEB0 50%),linear-gradient(135deg,#B9BEB0 50%,transparent 50%)}
+html[data-theme=dark] .f select option{background:#151911;color:var(--dk-tx)}
+html[data-theme=dark] .chip[aria-pressed=true]{background-color:#1F2A14}
+html[data-theme=dark] .chip::before{border-color:#6E7564}
+html[data-theme=dark] .rqpage .req{background:var(--dk-bg)}
+html[data-theme=dark] .hlap-body{filter:brightness(.86)}
+
+/* ---------- header menus ---------- */
+html[data-theme=dark] .mega,html[data-theme=dark] .hdr .amenu,html[data-theme=dark] .amenu{background:var(--dk-s1);border-color:var(--dk-ln);box-shadow:0 34px 70px -22px rgba(0,0,0,.8)}
+html[data-theme=dark] .m2l{background:var(--dk-s2);border-right-color:var(--dk-ln)}
+html[data-theme=dark] .m2c>div+div{border-left-color:var(--dk-ln)}
+html[data-theme=dark] .m2 .t,html[data-theme=dark] .m2l .t{color:var(--dk-acc)}
+html[data-theme=dark] .m2 a,html[data-theme=dark] .m2l a,html[data-theme=dark] .hdr .amenu a{color:var(--dk-tx)}
+html[data-theme=dark] .m2 small,html[data-theme=dark] .m2r .tg,html[data-theme=dark] .hdr .amenu a span{color:#A9AE9F}
+html[data-theme=dark] .m2 em{color:#B5D25A}
+html[data-theme=dark] .m2 a:hover,html[data-theme=dark] .m2l a:hover,html[data-theme=dark] .hdr .amenu a:hover,html[data-theme=dark] .hdr .amenu a:focus-visible{background:var(--dk-s3);color:#fff}
+html[data-theme=dark] .mega .logo img[src*="word-light"],html[data-theme=dark] .m2l img[src*="word-light"]{content:url(myorbix-word-dark.png)}
+
+/* ---------- Ask Orbix chat ---------- */
+html[data-theme=dark] .oxa{background:var(--dk-s1);color:var(--dk-tx);border-color:var(--dk-ln)}
+html[data-theme=dark] .oxa-m{background:var(--dk-bg)}
+html[data-theme=dark] .oxa .oxa-xf{background:rgba(35,42,28,.9);color:#C9CEBF}
+html[data-theme=dark] .oxa-x:hover{background:var(--dk-s3);color:#fff}
+html[data-theme=dark] .oxa-w h3{color:var(--dk-tx)}
+html[data-theme=dark] .oxa-w p,html[data-theme=dark] .oxa-sg small{color:#A9AE9F}
+html[data-theme=dark] .oxa-sg button{background:var(--dk-s2);border-color:var(--dk-ln);color:var(--dk-tx)}
+html[data-theme=dark] .oxa-sg svg{background:#24301A;stroke:var(--dk-acc)}
+html[data-theme=dark] .oxa-av{border-color:var(--dk-ln)}
+html[data-theme=dark] .oxa-r.bot{background:var(--dk-s2);border-color:var(--dk-ln);color:var(--dk-tx)}
+html[data-theme=dark] .oxa-r a{color:var(--dk-acc)}
+html[data-theme=dark] .oxa-acts button{background:transparent;border-color:var(--dk-acc);color:var(--dk-acc)}
+html[data-theme=dark] .oxa-acts button:hover{background:#24301A}
+html[data-theme=dark] .oxa-acts button.p{background:#56761A;border-color:#56761A;color:#fff}
+html[data-theme=dark] .oxa-q,html[data-theme=dark] .oxa-f,html[data-theme=dark] .oxa-note{background:var(--dk-s1);border-top-color:var(--dk-ln)}
+html[data-theme=dark] .oxa-q button{background:var(--dk-s2);border-color:var(--dk-ln);color:#C9D7A0}
+html[data-theme=dark] .oxa-q button:hover{background:var(--dk-s3);border-color:var(--g)}
+html[data-theme=dark] .oxa-typing .oxa-dots{background:var(--dk-s2);border-color:var(--dk-ln)}
+html[data-theme=dark] .oxa-in{background:#10130D;border-color:#3A4230}
+html[data-theme=dark] .oxa-f input{color:var(--dk-tx)}
+html[data-theme=dark] .oxa-f input::placeholder{color:#7C8273}
+html[data-theme=dark] .oxa-f button:disabled{background:#2F3826;color:#7C8273}
+html[data-theme=dark] .oxa-note{color:#8E9484}
+/* about: MPM Infosoft lockup is grey artwork; lift it for dark */
+html[data-theme=dark] #infosoft .inf img{filter:invert(1) hue-rotate(180deg) brightness(1.1)}
+/* menus, pass 2: lift the panel off the page, readable icons, clear columns */
+html[data-theme=dark] .mega,html[data-theme=dark] .hdr .amenu{background:#1A1F15;border:1px solid rgba(255,255,255,.14);box-shadow:0 30px 70px -18px rgba(0,0,0,.9),0 0 0 1px rgba(0,0,0,.4)}
+html[data-theme=dark] .m2l{background:#20271A;border-right-color:rgba(255,255,255,.1)}
+html[data-theme=dark] .m2 svg,html[data-theme=dark] .m2l svg,html[data-theme=dark] .hdr .amenu .mic svg{stroke:#A6C93A}
+html[data-theme=dark] .m2 a:hover svg,html[data-theme=dark] .hdr .amenu a:hover .mic svg{stroke:#C8E46A}
+html[data-theme=dark] .m2 a:hover,html[data-theme=dark] .m2l a:hover,html[data-theme=dark] .hdr .amenu a:hover,html[data-theme=dark] .hdr .amenu a:focus-visible{background:#2A3322}
+html[data-theme=dark] .m2 em{color:#A6C93A;opacity:.85}
+html[data-theme=dark] .m2 small{color:#B3B8A9}
+
+/* industries 3D process line: version-2 dark scene */
+html[data-theme=dark] .pl{--pl-bg:#141912;--pl-grid:rgba(255,255,255,.035);--pl-div:rgba(255,255,255,.12);--pl-tube:#3A4433;--pl-tube-in:#1B2117;--pl-core:#8BCF45;--pl-core-glow:rgba(139,207,69,.9);--pl-chev:#C6F08A;--pl-lit:rgba(139,207,69,.3);
+  --pl-card:linear-gradient(180deg,#20261B,#181D14);--pl-card-ln:rgba(255,255,255,.13);--pl-lit-ln:rgba(139,207,69,.72);--pl-lit-glow:rgba(139,207,69,.5);--pl-st:#979D8C;--pl-st-on:#A6C93A}
+html[data-theme=dark] .pl-c{box-shadow:0 18px 40px -18px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.06)}
+html[data-theme=dark] .pl-c.lit{box-shadow:0 18px 40px -18px rgba(0,0,0,.7),0 0 26px -6px rgba(139,207,69,.45),inset 0 1px 0 rgba(255,255,255,.08)}
+html[data-theme=dark] .pl-c.on{background:linear-gradient(180deg,#2A3420,#1F2717)}
+html[data-theme=dark] .pl-t.hot{--pl-core:#FF9B2F;--pl-chev:#FFD58A}
+html[data-theme=dark] .pl-s.chk,html[data-theme=dark] .pl-c.lit .pl-s.chk{color:#F0A44A}

@@ -1,0 +1,13 @@
+Capability card photos (landing.html, Capabilities section), 21 Dec 2026.
+All from Unsplash, free licence (https://unsplash.com/license): commercial use allowed, no credit required.
+Checked: no company logos or brand names visible.
+
+twin     https://unsplash.com/photos/a-control-room-with-a-desk-and-two-chairs-p7Bfwn_VKRQ
+kpi      https://unsplash.com/photos/pressure-gauges-and-valves-are-shown-in-monochrome-eLaCt0BRQvU
+alerts   https://unsplash.com/photos/control-panel-with-gauges-lights-and-switches-R4Hv6RnF05Q
+ask      https://unsplash.com/photos/person-holding-black-tablet-computer-Bg0Geue-cY8
+maint    https://unsplash.com/photos/lathe-machine-SiA697XF2ds
+spares   https://unsplash.com/photos/a-large-warehouse-filled-with-lots-of-pallets-OnbSOhz0oig
+trace    https://unsplash.com/photos/brown-cardboard-boxes-on-white-metal-rack-BNBA1h-NgdY
+cameras  https://unsplash.com/photos/two-bullet-surveillance-cameras-attached-on-wall-yekGLpc3vro
+roles    https://unsplash.com/photos/server-room-with-network-cabinets-aWslrFhs1w4

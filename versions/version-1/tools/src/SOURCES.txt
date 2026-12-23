@@ -1,0 +1,9 @@
+Hero slide photos (22 Dec 2026). All Unsplash, free "Unsplash License" (checked on each photo page): free for commercial use, no credit required.
+photo-hall.jpg     Ant Rozetsky        https://unsplash.com/photos/interior-of-large-industrial-factory-SLIFI67jv5k   (slide 2 background)
+photo-boxes.jpg    Hyundai Motor Group https://unsplash.com/photos/a-factory-filled-with-lots-of-machines-and-boxes-h2rWePLKxvs (slide 3 background, CCTV feed)
+photo-pipes.jpg    Daniel Miksha       https://unsplash.com/photos/network-of-industrial-pipes-valves-and-gauges-3JUg2NLkMfc (slide 4 background)
+photo-engine.jpg   Peter Herrmann      https://unsplash.com/photos/industrial-interior-with-pipes-and-machinery-atglB161N28 (slide 5 background)
+photo-bottles.jpg  Seyed A. M. Tabatabaee https://unsplash.com/photos/green-bottles-moving-on-a-factory-conveyor-belt-LEbJ9opJeik (CCTV feed)
+photo-forklift.jpg Kseniia Ilinykh     https://unsplash.com/photos/a-yellow-forklift-in-a-large-warehouse-82ZiY5pzl1c (CCTV feed)
+photo-workers.jpg  Ben Wicks           https://unsplash.com/photos/workers-in-high-visibility-vests-ft_t7P46zrE (CCTV feed)
+mpm-gateway-clean.png  supplied by the user (MPM Gateway drawing)

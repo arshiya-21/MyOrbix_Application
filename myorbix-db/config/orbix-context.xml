@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  MyOrbix database wiring, the same way SandMan master's appContext.xml works:
+  the values here are placeholders, filled from orbix.properties
+  (SandMan: ${mpm.sm.db.url} etc. from sandman.properties).
+  No passwords in this file.
+-->
+<beans>
+
+  <!-- The MySQL server and login used to reach orbix_dev and to create customer databases. -->
+  <bean id="orbixDataSource">
+    <property name="host"            value="${orbix.db.host}" />
+    <property name="port"            value="${orbix.db.port}" />
+    <property name="username"        value="${orbix.db.username}" />
+    <property name="password"        value="${orbix.db.password}" />
+    <property name="centralDatabase" value="${orbix.db.central}" />
+  </bean>
+
+  <!-- How a new customer's database is built (SandMan: <name>_sandman). -->
+  <bean id="customerDatabase">
+    <property name="nameSuffix"  value="_orbix" />
+    <property name="schemaFile"  value="customer_orbix_schema.sql" />
+  </bean>
+
+</beans>
