@@ -35,21 +35,18 @@ copy orbix.properties.example orbix.properties
 Then open `orbix.properties` and fill it in:
 
 ```properties
-# MySQL server and login
-orbix.db.host=127.0.0.1          # database server address
-orbix.db.port=3306               # MySQL port
-orbix.db.username=orbix_admin    # MySQL user
-orbix.db.password=               # MySQL password
-orbix.db.central=orbix_dev       # name of the central database
+orbix.db.host=
+orbix.db.port=
+orbix.db.username=
+orbix.db.password=
+orbix.db.central=
 
-# Mail account that sends the e-mails (leave user/password empty and e-mails stay queued)
-orbix.mail.host=smtp.gmail.com
-orbix.mail.port=465
+orbix.mail.host=
+orbix.mail.port=
 orbix.mail.user=
 orbix.mail.password=
-orbix.mail.from_name=MyOrbix
+orbix.mail.from_name=
 
-# reCAPTCHA keys for the website forms (the example holds Google's test keys)
 orbix.recaptcha.site_key=
 orbix.recaptcha.secret=
 ```
