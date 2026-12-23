@@ -1,8 +1,9 @@
 /* MyOrbix 22 Dec · Loops per customer and foundry line, kept in the customer's database (/api/loops).
    Loaded at the end of studio.html. The Studio still saves its working copy in the browser (LS); this file:
    - opens the chosen line's loop from the server (draft for people who may edit, published version for everyone else);
-   - sends the draft to the server a few seconds after each change (autosave);
-   - shows a small bar: line, draft state, published version, and Publish (edit right only).
+   - sends the draft to the server only when Save is pressed (no autosave; leaving with unsaved changes asks first);
+   - no bar of its own: the Studio's Save (and Ctrl+S) also saves on the server; its Publish also publishes
+     the next version (saving first). Edit right only.
    Uses the Studio's own globals: LS, DOC, REG, EQ, cleanLoop, registerDocCustom, ensureVal, seedHist, changed, fit,
    blankDoc, snap, setMode, toast. Does nothing outside MyOrbix (no window.ORBIX_STUDIO or no line). */
 (function () {
@@ -10,7 +11,6 @@
   var C = window.ORBIX_STUDIO;
   if (!C || !C.customer || !C.line || typeof LS !== 'string') return;
 
-  var SAVE_DELAY_MS = 2500;
   var QUIET_MS = 1500;
   var q = new URLSearchParams(location.search);
   var proc = (q.get('process') || 'sand').toLowerCase();
@@ -18,7 +18,7 @@
   var lineName = (C.lines.filter(function (l) { return l.pkey === C.line; })[0] || {}).name || 'this line';
   var API = '/api/loops/' + C.line + '/' + encodeURIComponent(proc);
   var META = LS + '#meta';
-  var st = { loaded: false, quietUntil: 0, timer: 0, pushing: false, seq: 0, draftOn: null, pub: null, err: '', publishing: false };
+  var st = { loaded: false, quietUntil: 0, pushing: false, seq: 0, draftOn: null, pub: null, err: '', publishing: false };
 
   function meta() { try { return JSON.parse(localStorage.getItem(META) || 'null') || {}; } catch (e) { return {}; } }
   function setMeta(o) { try { localStorage.setItem(META, JSON.stringify(o)); } catch (e) { /* storage full: the server copy still counts */ } }
@@ -71,70 +71,61 @@
     }
   }
 
-  /* ---- autosave the draft ---- */
+  /* ---- Save: the draft goes to the server only when the user presses Save (no autosave) ---- */
   function push() {
-    clearTimeout(st.timer); st.timer = 0;
-    if (st.pushing) { st.timer = setTimeout(push, SAVE_DELAY_MS); return Promise.resolve(); }
+    if (st.pushing) return Promise.resolve();
     var seq = st.seq, body;
     try { body = '{"layout":' + snap() + '}'; } catch (e) { return Promise.resolve(); }
-    st.pushing = true; st.err = ''; bar();
+    st.pushing = true; st.err = '';
     return call('POST', API + '/draft', body).then(function (r) {
       st.draftOn = r.savedOn;
       if (seq === st.seq) setMeta({ t: Date.now(), unsynced: false });
-    }).catch(function (e) { st.err = e.message; }).then(function () { st.pushing = false; bar(); });
+    }).catch(function (e) { st.err = e.message; }).then(function () { st.pushing = false; });
   }
   window.ORBIX_LOOP_SAVED = function () {
     if (!C.canEdit || !st.loaded || Date.now() < st.quietUntil) return;
     st.seq++;
     setMeta({ t: Date.now(), unsynced: true });
-    clearTimeout(st.timer);
-    st.timer = setTimeout(push, SAVE_DELAY_MS);
-    bar();
   };
+  function save() {
+    if (st.pushing || st.publishing) return;
+    push().then(function () { if (!st.err) toast('Saved.'); else toast('Not saved: ' + st.err); });
+  }
+  // a drawing not saved yet: the browser asks before the page is left (it is also kept in this browser)
+  addEventListener('beforeunload', function (e) { if (C.canEdit && meta().unsynced) { e.preventDefault(); e.returnValue = ''; } });
   function flush() {
     if (st.pushing) return new Promise(function (r) { setTimeout(r, 300); }).then(flush);
-    return st.timer || meta().unsynced ? push() : Promise.resolve();
+    return meta().unsynced ? push() : Promise.resolve();
   }
-  /* A change not yet sent when the page closes stays marked "unsynced" in this browser and is sent at the next open. */
+  /* A change not saved when the page closes stays marked "unsynced" in this browser; it is back at the next open, to Save. */
 
   function publish() {
     if (st.publishing) return;
-    st.publishing = true; bar();
+    st.publishing = true;
     flush().then(function () {
       if (st.err) throw new Error('The draft is not saved on the server yet: ' + st.err);
       return call('POST', API + '/publish', '{}');
     }).then(function (r) {
       st.pub = { version: r.version, on: new Date().toISOString() };
       toast('Published as version ' + r.version + '. Everyone on ' + lineName + ' now sees it.');
-    }).catch(function (e) { toast(e.message); }).then(function () { st.publishing = false; bar(); });
+    }).catch(function (e) { toast(e.message); }).then(function () { st.publishing = false; });
   }
 
-  /* ---- the bar ---- */
-  var el = document.createElement('div');
-  el.id = 'oxLoopBar';
-  el.setAttribute('role', 'status');
-  document.head.insertAdjacentHTML('beforeend', '<style>#oxLoopBar{position:fixed;left:12px;bottom:40px;z-index:60;display:flex;align-items:center;gap:10px;' +
-    'background:#fff;border:1px solid #D0D5DD;border-radius:6px;padding:6px 8px 6px 12px;font:12.5px/1.2 Inter,system-ui,sans-serif;color:#344054;box-shadow:0 2px 8px rgba(16,24,40,.12)}' +
-    '#oxLoopBar b{color:#101828}#oxLoopBar .ox-s{color:#667085}#oxLoopBar .ox-w{color:#B42318}#oxLoopBar button{font:600 12.5px Inter,system-ui,sans-serif;padding:5px 12px;border-radius:5px;' +
-    'border:1px solid #4D6B1F;background:#5F7B17;color:#fff;cursor:pointer}#oxLoopBar button:disabled{opacity:.55;cursor:default}' +
-    '</style>');
-  function bar() {
-    var pub = st.pub ? 'Published v' + st.pub.version + (st.pub.on ? ' · ' + when(st.pub.on) : '') : 'Not published yet';
-    var draft = '';
-    if (C.canEdit) {
-      draft = st.err ? '<span class="ox-w">Not saved on the server: ' + esc(st.err) + ' (kept in this browser)</span>'
-        : st.pushing ? 'Saving…'
-        : st.timer || meta().unsynced ? 'Unsaved changes'
-        : st.draftOn ? 'Draft saved ' + when(st.draftOn) : 'No draft yet';
-    }
-    el.innerHTML = '<b>' + esc(lineName) + '</b><span class="ox-s">' + (draft ? draft + ' · ' : '') + esc(pub) + '</span>' +
-      (C.canEdit ? '<button type="button" id="oxPublish"' + (st.publishing || !st.loaded ? ' disabled' : '') + '>' + (st.publishing ? 'Publishing…' : 'Publish') + '</button>' : '');
-    var b = document.getElementById('oxPublish'); if (b) b.onclick = publish;
+  /* ---- the Studio's own buttons: Save (and Ctrl+S) also saves on the server; Publish also publishes ---- */
+  function hookButtons() {
+    if (!C.canEdit) return;
+    var sv = document.getElementById('bSave');
+    if (sv) sv.addEventListener('click', function () { setTimeout(save, 0); });
+    document.addEventListener('keydown', function (e) {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === 's' || e.key === 'S')) setTimeout(save, 0);
+    });
+    var pb = document.getElementById('bPresent');
+    if (pb) pb.addEventListener('click', function () { publish(); });
   }
 
   /* ---- open the line's loop ---- */
   function load() {
-    document.body.appendChild(el); bar(); emptyCard();
+    hookButtons(); emptyCard();
     call('GET', API).then(function (j) {
       st.pub = j.published ? { version: j.published.version, on: j.published.on } : null;
       st.draftOn = j.draftSavedOn || null;
@@ -142,15 +133,15 @@
       var keepLocal = C.canEdit && m.unsynced && local && (!st.draftOn || m.t > Date.parse(st.draftOn));
       var layout = C.canEdit ? ((j.draft && j.draft.layout) || (j.published && j.published.layout)) : (j.published && j.published.layout);
       st.loaded = true;
-      if (keepLocal) { st.seq++; push(); }
+      if (keepLocal) { st.seq++; } // the unsaved drawing in this browser stays; the user presses Save
       else if (layout && apply(layout)) setMeta({ t: Date.now(), unsynced: false });
       // Nothing saved on the server: an empty loop, for every customer (MPM Demo too, since 22 Dec). The browser's
       // old copy is dropped so it cannot come back.
       else { blank(); try { localStorage.removeItem(LS); } catch (e) { /* storage blocked */ } setMeta({ t: Date.now(), unsynced: false }); }
       setMode(!C.canEdit || DOC.blocks.length ? 'monitor' : 'design', true); // as the Studio opens a saved loop
-      emptyCard(); bar();
+      emptyCard();
     }).catch(function (e) {
-      st.loaded = true; st.err = e.message; bar();
+      st.loaded = true; st.err = e.message;
       toast('Could not open the loop from the server (' + e.message + '). Showing the copy kept in this browser.');
     });
   }
