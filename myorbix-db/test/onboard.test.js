@@ -35,7 +35,7 @@ test('config: built from the real context xml', () => {
   const cfg = buildConfig(parseContextXml(XML), PROPS)
   assert.equal(cfg.port, 3306)
   assert.equal(cfg.centralDb, 'orbix_dev')
-  assert.equal(cfg.schemaFile, 'customer_orbix_schema.sql')
+  assert.equal(cfg.schemaFile, 'schema/customer-schema.sql')
   assert.ok(Object.isFrozen(cfg))
 })
 

@@ -66,14 +66,9 @@ Each customer's own database (`<customername>_orbix`) has its own address and lo
    npm install
    ```
 
-2. **Create the central database** (once). Use the name you set in `orbix.db.central`:
+2. **The central database is created automatically.** When the server starts and the database named in `orbix.db.central` does not exist (or has no tables), the server creates it with its 19 tables from `myorbix-db/orbix_dev_central.sql` and `myorbix-db/schema/central-extra.sql`. A database that already has tables is left as it is. Each customer's own database (56 tables, from `myorbix-db/schema/customer-schema.sql`) is created automatically when the customer is added in the super admin console, with one plant and its first line. The server prints `central database <name>: created (...)` or `ready (...)` at start-up.
 
-   ```powershell
-   mysql -u root -p -e "CREATE DATABASE orbix_dev CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
-   mysql -u root -p orbix_dev < myorbix-db\orbix_dev_central.sql
-   ```
-
-   `orbix_dev_central.sql` already includes every migration. The files in `myorbix-db/migrations/` are only for upgrading an older database: run the ones newer than that database, in date order.
+   Each customer's own tables are in `myorbix-db/schema/customer-schema.sql`.
 
 3. **Give the MySQL user its rights** (once, as root). Replace the password:
 
@@ -81,7 +76,7 @@ Each customer's own database (`<customername>_orbix`) has its own address and lo
    CREATE USER 'orbix_admin'@'localhost' IDENTIFIED BY '<password>';
    GRANT ALL PRIVILEGES ON orbix_dev.* TO 'orbix_admin'@'localhost';
    GRANT ALL PRIVILEGES ON `%\_orbix`.* TO 'orbix_admin'@'localhost';
-   GRANT CREATE ON *.* TO 'orbix_admin'@'localhost';
+   GRANT CREATE ON *.* TO 'orbix_admin'@'localhost';   -- lets the server create the databases itself
    ```
 
 4. **Fill in `orbix.properties`** (see above).

@@ -19,7 +19,7 @@
   <!-- How a new customer's database is built (SandMan: <name>_sandman). -->
   <bean id="customerDatabase">
     <property name="nameSuffix"  value="_orbix" />
-    <property name="schemaFile"  value="customer_orbix_schema.sql" />
+    <property name="schemaFile"  value="schema/customer-schema.sql" />
   </bean>
 
 </beans>

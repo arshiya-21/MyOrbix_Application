@@ -20,6 +20,7 @@ import { dirname, join, extname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { loadConfig } from '../../../myorbix-db/lib/config.js'
 import { createCentralPool, createCustomerPools } from '../../../myorbix-db/lib/db.js'
+import { setUpCentralDb, readCentralSchema } from '../../../myorbix-db/lib/central-setup.js'
 import {
   AuthError, signInUser, signInSuperAdmin, validateNewPassword, changeOwnPassword
 } from '../../../myorbix-db/lib/auth.js'
@@ -58,6 +59,13 @@ const PROTECTED = [/^\/user\/dashboard$/, /^\/admin\.html$/, /^\/index\.html$/, 
 const AUTH_SCRIPT = '<script src="/assets/auth-client.js"></script>'
 
 const cfg = loadConfig(join(DB_DIR, 'orbix-context.xml'), join(DB_DIR, 'orbix.properties'))
+// The central database and its tables are created here when missing (customer databases are created when a customer is added).
+try {
+  const setup = await setUpCentralDb(cfg, await readCentralSchema(DB_ROOT))
+  process.stdout.write(`${new Date().toISOString()} central database ${cfg.centralDb}: ${setup.created ? `created (${setup.tables} tables)` : `ready (${setup.tables} tables)`}\n`)
+} catch (err) {
+  process.stdout.write(`${new Date().toISOString()} central database ${cfg.centralDb}: could not be checked or created - ${err.message}. Sign-in and the console will not work until MySQL and the login in orbix.properties are right.\n`)
+}
 const central = createCentralPool(cfg)
 const customerPools = createCustomerPools()
 const userSessions = createSessionStore({ idleMs: IDLE_MS })
