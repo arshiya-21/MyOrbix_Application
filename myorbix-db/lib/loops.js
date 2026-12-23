@@ -1,8 +1,8 @@
 // Loops (Digital Twin drawings) saved per customer and per foundry line, in the customer's own database.
-// One loop per process (sand, melting, ...) per line: the `design` row keeps the draft that autosave
-// overwrites; Publish writes a fixed `design_version` and points the design at it (as Digital Loop:
-// saving never changes what other people see, publishing does). Lines come from orbix_dev.customer_line.
-import { randomUUID } from 'node:crypto'
+// One loop per process (sand, melting, ...) per line (customer-schema.sql): the `process_loop` row keeps the
+// draft that autosave overwrites; Publish writes a fixed `process_loop_version` and points the loop at it
+// (as Digital Loop: saving never changes what other people see, publishing does).
+// Lines come from orbix_dev.customer_line; its line_pkey is production_line.id in the customer's database.
 import { AuthError } from './auth.js'
 
 export const PROCESS_RE = /^[A-Za-z0-9_-]{1,40}$/
@@ -58,60 +58,60 @@ const iso = (d) => (d ? new Date(d).toISOString() : null)
 
 /**
  * The line's loop for one process. `withDraft` only for people who may edit: everyone else
- * gets the published version alone.
+ * gets the published version alone. published.byUserPkey: who published (users.pkey in orbix_dev).
  */
-export async function getLoop (pool, customerPkey, linePkey, process, { withDraft }) {
+export async function getLoop (pool, linePkey, process, { withDraft }) {
   const [[d]] = await pool.query(
-    `SELECT d.pkey, d.name, d.status, d.draft_saved_on, d.draft_saved_by, ${withDraft ? 'd.draft_layout' : 'NULL AS draft_layout'},
-            v.version_no, v.layout AS published_layout, v.created_on AS published_on, v.created_by AS published_by, v.note
-       FROM design d LEFT JOIN design_version v ON v.pkey = d.published_version_pkey AND v.deleted = 0
-      WHERE d.customer_pkey = ? AND d.foundry_line_pkey = ? AND d.live_process = ?`,
-    [customerPkey, linePkey, process])
+    `SELECT d.id, d.name, d.status, d.draft_saved_at, d.draft_saved_by, ${withDraft ? 'd.draft_layout' : 'NULL AS draft_layout'},
+            v.version_no, v.layout AS published_layout, v.created_at AS published_on, v.created_by AS published_by, v.note
+       FROM process_loop d LEFT JOIN process_loop_version v ON v.id = d.published_version_id
+      WHERE d.line_id = ? AND d.process_key = ?`,
+    [linePkey, process])
   if (!d) return { name: null, draft: null, published: null }
   return {
     name: d.name,
-    draft: withDraft && d.draft_layout ? { layout: d.draft_layout, savedOn: iso(d.draft_saved_on), savedBy: d.draft_saved_by } : null,
-    published: d.version_no ? { version: d.version_no, layout: d.published_layout, on: iso(d.published_on), by: d.published_by, note: d.note } : null,
-    draftSavedOn: iso(d.draft_saved_on)
+    draft: withDraft && d.draft_layout ? { layout: d.draft_layout, savedOn: iso(d.draft_saved_at), savedBy: d.draft_saved_by } : null,
+    published: d.version_no
+      ? { version: d.version_no, layout: d.published_layout, on: iso(d.published_on), byUserPkey: d.published_by, note: d.note }
+      : null,
+    draftSavedOn: iso(d.draft_saved_at)
   }
 }
 
-/** Autosave: keeps one draft per process per line (creates the design row the first time). */
-export async function saveDraft (pool, customerPkey, linePkey, process, layoutText, actor) {
+/** Autosave: keeps one draft per process per line (creates the loop row the first time). who: { userName, userPkey }. */
+export async function saveDraft (pool, linePkey, process, layoutText, who) {
   const name = loopName(layoutText, process)
   await pool.query(
-    `INSERT INTO design (uid, customer_pkey, foundry_line_pkey, process_key, name, status, draft_layout, draft_saved_on, draft_saved_by, created_by)
-     VALUES (?, ?, ?, ?, ?, 'draft', ?, NOW(), ?, ?)
-     ON DUPLICATE KEY UPDATE name = ?, draft_layout = ?, draft_saved_on = NOW(), draft_saved_by = ?, last_updated_by = ?`,
-    [randomUUID(), customerPkey, linePkey, process, name, layoutText, actor, actor, name, layoutText, actor, actor])
-  const [[row]] = await pool.query(
-    'SELECT draft_saved_on FROM design WHERE customer_pkey = ? AND foundry_line_pkey = ? AND live_process = ?',
-    [customerPkey, linePkey, process])
-  return { savedOn: iso(row.draft_saved_on) }
+    `INSERT INTO process_loop (line_id, process_key, name, status, draft_layout, draft_saved_at, draft_saved_by, created_by)
+     VALUES (?, ?, ?, 'draft', ?, NOW(3), ?, ?)
+     ON DUPLICATE KEY UPDATE name = VALUES(name), draft_layout = VALUES(draft_layout), draft_saved_at = NOW(3),
+                             draft_saved_by = VALUES(draft_saved_by), updated_by = ?`,
+    [linePkey, process, name, layoutText, who.userName, who.userPkey ?? null, who.userPkey ?? null])
+  const [[row]] = await pool.query('SELECT draft_saved_at FROM process_loop WHERE line_id = ? AND process_key = ?', [linePkey, process])
+  return { savedOn: iso(row.draft_saved_at) }
 }
 
-/** Publish: the current draft becomes the next fixed version, and everyone on the line now sees it. */
-export async function publishLoop (pool, customerPkey, linePkey, process, note, actor) {
+/** Publish: the current draft becomes the next fixed version, and everyone on the line now sees it. who: { userPkey }. */
+export async function publishLoop (pool, linePkey, process, note, who) {
   const text = String(note ?? '').trim().slice(0, NOTE_MAX) || null
   const conn = await pool.getConnection()
   try {
     await conn.beginTransaction()
     const [[d]] = await conn.query(
-      `SELECT d.pkey, d.draft_layout, v.layout AS published_layout, v.version_no AS published_no
-         FROM design d LEFT JOIN design_version v ON v.pkey = d.published_version_pkey
-        WHERE d.customer_pkey = ? AND d.foundry_line_pkey = ? AND d.live_process = ? FOR UPDATE`,
-      [customerPkey, linePkey, process])
+      `SELECT d.id, d.draft_layout, v.layout AS published_layout, v.version_no AS published_no
+         FROM process_loop d LEFT JOIN process_loop_version v ON v.id = d.published_version_id
+        WHERE d.line_id = ? AND d.process_key = ? FOR UPDATE`,
+      [linePkey, process])
     if (!d || !d.draft_layout) throw new AuthError('Nothing to publish yet: draw the loop first.')
     if (d.published_layout === d.draft_layout) throw new AuthError(`No changes since version ${d.published_no}.`)
-    const [[m]] = await conn.query('SELECT COALESCE(MAX(version_no), 0) AS n FROM design_version WHERE design_pkey = ?', [d.pkey])
+    const [[m]] = await conn.query('SELECT COALESCE(MAX(version_no), 0) AS n FROM process_loop_version WHERE loop_id = ?', [d.id])
     const versionNo = m.n + 1
     const [ins] = await conn.query(
-      `INSERT INTO design_version (uid, customer_pkey, foundry_line_pkey, design_pkey, version_no, layout, note, created_by)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [randomUUID(), customerPkey, linePkey, d.pkey, versionNo, d.draft_layout, text, actor])
+      'INSERT INTO process_loop_version (loop_id, version_no, layout, note, created_by) VALUES (?, ?, ?, ?, ?)',
+      [d.id, versionNo, d.draft_layout, text, who.userPkey ?? null])
     await conn.query(
-      "UPDATE design SET status = 'published', published_version_pkey = ?, last_updated_by = ? WHERE pkey = ?",
-      [ins.insertId, actor, d.pkey])
+      "UPDATE process_loop SET status = 'published', published_version_id = ?, updated_by = ? WHERE id = ?",
+      [ins.insertId, who.userPkey ?? null, d.id])
     await conn.commit()
     return { version: versionNo }
   } catch (e) {

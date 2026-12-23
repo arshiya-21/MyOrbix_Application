@@ -1,4 +1,4 @@
-// /api/loops: Digital Twin loops per customer and per foundry line, kept in the customer's own database.
+// /api/loops: Digital Twin loops per customer and per line, kept in the customer's own database (process_loop).
 //   GET  /api/loops/<line>/<process>          the loop (draft for people who may edit; published for everyone)
 //   POST /api/loops/<line>/<process>/draft    autosave {layout}            (edit right)
 //   POST /api/loops/<line>/<process>/publish  publish the draft {note?}   (edit right)
@@ -22,6 +22,17 @@ export function createLoopsApi ({ central, customerPools, access, log }) {
   async function poolOf (customerPkey) {
     const [[c]] = await central.query('SELECT db_properties FROM customers WHERE pkey = ?', [customerPkey])
     return customerPools.get(customerPkey, c?.db_properties)
+  }
+
+  const who = (user) => ({ userName: user.userName, userPkey: user.userPkey })
+
+  /** Published version with the publisher's user name (versions keep users.pkey; users live in orbix_dev). */
+  async function withPublisherName (published) {
+    if (!published) return null
+    const { byUserPkey, ...rest } = published
+    if (!byUserPkey) return { ...rest, by: null }
+    const [[u]] = await central.query('SELECT user_name FROM users WHERE pkey = ?', [byUserPkey])
+    return { ...rest, by: u?.user_name ?? null }
   }
 
   /** What this user may do with loops: {view, edit}. */
@@ -63,8 +74,8 @@ export function createLoopsApi ({ central, customerPools, access, log }) {
     const pool = await poolOf(user.customerPkey)
 
     if (!action && method === 'GET') {
-      const loop = await getLoop(pool, user.customerPkey, line.pkey, process, { withDraft: r.edit })
-      sendJson(res, 200, { line, process, canEdit: r.edit, ...loop })
+      const loop = await getLoop(pool, line.pkey, process, { withDraft: r.edit })
+      sendJson(res, 200, { line, process, canEdit: r.edit, ...loop, published: await withPublisherName(loop.published) })
       return true
     }
     if (method !== 'POST' || !action) { sendJson(res, 405, { error: 'Not allowed.' }); return true }
@@ -72,12 +83,12 @@ export function createLoopsApi ({ central, customerPools, access, log }) {
 
     if (action === 'draft') {
       const body = await readJson(req, BODY_MAX)
-      const saved = await saveDraft(pool, user.customerPkey, line.pkey, process, validateLayout(body.layout), user.userName)
+      const saved = await saveDraft(pool, line.pkey, process, validateLayout(body.layout), who(user))
       sendJson(res, 200, { ok: true, ...saved })
       return true
     }
     const body = await readJson(req)
-    const out = await publishLoop(pool, user.customerPkey, line.pkey, process, body.note, user.userName)
+    const out = await publishLoop(pool, line.pkey, process, body.note, who(user))
     log(`customer ${user.customerPkey} line ${line.pkey} loop "${process}" published as version ${out.version} by ${user.userName}`)
     sendJson(res, 200, { ok: true, ...out })
     return true

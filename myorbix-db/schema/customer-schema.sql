@@ -140,6 +140,10 @@ CREATE TABLE IF NOT EXISTS process_loop (
   id                    BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   line_id               BIGINT UNSIGNED NOT NULL,
   name                  VARCHAR(200)    NOT NULL,
+  process_key           VARCHAR(40)     NOT NULL  COMMENT 'which process of the line: sand, melting … (the Studio''s process)',
+  draft_layout          LONGTEXT        NULL      COMMENT 'the Studio drawing as autosave left it (not yet published)',
+  draft_saved_at        DATETIME(3)     NULL,
+  draft_saved_by        VARCHAR(160)    NULL      COMMENT 'user name',
   status                VARCHAR(20)     NOT NULL DEFAULT 'draft',
   published_version_id  BIGINT UNSIGNED NULL      COMMENT 'process_loop_version.id that is live',
   ticket_sequence       INT UNSIGNED    NOT NULL DEFAULT 0  COMMENT 'last alert ticket number given out (TK-0007)',
@@ -148,6 +152,7 @@ CREATE TABLE IF NOT EXISTS process_loop (
   updated_by            BIGINT UNSIGNED NULL,
   updated_at            DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
   PRIMARY KEY (id),
+  UNIQUE KEY uq_process_loop_line_process (line_id, process_key),
   KEY idx_process_loop_line_status (line_id, status),
   CONSTRAINT chk_process_loop_status CHECK (status IN ('draft', 'published', 'archived')),
   CONSTRAINT fk_process_loop_line FOREIGN KEY (line_id) REFERENCES production_line (id)
