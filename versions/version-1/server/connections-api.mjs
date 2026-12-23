@@ -1,4 +1,4 @@
-// /api/connections: plant database connections of a foundry line (Data Integration → Plant connections).
+// /api/connections: plant database connections of a foundry line (Data Management → Data Connection).
 // Company admin only, every route (reads too). No response ever carries a password, key or passphrase.
 //   GET    /api/connections/engines                     database types the form offers
 //   GET    /api/connections/<line>                      list
@@ -29,9 +29,9 @@ const TEST_WINDOW_MS = 5 * 60 * 1000
 const allowLocal = () => process.env.NODE_ENV !== 'production' && process.env.ORBIX_ALLOW_LOCAL_DB !== '0'
 
 /**
- * @param {{ central, customerPools, log }} deps
+ * @param {{ central, customerPools, log, onChange? }} deps  onChange(customerPkey, uid) after an add, edit, delete, test or new key
  */
-export function createConnectionsApi ({ central, customerPools, log }) {
+export function createConnectionsApi ({ central, customerPools, log, onChange = () => {} }) {
   const tests = new Map() // 'customer:user' -> timestamps of recent tests
   const running = new Set() // 'customer:user' with a test in progress
 
@@ -65,7 +65,7 @@ export function createConnectionsApi ({ central, customerPools, log }) {
     const m = ROUTE_RE.exec(path)
     if (!m) return false
     if (!user) { sendJson(res, 401, { error: 'Sign in first.' }); return true }
-    if (!user.isAdmin) { sendJson(res, 403, { error: 'Only your company admin can manage plant connections.' }); return true }
+    if (!user.isAdmin) { sendJson(res, 403, { error: 'Only your company admin can manage data connections.' }); return true }
     if (user.mustChangePassword) { sendJson(res, 403, { error: 'Change your password first.' }); return true }
     const [, engines, lineParam, testForm, id, action] = m
 
@@ -89,6 +89,7 @@ export function createConnectionsApi ({ central, customerPools, log }) {
       if (method !== 'POST') { sendJson(res, 405, { error: 'Not allowed.' }); return true }
       const fields = readBody(await readJson(req, BODY_MAX), false)
       const row = await createConnection(pool, c, line.pkey, fields, by)
+      onChange(c, row.uid)
       await note('connection.add', row.uid, { label: row.label, engine: row.engine, host: row.host })
       log(`customer ${c} line ${line.pkey}: plant connection "${row.label}" added by ${by}`)
       sendJson(res, 201, { connection: publicShape(row) })
@@ -114,6 +115,7 @@ export function createConnectionsApi ({ central, customerPools, log }) {
     if (!action) {
       if (method === 'DELETE') {
         await deleteConnection(pool, existing)
+        onChange(c, existing.uid)
         await note('connection.delete', existing.uid, { label: existing.label })
         log(`customer ${c} line ${line.pkey}: plant connection "${existing.label}" deleted by ${by}`)
         sendJson(res, 200, { ok: true })
@@ -122,6 +124,7 @@ export function createConnectionsApi ({ central, customerPools, log }) {
       if (method !== 'POST') { sendJson(res, 405, { error: 'Not allowed.' }); return true }
       const fields = readBody(await readJson(req, BODY_MAX), true)
       const row = await updateConnection(pool, existing, fields, by)
+      onChange(c, row.uid)
       // Which fields changed, never their values ("password" = a password was replaced).
       await note('connection.update', row.uid, { changed: Object.keys(fields) })
       sendJson(res, 200, { connection: publicShape(row) })
@@ -146,6 +149,7 @@ export function createConnectionsApi ({ central, customerPools, log }) {
       await dialOut(user, res, async () => {
         const result = await testConnection(existing, { allowLocal: allowLocal() })
         await recordTest(pool, existing, result)
+        onChange(c, existing.uid)
         await note('connection.test', existing.uid, { ok: result.ok })
         const row = await getConnection(pool, c, line.pkey, existing.uid)
         sendJson(res, 200, { ...result, connection: publicShape(row) })
@@ -157,6 +161,7 @@ export function createConnectionsApi ({ central, customerPools, log }) {
     if (!existing.tunnel_host) { sendJson(res, 400, { error: 'Turn on the SSH tunnel and save it first.' }); return true }
     const pair = generateTunnelKeyPair(`myorbix-${existing.label}`.replace(/\s+/g, '-').slice(0, 60))
     await saveKeyPair(pool, existing, pair.privateKey, pair.publicKey, by)
+    onChange(c, existing.uid)
     await note('connection.keypair', existing.uid, { replaced: Boolean(existing.tunnel_public_key || existing.tunnel_private_key) })
     const row = await getConnection(pool, c, line.pkey, existing.uid)
     sendJson(res, 200, {
@@ -167,5 +172,5 @@ export function createConnectionsApi ({ central, customerPools, log }) {
     return true
   }
 
-  return { handle }
+  return { handle, dialOut }
 }

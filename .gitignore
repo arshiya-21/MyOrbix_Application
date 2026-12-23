@@ -54,3 +54,6 @@ PROJECT-NOTES.md
 versions/version-1/changes/21-dec/
 # Build timeline spreadsheet: local only
 Digital_Loop_Build_Timeline.xlsx
+
+# Sign-in sessions kept between server restarts (encrypted)
+versions/version-1/.runtime/

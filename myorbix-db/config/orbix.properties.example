@@ -18,3 +18,8 @@ orbix.mail.from_name=MyOrbix
 # Before go-live create real v2 checkbox keys for the MyOrbix domain at https://www.google.com/recaptcha/admin and put them here.
 orbix.recaptcha.site_key=6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI
 orbix.recaptcha.secret=6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe
+
+# Encrypts data connection passwords and SSH keys (AES-256-GCM). 64 hex characters; make one with:
+#   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+# Keep a copy in a safe place: without it, saved connection passwords cannot be read and must be typed again.
+orbix.secret.key=

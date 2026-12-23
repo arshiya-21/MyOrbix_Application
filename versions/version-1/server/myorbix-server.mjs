@@ -29,6 +29,10 @@ import { createAccessCache, modulesForPage, userPagesForPage, accessScript } fro
 import { createTeamApi, teamFor } from './team-api.mjs'
 import { createLoopsApi } from './loops-api.mjs'
 import { createConnectionsApi } from './connections-api.mjs'
+import { createDataSourcesApi } from './data-sources-api.mjs'
+import { createProcessRecordsApi } from './process-records-api.mjs'
+import { forgetConnection, closeAll as closePlantPools } from '../../../myorbix-db/lib/plant-reader.js'
+import { loadSecretKey, seal as sealSecret, open as openSecret } from '../../../myorbix-db/lib/secret-box.js'
 import { createAdminApi } from './admin-api.mjs'
 import { listLines } from '../../../myorbix-db/lib/loops.js'
 import { createLogoApi } from './logo-api.mjs'
@@ -36,7 +40,7 @@ import { createRequestsApi, LEAD_PAGES, leadScript } from './requests-api.mjs'
 import { loadCaptchaConfig } from './recaptcha.mjs'
 import { createInviteLinks } from './invite-links.mjs'
 import { loadMailConfig, createTransport, createMailWorker, requeueStuck } from '../../../myorbix-db/lib/mailer.js'
-import { MIME, parseCookies, cookie, safeFilePath, readJson, createRateLimit, send, sendJson as json } from './http-util.mjs'
+import { MIME, parseCookies, cookie, safeFilePath, readJson, createRateLimit, send, sendJson as json, COMPRESSIBLE, MIN_COMPRESS_BYTES, pickEncoding, compress } from './http-util.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const APP = join(HERE, '..', 'app')
@@ -52,16 +56,21 @@ const SA_IDLE_MS = 59 * 60 * 1000 // SandMan web.xml session-timeout 59
 const MOSA_START = '/mosa/admin/dashboard'
 const MOSA_PAGE_RE = /^\/mosa\/admin\/(?:dashboard|customers|customers\/\d{1,9}|requests|lite_modules)$/
 const IDLE_MS = 8 * 60 * 60 * 1000 // 8 hours without use
-const REMEMBER_SEC = 30 * 24 * 60 * 60 // "Keep me signed in": cookie kept 30 days (server restart still ends it)
+const REMEMBER_SEC = 30 * 24 * 60 * 60 // "Keep me signed in": cookie kept 30 days (kept across server restarts since 23 Dec)
 const USER_HOME = '/user/dashboard' // as SandMan: after sign-in users land on /user/dashboard
 const PROTECTED = [/^\/user\/dashboard$/, /^\/admin\.html$/, /^\/index\.html$/, /^\/studio\.html$/, /^\/plant\.html$/, /^\/trace\.html$/, /^\/mnt(\/|$)/]
 const AUTH_SCRIPT = '<script src="/assets/auth-client.js"></script>'
 
 const cfg = loadConfig(join(DB_DIR, 'orbix-context.xml'), join(DB_DIR, 'orbix.properties'))
+// the key that encrypts data connection passwords and SSH keys (orbix.secret.key); without it they cannot be saved
+const SECRET_KEY_SET = loadSecretKey(join(DB_DIR, 'orbix.properties'))
 const central = createCentralPool(cfg)
 const customerPools = createCustomerPools()
-const userSessions = createSessionStore({ idleMs: IDLE_MS })
-const saSessions = createSessionStore({ idleMs: SA_IDLE_MS })
+// 23 Dec: sign-ins are kept in versions/version-1/.runtime (git-ignored), so a server restart keeps everyone signed in.
+const RUNTIME_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '.runtime')
+const sessionFile = (name) => ({ file: join(RUNTIME_DIR, name), seal: SECRET_KEY_SET ? sealSecret : undefined, open: openSecret, log: (m) => process.stdout.write(`${new Date().toISOString()} ${m}\n`) })
+const userSessions = createSessionStore({ idleMs: IDLE_MS, ...sessionFile('user-sessions.dat') })
+const saSessions = createSessionStore({ idleMs: SA_IDLE_MS, ...sessionFile('super-admin-sessions.dat') })
 const loginLimit = createRateLimit({ max: 10, windowMs: 5 * 60 * 1000 })
 const schemaSql = await readFile(join(DB_ROOT, cfg.schemaFile), 'utf8')
 
@@ -70,7 +79,13 @@ const access = createAccessCache(central)
 const logoApi = createLogoApi({ central, access, log })
 const teamApi = createTeamApi({ central, userSessions, access, log })
 const loopsApi = createLoopsApi({ central, customerPools, access, log })
-const connectionsApi = createConnectionsApi({ central, customerPools, log })
+// A connection added, changed or deleted on Data Connection: Process View sees it at once, and its kept-open pool closes.
+const connectionsApi = createConnectionsApi({
+  central, customerPools, log,
+  onChange: (customerPkey, uid) => { dataSourcesApi.forgetRows(customerPkey); forgetConnection(uid).catch(() => {}) }
+})
+const dataSourcesApi = createDataSourcesApi({ central, customerPools, loopsApi, connectionsApi, log })
+const processRecordsApi = createProcessRecordsApi({ central, customerPools, loopsApi, log })
 const adminApi = createAdminApi({ central, customerPools, access, log })
 const captcha = loadCaptchaConfig(join(DB_DIR, 'orbix.properties'))
 const LEAD_SCRIPT = leadScript(captcha)
@@ -89,16 +104,56 @@ function adminOf (req) {
   return { sid, admin: saSessions.get(sid) }
 }
 
+// Compressed copies of text files, made once per file version and kept in memory (studio.html: 14.6 MB → about 2 MB).
+const zipped = new Map() // 'br|gzip \0 file' → { etag, size, promise }
+const ZIP_CACHE_MAX_BYTES = 160 * 1024 * 1024
+let zippedBytes = 0
+function zippedCopy (file, etag, encoding) {
+  const key = `${encoding}\0${file}`
+  let z = zipped.get(key)
+  if (z && z.etag === etag) return z.promise
+  if (z) { zipped.delete(key); zippedBytes -= z.size }
+  z = { etag, size: 0 }
+  z.promise = readFile(file).then((buf) => compress(buf, encoding, true)).then((buf) => {
+    z.size = buf.length
+    zippedBytes += buf.length
+    for (const [k, old] of zipped) { // the oldest copies go first when the cache is full
+      if (zippedBytes <= ZIP_CACHE_MAX_BYTES || old === z) break
+      zipped.delete(k); zippedBytes -= old.size
+    }
+    return buf
+  })
+  z.promise.catch(() => { if (zipped.get(key) === z) zipped.delete(key) })
+  zipped.set(key, z)
+  return z.promise
+}
+const etagOf = (info) => `"${info.size.toString(16)}-${Math.floor(info.mtimeMs).toString(16)}"`
+
+/** A static file: 304 when the browser's copy is current, compressed when it is text, streamed otherwise. */
 async function sendFile (res, file, extraHeaders = {}) {
   let info
   try { info = await stat(file) } catch { return send(res, 404, 'Not found', { 'Content-Type': 'text/plain' }) }
   if (info.isDirectory()) return sendFile(res, join(file, 'index.html'), extraHeaders)
-  const etag = `"${info.size.toString(16)}-${info.mtimeMs.toString(16)}"`
-  res.writeHead(200, {
-    'Content-Type': MIME[extname(file).toLowerCase()] ?? 'application/octet-stream',
-    'Content-Length': info.size, 'Cache-Control': 'no-cache', ETag: etag, 'X-Content-Type-Options': 'nosniff', ...extraHeaders
-  })
-  createReadStream(file).pipe(res)
+  if (res.orbixAnswered) return
+  res.orbixAnswered = true
+  const type = MIME[extname(file).toLowerCase()] ?? 'application/octet-stream'
+  const etag = etagOf(info)
+  const textual = COMPRESSIBLE.test(type)
+  const headers = { 'Content-Type': type, 'Cache-Control': 'no-cache', ETag: etag, 'X-Content-Type-Options': 'nosniff', ...(textual ? { Vary: 'Accept-Encoding' } : {}), ...extraHeaders }
+  const head = res.req.method === 'HEAD'
+  if (res.req.headers['if-none-match'] === etag) { res.writeHead(304, headers); res.end(); return }
+  const encoding = textual && info.size >= MIN_COMPRESS_BYTES && pickEncoding(res.req)
+  if (encoding) {
+    try {
+      const buf = await zippedCopy(file, etag, encoding)
+      res.writeHead(200, { ...headers, 'Content-Encoding': encoding, 'Content-Length': buf.length })
+      res.end(head ? undefined : buf)
+      return
+    } catch { /* could not compress: send it as it is */ }
+  }
+  res.writeHead(200, { ...headers, 'Content-Length': info.size })
+  if (head) { res.end(); return }
+  createReadStream(file).on('error', () => res.destroy()).pipe(res)
 }
 
 /** /home = the sign-in page, with the real sign-in script added (login.html itself is unchanged for the website copy). */
@@ -234,6 +289,8 @@ async function route (req, res) {
   if (await teamApi(req, res, path, method, userOf(req).user)) return
   if (await loopsApi.handle(req, res, path, method, userOf(req).user)) return
   if (await connectionsApi.handle(req, res, path, method, userOf(req).user)) return
+  if (await dataSourcesApi.handle(req, res, path, method, userOf(req).user)) return
+  if (await processRecordsApi.handle(req, res, path, method, userOf(req).user)) return
   if (await adminApi(req, res, path, method, url, userOf(req).user)) return
   if (method !== 'GET' && method !== 'HEAD') return send(res, 405, 'Method not allowed')
   if (PROTECTED.some((re) => re.test(path))) {
@@ -266,13 +323,19 @@ const server = createServer((req, res) => {
     if (err.status) return json(res, err.status, { error: err.message })
     // invite link codes never go into the log
     log(`error ${req.method} ${String(req.url).replace(/\/api\/invite\/[\w-]+/, '/api/invite/<code>')}: ${err.stack ?? err.message}`)
-    if (!res.headersSent) json(res, 500, { error: 'Something went wrong on the server. Try again.' })
+    if (!res.headersSent && !res.orbixAnswered) json(res, 500, { error: 'Something went wrong on the server. Try again.' })
   })
 })
 
 server.listen(PORT, '::', () => {
+  // Compress the big pages now, in the background, so the first person to open them does not wait.
+  for (const f of ['studio.html', 'index.html', 'plant.html', 'trace.html', 'mnt/index.html', 'mnt/legacy.html']) {
+    const file = join(APP, f)
+    stat(file).then((info) => Promise.all(['br', 'gzip'].map((e) => zippedCopy(file, etagOf(info), e)))).catch(() => {})
+  }
   log(`MyOrbix on http://localhost:${PORT}  (app: ${APP}, central DB: ${cfg.centralDb})`)
   log(captcha ? `reCAPTCHA on for the request forms${captcha.isTest ? ' (Google TEST keys - always pass; put real keys in orbix.properties before go-live)' : ''}` : 'reCAPTCHA off: no keys in orbix.properties')
+  log(SECRET_KEY_SET ? 'data connection passwords: stored encrypted (orbix.secret.key)' : 'WARNING: orbix.secret.key is not set in orbix.properties - data connection passwords cannot be saved until it is')
   if (!process.env.MYORBIX_PUBLIC_URL) log(`note: MYORBIX_PUBLIC_URL is not set; invite e-mail links use ${PUBLIC_URL}. Set it to the live https address on the real server.`)
 })
 
@@ -294,6 +357,7 @@ async function startMail () {
 }
 startMail().catch((err) => log(`mail: not started - ${err.message}`))
 
-const shutdown = () => server.close(async () => { mailWorker?.stop(); await central.end(); await customerPools.closeAll(); process.exit(0) })
+const shutdown = () => { userSessions.flush(); saSessions.flush(); closeServer() }
+const closeServer = () => server.close(async () => { mailWorker?.stop(); await closePlantPools(); await central.end(); await customerPools.closeAll(); process.exit(0) })
 process.on('SIGINT', shutdown)
 process.on('SIGTERM', shutdown)

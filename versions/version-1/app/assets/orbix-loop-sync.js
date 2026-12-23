@@ -115,9 +115,18 @@
   el.setAttribute('role', 'status');
   document.head.insertAdjacentHTML('beforeend', '<style>#oxLoopBar{position:fixed;left:12px;bottom:40px;z-index:60;display:flex;align-items:center;gap:10px;' +
     'background:#fff;border:1px solid #D0D5DD;border-radius:6px;padding:6px 8px 6px 12px;font:12.5px/1.2 Inter,system-ui,sans-serif;color:#344054;box-shadow:0 2px 8px rgba(16,24,40,.12)}' +
-    '#oxLoopBar b{color:#101828}#oxLoopBar .ox-s{color:#667085}#oxLoopBar .ox-w{color:#B42318}#oxLoopBar button{font:600 12.5px Inter,system-ui,sans-serif;padding:5px 12px;border-radius:5px;' +
+    '#oxLoopBar b{color:#101828;white-space:nowrap}#oxLoopBar .ox-s{color:#667085}#oxLoopBar .ox-w{color:#B42318}#oxLoopBar button{font:600 12.5px Inter,system-ui,sans-serif;padding:5px 12px;border-radius:5px;' +
     'border:1px solid #4D6B1F;background:#5F7B17;color:#fff;cursor:pointer}#oxLoopBar button:disabled{opacity:.55;cursor:default}' +
+    /* 23 Dec: starts as a small chip (status dot + version); opens on click, closes with × */
+    '#oxLoopBar.ox-min{padding:0;gap:0;border-radius:999px}#oxLoopBar .ox-chip{display:flex;align-items:center;gap:7px;border:0;background:none;color:#344054;font:600 12px Inter,system-ui,sans-serif;padding:6px 12px;border-radius:999px;cursor:pointer}' +
+    '#oxLoopBar .ox-chip:hover{background:#F2F4F7}#oxLoopBar .ox-dot{width:8px;height:8px;border-radius:50%;background:#12B76A;flex:none}#oxLoopBar .ox-dot.busy{background:#F79009}#oxLoopBar .ox-dot.bad{background:#D92D20}' +
+    '#oxLoopBar .ox-x{border:0;background:none;color:#667085;font:16px/1 system-ui,sans-serif;padding:2px 4px;margin-left:-2px;cursor:pointer;border-radius:4px}#oxLoopBar .ox-x:hover{background:#F2F4F7;color:#101828}' +
+    '#oxLoopBar :focus-visible{outline:2px solid #7C9C24;outline-offset:1px}' +
     '</style>');
+  var OPEN_KEY = 'orbix-loopbar-open';
+  var barOpen = false;
+  try { barOpen = localStorage.getItem(OPEN_KEY) === '1'; } catch (e) { /* closed */ }
+  function setOpen(v) { barOpen = v; try { localStorage.setItem(OPEN_KEY, v ? '1' : '0'); } catch (e) { /* ignore */ } bar(); var f = document.getElementById(v ? 'oxLoopX' : 'oxLoopChip'); if (f) f.focus(); }
   function bar() {
     var pub = st.pub ? 'Published v' + st.pub.version + (st.pub.on ? ' · ' + when(st.pub.on) : '') : 'Not published yet';
     var draft = '';
@@ -127,9 +136,39 @@
         : st.timer || meta().unsynced ? 'Unsaved changes'
         : st.draftOn ? 'Draft saved ' + when(st.draftOn) : 'No draft yet';
     }
-    el.innerHTML = '<b>' + esc(lineName) + '</b><span class="ox-s">' + (draft ? draft + ' · ' : '') + esc(pub) + '</span>' +
-      (C.canEdit ? '<button type="button" id="oxPublish"' + (st.publishing || !st.loaded ? ' disabled' : '') + '>' + (st.publishing ? 'Publishing…' : 'Publish') + '</button>' : '');
+    var dot = st.err ? 'bad' : (C.canEdit && (st.pushing || st.timer || meta().unsynced)) || st.publishing ? 'busy' : '';
+    var plain = lineName + ' · ' + (draft ? draft.replace(/<[^>]+>/g, '') + ' · ' : '') + pub;
+    el.className = barOpen ? '' : 'ox-min';
+    if (!barOpen) {
+      el.innerHTML = '<button type="button" class="ox-chip" id="oxLoopChip" aria-expanded="false" title="' + esc(plain) + ' · click to show"><span class="ox-dot ' + dot + '"></span>' +
+        esc(st.pub ? 'v' + st.pub.version : 'Draft') + '</button>';
+      document.getElementById('oxLoopChip').onclick = function () { setOpen(true); };
+      return;
+    }
+    el.innerHTML = '<span class="ox-dot ' + dot + '"></span><b>' + esc(lineName) + '</b><span class="ox-s">' + (draft ? draft + ' · ' : '') + esc(pub) + '</span>' +
+      (C.canEdit ? '<button type="button" id="oxPublish"' + (st.publishing || !st.loaded ? ' disabled' : '') + '>' + (st.publishing ? 'Publishing…' : 'Publish') + '</button>' : '') +
+      '<button type="button" class="ox-x" id="oxLoopX" aria-expanded="true" aria-label="Hide" title="Hide">×</button>';
     var b = document.getElementById('oxPublish'); if (b) b.onclick = publish;
+    document.getElementById('oxLoopX').onclick = function () { setOpen(false); };
+  }
+
+  /* ---- people without the edit right: only the published view (23 Dec) ----
+     They open straight into Publish view and cannot leave it (no Exit; Esc and leaving full screen do nothing).
+     The side bar button (#oxHd, added by the MyOrbix shell) still shows the side bar with the pages their role allows. */
+  var VIEW_ONLY = !!window.ORBIX_VIEW_ONLY;
+  function lockPublished() {
+    if (!VIEW_ONLY || typeof setPresent !== 'function') return;
+    document.body.classList.add('ox-viewonly');
+    if (!(typeof PRESENT !== 'undefined' && PRESENT)) try { setPresent(true); } catch (e) { /* the Studio is not ready */ }
+    document.body.classList.add('ox-ready');
+  }
+  if (VIEW_ONLY && typeof window.setPresent === 'function') {
+    document.head.insertAdjacentHTML('beforeend', '<style>body.ox-viewonly #pExit,body.ox-viewonly #pExit2,body.ox-viewonly .pexit{display:none!important}' +
+      'html.ox-viewonly-wait body:not(.ox-ready){visibility:hidden}</style>');
+    document.documentElement.classList.add('ox-viewonly-wait'); // no flash of the editor before the published view opens
+    var studioSetPresent = window.setPresent;
+    window.setPresent = function (on) { if (!on && VIEW_ONLY) return; return studioSetPresent.apply(this, arguments); };
+    setTimeout(lockPublished, 8000); // whatever happens with the server, never leave the page hidden
   }
 
   /* ---- open the line's loop ---- */
@@ -149,8 +188,10 @@
       else { blank(); try { localStorage.removeItem(LS); } catch (e) { /* storage blocked */ } setMeta({ t: Date.now(), unsynced: false }); }
       setMode(!C.canEdit || DOC.blocks.length ? 'monitor' : 'design', true); // as the Studio opens a saved loop
       emptyCard(); bar();
+      lockPublished();
     }).catch(function (e) {
       st.loaded = true; st.err = e.message; bar();
+      lockPublished();
       toast('Could not open the loop from the server (' + e.message + '). Showing the copy kept in this browser.');
     });
   }
