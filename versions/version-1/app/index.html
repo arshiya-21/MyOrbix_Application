@@ -272,6 +272,8 @@ function show(v) {
   document.querySelectorAll('.view').forEach(function (s) { s.classList.toggle('on', s.id === 'v-' + v) });
   
   var f = document.getElementById('app'); if (v === 'cockpit' && !f.src) { var cl=document.getElementById('ckl'); f.onload = function(){ if(cl) cl.classList.add('done'); studio(function(){}) }; f.src = f.dataset.src; }
+  /* 23 Dec: back on Process View while the Studio is still in Publish view (people without the edit right stay in it) */
+  if (v === 'cockpit') try { var sw = f.contentWindow; if (sw && sw.document && sw.document.body && sw.document.body.classList.contains('present')) setPub(true) } catch (e) {}
 }
 document.querySelectorAll('.mod').forEach(function (m) { m.onclick = function () { exitAdm(); if (m.dataset.v === 'cockpit') { document.body.classList.remove('hb-open'); hbLabel() } else endPub(); show(m.dataset.v) } });
 /* Maintenance as its own top tab (outside the loop) */
@@ -1686,6 +1688,8 @@ html body aside.rail .xr.xr .xcol:hover{background:#F2F4F7!important;color:#1018
       {k:'pa-opt',t:'Optimization',ic:'target',acc:'pa',soon:'Recommended set points that reduce rejection and energy for each product.'}]},
     {k:'dm',t:'Data Management',ic:'db',acc:['io','masters'],items:[
       {k:'dm-int',t:'Data Integration',ic:'link',page:'io'},
+      /* 23 Dec: under Data Management; the line's plant databases; every connection here is a data source in Process View › Data › Data sources */
+      {k:'dm-conn',t:'Data Connection',ic:'db',acc:'admin',adminOnly:true,go:function(){ if(window.ORBIX_CONN_OPEN) window.ORBIX_CONN_OPEN() }},
       {k:'dm-qual',t:'Data Quality',ic:'shield',acc:'io',soon:'Missing, frozen and out-of-range tags, and manual entries that are late.'},
       {k:'dm-store',t:'Data Storage',ic:'archive',acc:'io',soon:'Where plant data is kept, for how long, and how much space it uses.'},
       {k:'dm-master',t:'Master Data',ic:'grid',page:'setup'}]},
@@ -1704,7 +1708,7 @@ html body aside.rail .xr.xr .xcol:hover{background:#F2F4F7!important;color:#1018
   /* 17 Dec: only entries that open a real page are shown. Planned entries keep their 'soon' text here;
      set SHOW_PLANNED to true to show them again with a "coming soon" page. */
   var SHOW_PLANNED=false;
-  function itemAcc(i){ if(i.soon&&!SHOW_PLANNED) return false; if(i.page) return acc(i.page); if(i.acc) return acc(i.acc); if(i.sub) return i.sub.some(itemAcc); return true }
+  function itemAcc(i){ if(i.soon&&!SHOW_PLANNED) return false; if(i.adminOnly&&!(window.ORBIX_CUSTOMER&&window.ORBIX_CUSTOMER.isAdmin)) return false; if(i.page) return acc(i.page); if(i.acc) return acc(i.acc); if(i.sub) return i.sub.some(itemAcc); return true }
 
   /* actions */
   function twin(factory){ var b=document.querySelector('aside.rail .xit[data-m="cockpit"]'); if(b) b.click(); setTimeout(function(){ var v=document.getElementById('v-cockpit'); if(!v||!v.classList.contains('on')) return; if(factory) v.classList.add('plant-on'); else if(window.ORBIX_PLANT) window.ORBIX_PLANT('loop'); else v.classList.remove('plant-on') },60) }
@@ -1716,7 +1720,7 @@ html body aside.rail .xr.xr .xcol:hover{background:#F2F4F7!important;color:#1018
     window.show('soon'); soonV.dataset.k=i.k; setTitle(i.g.t) }
   /* activity log (super admin -> customer -> Activity): which module was opened; only names, never data */
   function report(i){ if(!window.ORBIX_CUSTOMER) return; try{ fetch('/api/activity',{method:'POST',credentials:'same-origin',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({module:(i.g&&i.g.t)||'',page:i.t||i.k})}).catch(function(){}) }catch(e){} }
-  function open(i){ if(!itemAcc(i)){ return } report(i); if(i.k==='dm-int'&&window.ORBIX_CONN_OPEN&&window.ORBIX_CONN_OPEN()){ /* 22 Dec: company admin gets Plant connections */ } else if(i.page){ if(window.ORBIX_MNT_GO) window.ORBIX_MNT_GO(i.page) } else if(i.go) i.go(); else if(i.soon) soon(i); closeFly(); setTimeout(sync,150); setTimeout(sync,900) }
+  function open(i){ if(!itemAcc(i)){ return } report(i); if(i.page){ if(window.ORBIX_MNT_GO) window.ORBIX_MNT_GO(i.page) } else if(i.go) i.go(); else if(i.soon) soon(i); closeFly(); setTimeout(sync,150); setTimeout(sync,900) }
 
   /* state: which groups are open */
   var OPEN={dt:true,ap:true,'ap-mnt':true,pa:true,dm:true,ad:true}; try{ var sv=JSON.parse(localStorage.getItem('oxNavOpen')||'null'); if(sv) OPEN=sv }catch(e){}
@@ -1754,7 +1758,7 @@ html body aside.rail .xr.xr .xcol:hover{background:#F2F4F7!important;color:#1018
   function where(){ var v=document.querySelector('.view.on'), id=v?v.id:'';
     if(id==='v-cockpit') return v.classList.contains('plant-on')?'dt-factory':'dt-process';
     if(id==='v-ploop') return 'dt-factory';
-    if(id==='v-conn') return 'dm-int';
+    if(id==='v-conn') return 'dm-conn';
     if(id==='v-trace') return 'ad-plant';   /* Component traceability lives under Administration › MyOrbix Engine */ if(id==='v-data') return 'dm-src'; if(id==='v-admin') return 'ad-plant'; if(id==='v-soon') return soonV.dataset.k||'';
     if(id==='v-sadm') return {users:'ad-users',access:'ad-users',info:'ad-info',holidays:'ad-hol'}[window.__admPage]||'ad-users';
     if(id==='v-adusr'){ try{ var ot=document.getElementById('auF').contentDocument.documentElement.dataset.onlyTab; return ot==='roles'?'ad-roles':ot==='users'?'ad-users':'ad-plant' }catch(e){ return 'ad-users' } }

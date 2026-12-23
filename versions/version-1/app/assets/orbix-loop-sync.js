@@ -110,6 +110,25 @@
     }).catch(function (e) { toast(e.message); }).then(function () { st.publishing = false; });
   }
 
+  /* ---- people without the edit right: only the published view (23 Dec) ----
+     They open straight into Publish view and cannot leave it (no Exit; Esc and leaving full screen do nothing).
+     The side bar button (#oxHd, added by the MyOrbix shell) still shows the side bar with the pages their role allows. */
+  var VIEW_ONLY = !!window.ORBIX_VIEW_ONLY;
+  function lockPublished() {
+    if (!VIEW_ONLY || typeof setPresent !== 'function') return;
+    document.body.classList.add('ox-viewonly');
+    if (!(typeof PRESENT !== 'undefined' && PRESENT)) try { setPresent(true); } catch (e) { /* the Studio is not ready */ }
+    document.body.classList.add('ox-ready');
+  }
+  if (VIEW_ONLY && typeof window.setPresent === 'function') {
+    document.head.insertAdjacentHTML('beforeend', '<style>body.ox-viewonly #pExit,body.ox-viewonly #pExit2,body.ox-viewonly .pexit{display:none!important}' +
+      'html.ox-viewonly-wait body:not(.ox-ready){visibility:hidden}</style>');
+    document.documentElement.classList.add('ox-viewonly-wait'); // no flash of the editor before the published view opens
+    var studioSetPresent = window.setPresent;
+    window.setPresent = function (on) { if (!on && VIEW_ONLY) return; return studioSetPresent.apply(this, arguments); };
+    setTimeout(lockPublished, 8000); // whatever happens with the server, never leave the page hidden
+  }
+
   /* ---- the Studio's own buttons: Save (and Ctrl+S) also saves on the server; Publish also publishes ---- */
   function hookButtons() {
     if (!C.canEdit) return;
@@ -139,8 +158,10 @@
       else { blank(); try { localStorage.removeItem(LS); } catch (e) { /* storage blocked */ } setMeta({ t: Date.now(), unsynced: false }); }
       setMode(!C.canEdit || DOC.blocks.length ? 'monitor' : 'design', true); // as the Studio opens a saved loop
       emptyCard();
+      lockPublished();
     }).catch(function (e) {
       st.loaded = true; st.err = e.message;
+      lockPublished();
       toast('Could not open the loop from the server (' + e.message + '). Showing the copy kept in this browser.');
     });
   }

@@ -1,5 +1,26 @@
 // Small HTTP helpers: cookies, JSON bodies, safe static paths, a login rate limit.
 import { normalize, join, sep } from 'node:path'
+import { brotliCompress, gzip, constants as Z } from 'node:zlib'
+import { promisify } from 'node:util'
+
+const brotli = promisify(brotliCompress)
+const gzipAsync = promisify(gzip)
+/** Text worth compressing: pages, scripts, styles, JSON, SVG. */
+export const COMPRESSIBLE = /^(text\/|application\/(json|javascript|xml)|image\/svg\+xml)/i
+export const MIN_COMPRESS_BYTES = 1024
+
+/** 'br', 'gzip' or null, from the browser's Accept-Encoding. */
+export function pickEncoding (req) {
+  const a = String(req?.headers?.['accept-encoding'] ?? '')
+  return /\bbr\b/.test(a) ? 'br' : /\bgzip\b/.test(a) ? 'gzip' : null
+}
+
+/** Compresses off the main thread. `strong` for files kept in memory (compressed once), fast for answers made per request. */
+export function compress (buf, encoding, strong = false) {
+  return encoding === 'br'
+    ? brotli(buf, { params: { [Z.BROTLI_PARAM_QUALITY]: strong ? 7 : 4, [Z.BROTLI_PARAM_SIZE_HINT]: buf.length } })
+    : gzipAsync(buf, { level: strong ? 7 : 5 })
+}
 
 export const MAX_BODY = 16 * 1024
 
@@ -130,9 +151,30 @@ export function createRateLimit ({ max, windowMs }) {
   }
 }
 
+/** Sends an answer; text of MIN_COMPRESS_BYTES or more goes compressed when the browser accepts it. */
 export function send (res, status, body, headers = {}) {
-  res.writeHead(status, { 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', ...headers })
-  res.end(body)
+  // compressing takes a moment: a second answer started meanwhile (an error after the first) is dropped
+  if (res.orbixAnswered || res.headersSent) return
+  res.orbixAnswered = true
+  const h = { 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', ...headers }
+  const size = body == null ? 0 : typeof body === 'string' ? Buffer.byteLength(body) : body.length
+  const encoding = size >= MIN_COMPRESS_BYTES && !h['Content-Encoding'] && COMPRESSIBLE.test(h['Content-Type'] ?? '') && pickEncoding(res.req)
+  if (!encoding) {
+    res.writeHead(status, h)
+    res.end(body)
+    return
+  }
+  compress(Buffer.from(body), encoding).then(
+    (z) => {
+      if (res.headersSent || res.destroyed) return
+      res.writeHead(status, { ...h, 'Content-Encoding': encoding, Vary: 'Accept-Encoding', 'Content-Length': z.length })
+      res.end(z)
+    },
+    () => {
+      if (res.headersSent || res.destroyed) return
+      res.writeHead(status, h)
+      res.end(body)
+    })
 }
 
 export const sendJson = (res, status, obj, headers = {}) =>

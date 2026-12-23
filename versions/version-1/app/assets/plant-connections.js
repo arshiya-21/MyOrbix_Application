@@ -1,7 +1,8 @@
-/* MyOrbix 22 Dec · Data Integration → Plant connections (company admin only).
-   The databases MyOrbix may read plant data from, kept per foundry line in the customer's database (db_connection).
+/* MyOrbix 22 Dec · Data Management → Data Connection (company admin only; was Data Integration → Plant connections until 23 Dec).
+   Every connection of a line is offered in Process View › Data › Data sources for that line (data-sources-api.mjs).
+   The databases MyOrbix may read plant data from, kept in the customer's database (data_source).
    Talks to /api/connections/<line>. The server never sends a password, SSH key or passphrase back: the form shows
-   only whether one is set. Opened by the app menu through window.ORBIX_CONN_OPEN(); others keep Import / Export. */
+   only whether one is set. Opened by the app menu (Data Management › Data Connection) and by the Studio through window.ORBIX_CONN_OPEN(). */
 (function () {
   'use strict';
   var C = window.ORBIX_CUSTOMER;
@@ -15,6 +16,8 @@
   var lineName = function () { return window.ORBIX_LINE_NAME ? window.ORBIX_LINE_NAME() : ''; };
   var engineLabel = function (id) { var e = ENGINES.filter(function (x) { return x.id === id; })[0]; return e ? e.label : id; };
 
+  /* 23 Dec: when the sign-in has ended, go to the sign-in page (and come back here) instead of showing "Sign in first." */
+  function signedOut() { try { sessionStorage.setItem('orbix_out', '1'); var t = window.top || window; t.location.href = '/home?next=' + encodeURIComponent(t.location.pathname.replace(/^\//, '') + t.location.search); } catch (e) { /* cross-frame */ } }
   function api(path, opt) {
     opt = opt || {};
     return fetch('/api/connections' + path, {
@@ -23,6 +26,7 @@
       body: opt.body ? JSON.stringify(opt.body) : undefined
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) {
+        if (r.status === 401) signedOut();
         if (!r.ok) throw new Error(j.error || 'The server did not answer. Try again.');
         return j;
       });
@@ -38,8 +42,8 @@
       '#v-conn .cxh p{margin:4px 0 0;color:#5B6678}.cx-tabs{display:flex;border:1px solid #D0D5DD;border-radius:8px;overflow:hidden;background:#fff}' +
       '.cx-tabs button{font:600 13px Inter,system-ui,sans-serif;padding:8px 14px;border:0;background:#fff;color:#344054;cursor:pointer}.cx-tabs button+button{border-left:1px solid #D0D5DD}' +
       '.cx-tabs button[aria-pressed="true"]{background:#0B1320;color:#fff}' +
-      '.cx-warn{display:flex;gap:10px;align-items:flex-start;background:#FFFAEB;border:1px solid #FEDF89;color:#7A2E0E;border-radius:8px;padding:10px 12px;font-size:13px;margin-bottom:14px}' +
-      '.cx-warn b{font-weight:600}.cx-bar{display:flex;align-items:center;gap:10px;margin-bottom:10px}.cx-bar .cx-n{color:#667085;font-size:13px;margin-right:auto}' +
+      '.cx-note{display:flex;gap:8px;align-items:center;color:#475467;font-size:13px;margin:0 0 14px}.cx-note svg{flex:none;color:#067647}' +
+      '.cx-note b{font-weight:600;color:#344054}.cx-bar{display:flex;align-items:center;gap:10px;margin-bottom:10px}.cx-bar .cx-n{color:#667085;font-size:13px;margin-right:auto}' +
       '.cxb{font:600 13px Inter,system-ui,sans-serif;border-radius:7px;padding:7px 12px;border:1px solid #D0D5DD;background:#fff;color:#344054;cursor:pointer;white-space:nowrap}' +
       '.cxb:hover{background:#F9FAFB}.cxb.pri{background:#0B1320;border-color:#0B1320;color:#fff}.cxb.pri:hover{background:#1D2939}.cxb.dan{color:#B42318}.cxb.dan:hover{background:#FEF3F2}' +
       '.cxb:disabled{opacity:.55;cursor:default}.cxb.sm{padding:4px 9px;font-size:12px}.cxb:focus-visible,.cx-tabs button:focus-visible{outline:2px solid #7C9C24;outline-offset:1px}' +
@@ -55,7 +59,7 @@
       '.cx-dlg header h3{margin:0;font:600 16px Inter,system-ui,sans-serif;flex:1}.cx-dlg header button{border:0;background:none;font-size:18px;cursor:pointer;color:#667085}' +
       '.cx-dlg .bd{padding:16px 20px;max-height:min(66vh,620px);overflow:auto}.cx-dlg footer{padding:12px 20px;border-top:1px solid #EAECF0;display:flex;gap:8px;align-items:center}' +
       '.cx-dlg footer .sp{flex:1}.cx-g{display:grid;grid-template-columns:140px 1fr;gap:10px 12px;align-items:center}' +
-      '.cx-g label{font-size:13px;color:#344054;font-weight:500}.cx-g input[type=text],.cx-g input[type=password],.cx-g input[type=number],.cx-g select,.cx-g textarea{font:13px Inter,system-ui,sans-serif;border:1px solid #D0D5DD;border-radius:6px;padding:7px 9px;width:100%;box-sizing:border-box;background:#fff;color:#101828}' +
+      '.cx-g input.cx-secret{-webkit-text-security:disc}.cx-g label{font-size:13px;color:#344054;font-weight:500}.cx-g input[type=text],.cx-g input[type=password],.cx-g input[type=number],.cx-g select,.cx-g textarea{font:13px Inter,system-ui,sans-serif;border:1px solid #D0D5DD;border-radius:6px;padding:7px 9px;width:100%;box-sizing:border-box;background:#fff;color:#101828}' +
       '.cx-g textarea{font-family:"JetBrains Mono",Consolas,monospace;font-size:11px;min-height:84px;resize:vertical}' +
       '.cx-g input:focus-visible,.cx-g select:focus-visible,.cx-g textarea:focus-visible{outline:2px solid #7C9C24;outline-offset:0;border-color:#7C9C24}' +
       '.cx-g .hp{grid-column:2;font-size:12px;color:#667085;margin-top:-4px}.cx-g .row{display:flex;gap:8px;align-items:center}.cx-g .chk{display:flex;gap:8px;align-items:center;font-size:13px;color:#344054}' +
@@ -73,14 +77,12 @@
     css();
     view = document.createElement('section');
     view.className = 'view'; view.id = 'v-conn';
-    view.innerHTML = '<div class="ph"><div class="cxh"><div><small>Data Management · Data Integration</small><h2>Plant connections</h2>' +
-      '<p>Databases MyOrbix reads plant data from, for <b class="cx-line"></b>. Only the company admin sees this page.</p></div>' +
-      '<div class="cx-tabs" role="group" aria-label="Data Integration"><button type="button" aria-pressed="true">Plant connections</button><button type="button" data-io>Import / Export</button></div></div>' +
-      '<div class="cx-warn" role="note"><span aria-hidden="true">⚠</span><span><b>Passwords are stored without encryption in this version.</b> Use a database account that can only read data, and never your plant\'s admin account.</span></div>' +
+    view.innerHTML = '<div class="ph"><div class="cxh"><div><small>Data Management</small><h2>Data Connection</h2>' +
+      '<p>Plant databases MyOrbix reads live values from, for <b class="cx-line"></b>. Each one is offered in <b>Process View › Data › Data sources</b> for this line. Only the company admin sees this page.</p></div></div>' +
+      '<p class="cx-note"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span><b>Passwords and SSH keys are stored encrypted.</b> MyOrbix only reads plant data; use a read-only database account.</span></p>' +
       '<div class="cx-bar"><span class="cx-n" aria-live="polite"></span><button type="button" class="cxb pri" data-add>+ Add connection</button></div><div class="cx-body"></div></div>';
     var anchor = document.getElementById('v-admin');
     (anchor ? anchor.parentNode : document.body).insertBefore(view, anchor);
-    view.querySelector('[data-io]').onclick = function () { if (window.ORBIX_MNT_GO) window.ORBIX_MNT_GO('io'); };
     view.querySelector('[data-add]').onclick = function () { openForm(null); };
     view.querySelector('.cx-body').addEventListener('click', onRowClick);
     return view;
@@ -94,13 +96,21 @@
       : '<span class="cx-st bad" title="' + esc(c.lastTest.error || '') + '"><i></i>Failed <small>' + esc(when) + '</small></span>';
   }
 
+  /** Process View frames reload their data sources, so a change here shows there at once. */
+  function notifyStudio() {
+    [].forEach.call(document.querySelectorAll('iframe'), function (f) {
+      try { var w = f.contentWindow; if (w && typeof w.ORBIX_SOURCES_RELOAD === 'function') w.ORBIX_SOURCES_RELOAD(); } catch (e) { /* not ours */ }
+    });
+  }
+
   function render() {
     var v = build();
+    setTimeout(notifyStudio, 0);
     v.querySelector('.cx-line').textContent = lineName() || 'this line';
     v.querySelector('.cx-n').textContent = LIST.length ? LIST.length + (LIST.length === 1 ? ' connection' : ' connections') : '';
     var body = v.querySelector('.cx-body');
     if (!LIST.length) {
-      body.innerHTML = '<div class="cx-empty"><b>No plant connections for ' + esc(lineName() || 'this line') + ' yet</b>Add the database this line\'s readings come from.</div>';
+      body.innerHTML = '<div class="cx-empty"><b>No data connections for ' + esc(lineName() || 'this line') + ' yet</b>Add the database this line\'s readings come from. It then appears in Process View › Data › Data sources.</div>';
       return;
     }
     body.innerHTML = '<table class="cx-tbl"><thead><tr><th>Name</th><th>Type</th><th>Host</th><th>Database</th><th>User</th><th>Last test</th><th><span class="sr" style="position:absolute;left:-9999px">Actions</span></th></tr></thead><tbody>' +
@@ -154,7 +164,7 @@
     return d;
   }
   function say(msg) {
-    var d = dialog('Plant connections', '<p style="margin:0"></p>', '<span class="sp"></span><button type="button" class="cxb pri" data-ok>OK</button>');
+    var d = dialog('Data Connection', '<p style="margin:0"></p>', '<span class="sp"></span><button type="button" class="cxb pri" data-ok>OK</button>');
     d.querySelector('.bd p').textContent = msg;
     d.querySelector('[data-ok]').onclick = function () { d.close(); };
   }
@@ -198,14 +208,14 @@
       '<label for="cxH">Host</label><div class="row"><input type="text" id="cxH" placeholder="server name or IP address" autocomplete="off" spellcheck="false"><label for="cxP" style="flex:none">Port</label><input type="number" id="cxP" min="1" max="65535" style="width:96px"></div>' +
       '<label for="cxD">Database</label><input type="text" id="cxD" autocomplete="off" spellcheck="false">' +
       '<label for="cxU">User name</label><input type="text" id="cxU" autocomplete="off" spellcheck="false">' +
-      '<label for="cxW">Password</label><input type="password" id="cxW" autocomplete="new-password" placeholder="' + (c && c.hasPassword ? 'Password set: leave blank to keep it' : '') + '">' +
+      '<label for="cxW">Password</label><input type="password" id="cxW" class="cx-secret" autocomplete="new-password" data-1p-ignore data-lpignore="true" data-form-type="other" placeholder="' + (c && c.hasPassword ? 'Password set: leave blank to keep it' : '') + '">' +
       (c && c.hasPassword ? '<span></span><label class="chk"><input type="checkbox" id="cxWc"> Remove the saved password</label>' : '') +
-      '<span></span><label class="chk"><input type="checkbox" id="cxT"> Encrypt the connection (TLS)</label>' +
+      '<span></span><label class="chk"><input type="checkbox" id="cxT"> Encrypt the connection (TLS) <span style="color:#667085;font-weight:400">· recommended; turn off only if the plant server has no TLS</span></label>' +
       '<div class="cx-sec">SSH tunnel</div><span></span><label class="chk"><input type="checkbox" id="cxS"' + (t ? ' checked' : '') + '> Connect through an SSH jump box</label>' +
       '<div style="display:contents" id="cxSs"><label for="cxSh">SSH host</label><div class="row"><input type="text" id="cxSh" autocomplete="off" spellcheck="false"><label for="cxSp" style="flex:none">Port</label><input type="number" id="cxSp" min="1" max="65535" value="22" style="width:96px"></div>' +
       '<label for="cxSu">SSH user</label><input type="text" id="cxSu" autocomplete="off" spellcheck="false">' +
       '<label for="cxSk">Private key</label><textarea id="cxSk" spellcheck="false" placeholder="' + (t && t.hasKey ? 'Key saved: paste a new one only to replace it' : 'Paste the whole key file, with its BEGIN and END lines') + '"></textarea>' +
-      '<label for="cxSx">Key passphrase</label><input type="password" id="cxSx" autocomplete="new-password" placeholder="' + (t && t.hasPassphrase ? 'Passphrase set: leave blank to keep it' : 'only if the key has one') + '">' +
+      '<label for="cxSx">Key passphrase</label><input type="password" id="cxSx" class="cx-secret" autocomplete="new-password" data-1p-ignore data-lpignore="true" data-form-type="other" placeholder="' + (t && t.hasPassphrase ? 'Passphrase set: leave blank to keep it' : 'only if the key has one') + '">' +
       (c && t ? '<span></span><div><button type="button" class="cxb sm" id="cxGen">Generate a new key pair</button><div id="cxPub">' + (t.publicKey ? '<div class="cx-pub"></div>' : '') + '</div></div>' : '') +
       '</div></div>';
   }
@@ -216,6 +226,7 @@
     var $ = function (id) { return d.querySelector('#' + id); };
     var err = d.querySelector('.cx-err'), res = d.querySelector('.cx-res');
     var eng = $('cxE');
+    if (!c) $('cxT').checked = true; // 23 Dec: new connections are encrypted unless turned off
     if (c) {
       $('cxL').value = c.label; eng.value = c.engine; $('cxH').value = c.host; $('cxP').value = c.port; $('cxD').value = c.database; $('cxU').value = c.username; $('cxT').checked = c.useTls;
       if (c.tunnel) { $('cxSh').value = c.tunnel.host; $('cxSp').value = c.tunnel.port || 22; $('cxSu').value = c.tunnel.user; }
@@ -233,6 +244,11 @@
     eng.onchange = function () { engineChanged(false); };
     $('cxS').onchange = tunnelShown;
     engineChanged(true); tunnelShown();
+    // 23 Dec: the browser's password manager offered the user's MyOrbix sign-in here (and would save the plant
+    // password as a MyOrbix login). A text box drawn with dots is not a login field to the browser.
+    if (window.CSS && CSS.supports && CSS.supports('-webkit-text-security', 'disc')) {
+      ['cxW', 'cxSx'].forEach(function (id) { var el = $(id); if (el) { el.type = 'text'; el.autocomplete = 'off'; el.spellcheck = false; } });
+    }
     if ($('cxWc')) $('cxWc').onchange = function () { $('cxW').disabled = this.checked; if (this.checked) $('cxW').value = ''; };
 
     /** The form as the API reads it. Blank secrets are left out, so saved ones are kept. */

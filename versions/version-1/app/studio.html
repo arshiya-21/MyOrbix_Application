@@ -53312,7 +53312,14 @@ document.head.insertAdjacentHTML(
 .as-cond{max-width:360px;font-size:12px;color:var(--muted)}
 .as-crit td{background:#fff7ed}.as-rep{width:64px}
 .as-calc{font-size:12px;color:#475569;margin-top:3px}.as-fx{display:inline-block;background:#6d28d9;color:#fff;border-radius:4px;padding:0 5px;font:700 11px var(--mono)}
-.as-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:8px}.as-bar input#asQ{flex:1;min-width:220px;padding:7px 10px;border:1px solid var(--line);border-radius:8px}
+/* MyOrbix 23 Dec: one height, one border and one focus ring for the whole filter bar (search, zone, checkbox) */
+.as-bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:4px 0 12px}
+.as-bar input#asQ{flex:1 1 300px;min-width:220px;max-width:560px;width:auto;height:38px;box-sizing:border-box;margin:0;padding:0 12px 0 36px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:14px;color:inherit;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23667085' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E") no-repeat 12px center}
+.as-bar #asZ{flex:0 0 auto;width:auto;min-width:190px;height:38px;box-sizing:border-box;margin:0;padding:0 10px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:14px;color:inherit;background-color:#fff;cursor:pointer}
+.as-bar input#asQ:focus,.as-bar #asZ:focus{outline:none;border-color:#7C9C24;box-shadow:0 0 0 3px rgba(124,156,36,.2)}
+.as-bar label{display:inline-flex;align-items:center;gap:8px;height:38px;font-size:14px;white-space:nowrap;cursor:pointer}
+.as-bar label input{width:16px;height:16px;margin:0;accent-color:#7C9C24}
+.as-bar .note{margin-left:auto;white-space:nowrap}
 .as-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;font-size:13px}
 .as-tw{overflow:auto;max-height:52vh}
 </style>`,
@@ -54655,9 +54662,10 @@ window.__PREVIEW_LOOP={"format":"sandman-flowsheet","version":2,"DOC":{"name":"F
 <script src="assets/orbix-cctv-demo.js"></script>
 <script src="assets/orbix-cctv.js?v=2"></script>
 <script src="assets/orbix-trace.js?v=39"></script>
-<script src="assets/orbix-loop-sync.js?v=2"></script>
-<script src="assets/orbix-data-sources.js?v=2"></script>
+<script src="assets/orbix-loop-sync.js?v=4"></script>
+<script src="assets/orbix-data-sources.js?v=5"></script><!-- MyOrbix 23 Dec: Data sources from Data Management › Data Connection, live plant values -->
 <script src="assets/orbix-check-records.js?v=1"></script>
+<script src="assets/orbix-sop-runs.js?v=1"></script>
 <script src="assets/orbix-real-only.js?v=1"></script>
 <script>
 /* MyOrbix 18 Dec: an empty process loop says its own name, and the sample-loop buttons (which open the Sand Loop) are hidden */

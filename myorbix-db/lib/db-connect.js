@@ -1,4 +1,4 @@
-// Reaching a plant database that a company admin registered (Data Integration → Plant connections).
+// Reaching a plant database that a company admin registered (Administration → Data Connection).
 // Modelled on Digital Loop's services/db-connect.js, cut down to what this screen needs:
 //   * test a connection (server version, number of tables, can the account change data?)
 //   * list the tables
@@ -7,7 +7,8 @@
 //     never a plant table;
 //   * nothing stays open: one connection (and SSH tunnel) per question, closed in `finally`;
 //   * short timeouts, so a wrong host says so in seconds.
-// 22 Dec 2026: passwords and SSH keys are stored as typed (encryption decided against for the local demo).
+// 23 Dec 2026: passwords, SSH keys and passphrases are stored encrypted (lib/secret-box.js, orbix.secret.key);
+// connections are made with TLS unless the user turns it off for a plant server that has none.
 import { createServer } from 'node:net'
 import { once } from 'node:events'
 import { lookup } from 'node:dns/promises'
@@ -74,6 +75,7 @@ export function forbiddenAddress (ip, allowLocal) {
  * With an SSH tunnel the database host is reached by the jump box, so the jump box is what is checked.
  */
 export async function checkTarget (row, { allowLocal = false } = {}) {
+  if (row.secret_error) throw new Error(row.secret_error) // a stored password that could not be decrypted
   const host = row.tunnel_host || row.host
   let addresses
   try {
@@ -91,7 +93,7 @@ export async function checkTarget (row, { allowLocal = false } = {}) {
 /* ------------------------------------------------------------------ SSH tunnel */
 
 /** A local port that forwards to the database through the jump box (reached at `address`). Closed by `close()`. */
-async function openTunnel (row, address) {
+export async function openTunnel (row, address) {
   if (!row.tunnel_private_key) {
     throw new Error('This connection uses an SSH tunnel but has no private key. Paste the key, or generate one and install its public half on the jump box.')
   }
@@ -232,7 +234,7 @@ const TABLES_SQL = {
   sqlserver: `SELECT TOP ${MAX_TABLES + 1} CASE WHEN TABLE_SCHEMA = 'dbo' THEN TABLE_NAME ELSE TABLE_SCHEMA + '.' + TABLE_NAME END AS t
                 FROM INFORMATION_SCHEMA.TABLES ORDER BY 1`
 }
-const dialect = (engine) => (engine === 'mariadb' ? 'mysql' : engine === 'azuresql' ? 'sqlserver' : engine)
+export const dialect = (engine) => (engine === 'mariadb' ? 'mysql' : engine === 'azuresql' ? 'sqlserver' : engine)
 
 const WRITE_PRIV = /\b(ALL PRIVILEGES|ALL|INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|TRUNCATE)\b/i
 const GRANT_RE = /^GRANT\s+(.+?)\s+ON\s+(\S+)\s+TO\b/i
