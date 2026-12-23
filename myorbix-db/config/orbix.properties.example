@@ -19,7 +19,11 @@ orbix.mail.from_name=MyOrbix
 orbix.recaptcha.site_key=6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI
 orbix.recaptcha.secret=6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe
 
-# Encrypts data connection passwords and SSH keys (AES-256-GCM). 64 hex characters; make one with:
-#   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-# Keep a copy in a safe place: without it, saved connection passwords cannot be read and must be typed again.
+# Web addresses allowed to call MyOrbix from a browser (CORS, as SandMan web.xml cors.allowed.origins).
+# Comma separated. localhost and MYORBIX_PUBLIC_URL are always allowed.
+orbix.cors.allowed_origins=https://www.example.com,http://192.168.1.11:8000
+
+# AES-256 key for data source passwords and SSH keys. Make it with: node tools/make-secret-key.js
+# (base64; 64 hex characters also work). Keep a copy in a safe place: without it, saved passwords
+# cannot be read and must be typed again.
 orbix.secret.key=

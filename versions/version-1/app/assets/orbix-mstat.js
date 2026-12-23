@@ -35,6 +35,7 @@
     return v;
   }
   function demoId() {
+    if (typeof ORBIX_REAL === 'string' && ORBIX_REAL) return null; // MyOrbix customer: no demo machine
     const c = cfg();
     if (c.demo === '') return null;
     if (c.demo) return c.demo;

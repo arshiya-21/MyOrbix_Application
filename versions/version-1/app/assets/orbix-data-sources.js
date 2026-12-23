@@ -14,7 +14,7 @@
 
   var POLL_MS = 5000;
   var proc = (new URLSearchParams(location.search).get('process') || 'sand').toLowerCase();
-  var API = '/api/data-sources/' + C.line;
+  var API = '/api/live-sources/' + C.line;
   var LIVE_API = '/api/live/' + C.line + '/' + encodeURIComponent(proc);
   var TYPE = { mysql: 'mysql', mariadb: 'mysql', postgres: 'postgres', sqlserver: 'mssql', azuresql: 'mssql' };
   var ENGINE = { mysql: 'MySQL', mariadb: 'MariaDB', postgres: 'PostgreSQL', sqlserver: 'SQL Server', azuresql: 'Azure SQL' };
@@ -31,7 +31,7 @@
     dbFetchTables: window.dbFetchTables, dbList: window.dbList, srcOptions: window.srcOptions, dbBlockHTML: window.dbBlockHTML,
     chipFor: window.chipFor, renderHeader: window.renderHeader
   };
-  var isOurs = function (id) { return typeof id === 'string' && id.indexOf('conn_') === 0; };
+  var isOurs = function (id) { return typeof id === 'string' && /^ds_\d+$/.test(id); };
   var e = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
 
   function signedOut() { try { sessionStorage.setItem('orbix_out', '1'); var t = window.top || window; t.location.href = '/home?next=' + encodeURIComponent(t.location.pathname.replace(/^\//, '') + t.location.search); } catch (e) { /* cross-frame */ } }

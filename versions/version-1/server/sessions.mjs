@@ -13,11 +13,13 @@ const WRITE_LATER_MS = 60 * 1000 // after only "still active" extensions
 const hashOf = (sid) => createHash('sha256').update(String(sid)).digest('hex')
 
 /**
- * @param {{ idleMs: number, file?: string, seal?: (s: string) => string, open?: (s: string) => string, log?: (m: string) => void }} opts
- *   file: where to keep the sessions between restarts (none = memory only, as before)
+ * @param {{ idleMs: number, onEnd?: (data, reason: 'logout'|'expired'|'revoked'|'disabled') => void,
+ *           file?: string, seal?: (s: string) => string, open?: (s: string) => string, log?: (m: string) => void }} opts
+ *   onEnd: told once for every session that ends (for the activity log); it must not throw.
+ *   file: where to keep the sessions between restarts (none = memory only)
  *   seal / open: encrypt / decrypt the file's text
  */
-export function createSessionStore ({ idleMs, file, seal = (s) => s, open = (s) => s, log = () => {} }) {
+export function createSessionStore ({ idleMs, onEnd = () => {}, file, seal = (s) => s, open = (s) => s, log = () => {} }) {
   const sessions = new Map() // hash(sid) → { data, expires }
   let timer = null
   let timerAt = 0
@@ -61,11 +63,15 @@ export function createSessionStore ({ idleMs, file, seal = (s) => s, open = (s) 
     timer = setTimeout(writeNow, ms)
     timer.unref()
   }
+  const end = (h, s, reason) => {
+    sessions.delete(h)
+    try { onEnd(s.data, reason) } catch { /* the log must not break sign-out */ }
+  }
 
   const sweep = setInterval(() => {
     const now = Date.now()
     let gone = 0
-    for (const [h, s] of sessions) if (s.expires <= now) { sessions.delete(h); gone++ }
+    for (const [h, s] of sessions) if (s.expires <= now) { end(h, s, 'expired'); gone++ }
     if (gone) writeIn(WRITE_LATER_MS)
   }, SWEEP_MS)
   sweep.unref()
@@ -84,18 +90,21 @@ export function createSessionStore ({ idleMs, file, seal = (s) => s, open = (s) 
       const h = hashOf(sid)
       const s = sessions.get(h)
       if (!s) return null
-      if (s.expires <= Date.now()) { sessions.delete(h); writeIn(WRITE_LATER_MS); return null }
+      if (s.expires <= Date.now()) { end(h, s, 'expired'); writeIn(WRITE_LATER_MS); return null }
       sessions.set(h, { ...s, expires: Date.now() + idleMs })
       writeIn(WRITE_LATER_MS)
       return s.data
     },
-    destroy (sid) {
-      if (sid && sessions.delete(hashOf(sid))) writeIn(WRITE_SOON_MS)
+    destroy (sid, reason = 'logout') {
+      if (!sid) return
+      const h = hashOf(sid)
+      const s = sessions.get(h)
+      if (s) { end(h, s, reason); writeIn(WRITE_SOON_MS) }
     },
     /** Ends every session whose data matches; returns how many. */
-    destroyWhere (match) {
+    destroyWhere (match, reason = 'revoked') {
       let n = 0
-      for (const [h, s] of sessions) if (match(s.data)) { sessions.delete(h); n++ }
+      for (const [h, s] of sessions) if (match(s.data)) { end(h, s, reason); n++ }
       if (n) writeIn(WRITE_SOON_MS)
       return n
     },

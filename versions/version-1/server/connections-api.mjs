@@ -21,7 +21,7 @@ import {
 } from '../../../myorbix-db/lib/connections.js'
 import { generateTunnelKeyPair } from '../../../myorbix-db/lib/ssh-keys.js'
 
-const ROUTE_RE = /^\/api\/connections\/(?:(engines)|(\d{1,9})(?:\/(test)|\/(cnx_[a-f0-9]{20})(?:\/(test|tables|keypair))?)?)$/
+const ROUTE_RE = /^\/api\/connections\/(?:(engines)|(\d{1,9})(?:\/(test)|\/(ds_\d{1,18})(?:\/(test|tables|keypair))?)?)$/
 const BODY_MAX = 64 * 1024
 const TEST_LIMIT = 30
 const TEST_WINDOW_MS = 5 * 60 * 1000
@@ -76,9 +76,9 @@ export function createConnectionsApi ({ central, customerPools, log, onChange = 
     }
     const line = await lineOf(central, user.customerPkey, lineParam)
     const pool = await poolOf(user.customerPkey)
-    const by = user.userName
+    const by = user.userPkey // data_source.created_by / updated_by hold the user id
     const c = user.customerPkey
-    const note = (act, entity, detail) => audit(pool, c, line.pkey, by, act, entity, detail)
+    const note = (act, entity, detail) => audit(central, c, user.userPkey, act, entity, detail).catch((e) => log(`activity log: ${e.message}`))
 
     if (!id && !testForm) {
       if (method === 'GET') {

@@ -8712,17 +8712,20 @@ function normaliseCustomer(c, via) {
   const id = String(cu.id || cu.code || '').trim();
   if (!/^[A-Za-z0-9_-]{1,40}$/.test(id)) return null; // malformed ids are rejected, never "cleaned" into another customer
   const d = c.defaultDb || c.database || {};
-  const db = String(d.db || d.database || `${id}_Sandman`).replace(/[^A-Za-z0-9_.-]/g, '');
+  // MyOrbix: notSet = the customer has no plant database yet; never invent a server or database name for it
+  const notSet = d.notSet === true;
+  const db = notSet ? '' : String(d.db || d.database || `${id}_Sandman`).replace(/[^A-Za-z0-9_.-]/g, '');
   return {
     id,
     name: String(cu.name || id).slice(0, 60),
     user: c.user ? String(c.user.name || c.user).slice(0, 60) : '',
-    via,
+    via: typeof c.via === 'string' && c.via ? c.via.slice(0, 40) : via,
     defaultDb: {
       name: String(d.name || 'Customer default database').slice(0, 60),
       type: ['mssql', 'postgres', 'mysql', 'oracle', 'influx', 'historian'].includes(d.type) ? d.type : 'mssql',
-      host: String(d.host || `sql-${id.toLowerCase()}.sandman.cloud`).slice(0, 120),
+      host: notSet ? '' : String(d.host || `sql-${id.toLowerCase()}.sandman.cloud`).slice(0, 120),
       db,
+      notSet,
       schema: Array.isArray(d.schema) ? d.schema : null, // optional table list supplied by Sandman
     },
   };
@@ -8763,6 +8766,14 @@ function readCustomerContext() {
 let CUSTOMER = readCustomerContext();
 // storage namespace: the demo customer keeps the original keys, every real customer gets its own
 const CUSTOMER_NS = CUSTOMER.id === 'demo' ? '' : ':' + CUSTOMER.id;
+
+/* MyOrbix: the customer's plant database as one line of text ("Not set up yet" when there is none) */
+const CUSTOMER_DB_NOT_SET = 'Not set up yet';
+function customerDbText() {
+  const d = CUSTOMER.defaultDb;
+  if (d.notSet) return CUSTOMER_DB_NOT_SET;
+  return [(typeof SRC_TYPES !== 'undefined' && SRC_TYPES[d.type]?.n) || d.type, d.host, d.db].filter(Boolean).join(' · ');
+}
 
 /* the default database as a read-only, virtual data source (id "customer") */
 function customerSource() {
@@ -8809,7 +8820,7 @@ function renderCustomerChip() {
   const el = document.getElementById('custChip');
   if (!el) return;
   el.querySelector('span').textContent = CUSTOMER.name;
-  el.title = `Customer: ${CUSTOMER.name} · default database ${CUSTOMER.defaultDb.db} (${CUSTOMER.via})`;
+  el.title = `Customer: ${CUSTOMER.name} · default database ${CUSTOMER.defaultDb.notSet ? CUSTOMER_DB_NOT_SET.toLowerCase() : CUSTOMER.defaultDb.db} (${CUSTOMER.via})`;
   el.classList.toggle('demo', CUSTOMER.id === 'demo');
 }
 function customerInfo() {
@@ -8820,7 +8831,7 @@ function customerInfo() {
     `<h3>Customer context</h3>
  <div class="cx-g">
   <div><span>Customer</span><b>${esc(CUSTOMER.name)}</b><small class="mono">${esc(CUSTOMER.id)}</small></div>
-  <div><span>Default database</span><b class="mono">${esc(d.db)}</b><small>${esc(T[d.type] || d.type)} · ${esc(d.host)}</small></div>
+  <div><span>Default database</span>${d.notSet ? `<b>${esc(CUSTOMER_DB_NOT_SET)}</b><small>${esc(d.name)}</small>` : `<b class="mono">${esc(d.db)}</b><small>${esc(T[d.type] || d.type)} · ${esc(d.host)}</small>`}</div>
   <div><span>Provided by</span><b>${esc(CUSTOMER.via)}</b>${CUSTOMER.user ? `<small>${esc(CUSTOMER.user)}</small>` : ''}</div>
   <div><span>Linked readings</span><b>${n}</b><small>use the customer default database</small></div>
  </div>
@@ -11072,6 +11083,7 @@ function ensureVal(id, reset) {
   const t = REG[id];
   if (!t) return;
   if (!VAL[id] || reset) {
+    if (ORBIX_REAL) { VAL[id] = { x: null, v: null, dft: 0, h: [], dir: 1 }; return; } // MyOrbix customer: no value until live data sends one
     const x = t.cyc ? t.cyc[0] + Math.random() * (t.cyc[1] - t.cyc[0]) : t.hold != null ? t.hold : t.typ;
     VAL[id] = { x, v: x, dft: 0, h: [], dir: Math.random() < 0.5 ? 1 : -1 };
   }
@@ -11176,6 +11188,7 @@ function simTick() {
     ensureVal(id);
     const V = VAL[id],
       b = OWNER[id];
+    if (ORBIX_REAL) { if (V.ts && now - V.ts < 60000 && V.v != null) { V.h.push({ t: now, v: V.v }); if (V.h.length > 900) V.h.shift(); } continue; } // MyOrbix customer: no simulated values
     if (b && b.props.oos) {
       if (t.role === 'vpos' || t.role === 'cvpos') {
         V.x += (0 - V.x) * 0.3;
@@ -11233,7 +11246,7 @@ function seedHist() {
     const t = REG[id];
     ensureVal(id);
     const V = VAL[id];
-    if (V.h.length) continue;
+    if (ORBIX_REAL || V.h.length) continue; // MyOrbix customer: no invented history
     const base = t.cyc ? V.x : simBase(id);
     if (base == null) continue;
     const nz = t.cyc ? t.noise : simNz(t, base);
@@ -17470,7 +17483,7 @@ function renderOvl() {
   const head = o.firstElementChild,
     active = Object.values(ALERTS).some(a => a.active),
     held = Object.values(REG).some(t => t.hold != null);
-  if (demoAlarmTags().length && !active && !held)
+  if (!ORBIX_REAL && demoAlarmTags().length && !active && !held)
     head.querySelector('#oAck').insertAdjacentHTML('beforebegin', '<button class="sb" id="oDemo" style="margin-left:auto;margin-right:6px" title="Holds a few sample tags beyond their limits so the alarm list can be demonstrated">Add demo alarms</button>');
   if (held)
     head.querySelector('#oAck').insertAdjacentHTML('beforebegin', '<button class="sb" id="oDemoX" style="margin-left:auto;margin-right:6px" title="Returns the held sample tags to normal">Clear demo alarms</button>');
@@ -21997,7 +22010,11 @@ const DEF_SOURCES = [
     cred: 'gateway-vault:lims',
   },
 ];
+/* MyOrbix: a signed-in customer's data sources live on the MyOrbix server (assets/orbix-data-sources.js), shared
+   by all lines, never inside the drawing; no samples. The demo preview (no MyOrbix login) keeps the samples. */
+const ORBIX_CUSTOMER = !!(window.ORBIX_STUDIO && window.ORBIX_STUDIO.customer);
 function sources() {
+  if (ORBIX_CUSTOMER) return typeof orbixSources === 'function' ? orbixSources() : [];
   if (!DOC.sources) DOC.sources = JSON.parse(JSON.stringify(DEF_SOURCES));
   return DOC.sources;
 }
@@ -22188,6 +22205,7 @@ const KEYMAP = {
 const AREA_OF = b => CATS[EQ[b.type].cat] || 'Plant';
 /* Browse a source: returns containers → tables → columns (simulated catalogue) */
 function catalog(src) {
+  if (src.dsId && typeof orbixCatalog === 'function') return orbixCatalog(src); // MyOrbix: the real tables
   const T = SRC_TYPES[src.type]?.fam;
   if (src.customer) {
     const sch = (CUSTOMER.defaultDb.schema && CUSTOMER.defaultDb.schema.length ? CUSTOMER.defaultDb.schema : SQL_SCHEMA.SandMan_Prod) || [];
@@ -22343,12 +22361,13 @@ function linkQuery(t) {
 
 /* ---------- Data sources manager ---------- */
 function sourcesForm(back) {
+  if (ORBIX_CUSTOMER && typeof orbixSourcesForm === 'function') return orbixSourcesForm(back); // MyOrbix: server sources
   const S = sources(),
     cnt = id => Object.values(REG).filter(t => t.link && t.link.src === id).length;
   openModal(
     `<div style="display:flex;align-items:center;gap:10px"><h3 style="margin:0">Data sources</h3><span class="note">Databases, PLCs and brokers SandMan reads live values from.</span></div>
- <div class="src-g"><div class="src cust-src"><div class="src-h"><span class="src-i">🏢</span><div style="min-width:0"><b>Customer default database</b><div class="note mono" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(SRC_TYPES[CUSTOMER.defaultDb.type]?.n || CUSTOMER.defaultDb.type)} · ${esc(CUSTOMER.defaultDb.host)} · ${esc(CUSTOMER.defaultDb.db)}</div></div></div>
-  <div class="note">${esc(CUSTOMER.name)} · from your Sandman login · ${cnt('customer')} tag(s) linked</div><div class="src-a"><button class="sb" data-st="customer">Test connection</button><span class="lockn" title="Chosen by your Sandman login — cannot be edited or deleted here">🔒 Managed by Sandman</span></div><div id="tst_customer" class="note"></div></div>${S.map(
+ <div class="src-g"><div class="src cust-src"><div class="src-h"><span class="src-i">🏢</span><div style="min-width:0"><b>Customer default database</b><div class="note mono" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(customerDbText())}</div></div></div>
+  <div class="note">${esc(CUSTOMER.name)} · from ${esc(CUSTOMER.via)} · ${cnt('customer')} tag(s) linked</div><div class="src-a"><button class="sb" data-st="customer">Test connection</button><span class="lockn" title="Chosen by ${esc(CUSTOMER.via)} - cannot be edited or deleted here">🔒 Managed by ${window.ORBIX_STUDIO ? 'MyOrbix' : 'Sandman'}</span></div><div id="tst_customer" class="note"></div></div>${S.map(
    s => `<div class="src"><div class="src-h"><span class="src-i">${SRC_TYPES[s.type]?.icon || '•'}</span><div style="min-width:0"><b>${esc(s.name)}</b><div class="note mono" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(SRC_TYPES[s.type]?.n)} · ${esc(s.host)}${s.db ? ' · ' + esc(s.db) : ''}</div></div></div>
   <div class="note">${cnt(s.id)} tag(s) linked · poll every ${s.poll}s</div><div class="src-a"><button class="sb" data-se="${s.id}">Edit</button><button class="sb" data-st="${s.id}">Test connection</button><button class="lb" data-sd="${s.id}" style="color:var(--crit);margin-left:auto">Delete</button></div><div class="note" id="tst_${s.id}"></div></div>`,
  ).join('')}
@@ -22388,6 +22407,11 @@ function sourcesForm(back) {
 }
 function testSource(s, el) {
   if (!s || !el) return;
+  if (s.dsId && typeof orbixTestSource === 'function') return orbixTestSource(s, el); // MyOrbix: a real test
+  if (s.customer && CUSTOMER.defaultDb.notSet) {
+    el.innerHTML = '<span class="tx3">✕ No plant database is set up for this customer yet</span>';
+    return;
+  }
   el.innerHTML = '<span class="tx1">Testing…</span>';
   setTimeout(
     () => {
@@ -22404,6 +22428,7 @@ function testSource(s, el) {
   );
 }
 function sourceEdit(id, back) {
+  if (ORBIX_CUSTOMER && typeof orbixSourceEdit === 'function') return orbixSourceEdit(id, back); // MyOrbix: saved on the server
   const s = id
     ? JSON.parse(JSON.stringify(SRC(id)))
     : {
@@ -23016,7 +23041,7 @@ function hseed(str) {
 function hrand(str) {
   return hseed(str + '#' + str.length);
 }
-const INCIDENTS = [
+const INCIDENTS = ORBIX_REAL ? [] : [
   {
     id: 'hot',
     n: 'Hot return sand',
@@ -23130,7 +23155,7 @@ function seedOf(id) {
 const INCROLES = new Set(INCIDENTS.flatMap(i => (i.fx ? Object.keys(i.fx) : [])));
 function histVal(id, t) {
   const tg = REG[id];
-  if (!tg) return null;
+  if (!tg || ORBIX_REAL) return null; // MyOrbix customer: no history until a historian is connected
   const s0 = seedOf(id),
     s = s0 * 6.283,
     ts = t / 1000;
@@ -26628,7 +26653,26 @@ try {
 } catch (e) {
   CPLOG = {};
 }
+/* MyOrbix 23 Dec: a signed-in customer never gets invented check records (made-up names, dates and results).
+   Only the demo preview (no MyOrbix login) keeps them. */
+const CP_FAKE_NAMES = ['R. Patil', 'S. Kulkarni', 'A. Jadhav', 'M. Shinde'];
+function cpFakeOff() {
+  return !!(window.ORBIX_STUDIO && window.ORBIX_STUDIO.customer);
+}
+/* ...and for them the records come from the MyOrbix server (process_check_record, assets/orbix-check-records.js),
+   shared by every user; nothing from this browser's storage is used. */
+if (cpFakeOff()) CPLOG = {};
+/* the signed-in user, who every record is saved under (MyOrbix); '' in the demo preview */
+function cpSignedInName() {
+  if (!cpFakeOff()) return '';
+  try {
+    return String((window.SANDMAN_CONTEXT && window.SANDMAN_CONTEXT.user && window.SANDMAN_CONTEXT.user.name) || 'Signed-in user');
+  } catch (e) {
+    return 'Signed-in user';
+  }
+}
 function cpSaveLog() {
+  if (cpFakeOff()) return; // MyOrbix: records are saved on the server, one by one
   try {
     localStorage.setItem('sandman-cp-log', JSON.stringify(CPLOG));
   } catch (e) {}
@@ -26725,6 +26769,7 @@ function cpSeedByType(force) {
       ),
     };
   }).filter(p => p.blocks.length || p.key === 'lab');
+  if (cpFakeOff()) return; // MyOrbix: no invented records
   // demo records so the consolidated view is meaningful in the prototype
   const now = Date.now();
   let n = 0;
@@ -27422,7 +27467,7 @@ function cpBind() {
       toast('Enter the reading');
       return;
     }
-    const by = $('#cprBy').value.trim() || 'Operator';
+    const by = (ORBIX_REAL && cpSignedInName()) || $('#cprBy').value.trim() || 'Operator';
     try {
       localStorage.setItem('sandman-cp-by', by);
     } catch (e) {}
@@ -27722,6 +27767,7 @@ setInterval(() => {
 
 /* ---------- manual sand parameters: history + control chart ---------- */
 function cpEnsureHistory() {
+  if (cpFakeOff()) return; // MyOrbix: no invented history
   let done = false;
   try {
     done = localStorage.getItem('sandman-cp-hist') === '2';
@@ -28290,7 +28336,7 @@ function sopRunStart(p) {
   const s = sopUpgrade(p);
   RUN = {
     pid: p.id,
-    by: localStorage.getItem('sandman-cp-by') || 'Operator',
+    by: (ORBIX_REAL && cpSignedInName()) || localStorage.getItem('sandman-cp-by') || 'Operator',
     start: Date.now(),
     pre: s.prestart.map(() => false),
     steps: s.steps.map(() => false),
@@ -28305,7 +28351,7 @@ function sopRunHtml(p) {
     total = RUN.steps.length + RUN.pre.length;
   const critOpen = s.steps.some((x, i) => x.crit && !RUN.steps[i]) || RUN.pre.some(v => !v);
   return `<div class="sop-run"><div class="sop-bar"><button class="ib" id="runX">✕ Cancel run</button><div class="sop-run-t"><b>Guided run — ${esc(s.no)} ${esc(p.name)}</b><span class="note">Started ${cpTime(RUN.start)} · ${done}/${total} done</span></div><div class="cp-bar" style="width:180px"><i style="width:${(done / total) * 100}%;background:var(--accent)"></i></div></div>
-   <div class="row2"><div class="fld"><label>Operator</label><input id="runBy" value="${esc(RUN.by)}"></div><div class="fld"><label>Note (optional)</label><input id="runNote" value="${esc(RUN.note)}" placeholder="e.g. pattern change to Hub"></div></div>
+   <div class="row2"><div class="fld"><label>Operator</label><input id="runBy" value="${esc(RUN.by)}"${ORBIX_REAL && cpSignedInName() ? ' readonly title="Your MyOrbix login"' : ''}></div><div class="fld"><label>Note (optional)</label><input id="runNote" value="${esc(RUN.note)}" placeholder="e.g. pattern change to Hub"></div></div>
    <div class="sop-sec">Safety / PPE</div><div class="sop-ppe">${s.ppe.map(x => `<span>${esc(x)}</span>`).join('')}</div>
    ${s.prestart.length ? `<div class="sop-sec">Pre-start checks — all required</div>${s.prestart.map((x, i) => `<label class="run-i ${RUN.pre[i] ? 'on' : ''}"><input type="checkbox" data-rp="${i}" ${RUN.pre[i] ? 'checked' : ''}><span>${esc(x)}</span></label>`).join('')}` : ''}
    <div class="sop-sec">Procedure</div>${s.steps.map((x, i) => `<label class="run-i step ${RUN.steps[i] ? 'on' : ''} ${x.crit ? 'crit' : ''}"><input type="checkbox" data-rs="${i}" ${RUN.steps[i] ? 'checked' : ''}><span class="run-n">${i + 1}</span><span class="run-b"><span>${esc(x.t)}${x.crit ? ' <span class="cp-crit">critical</span>' : ''}</span>${x.key || x.param ? `<span class="sop-key">${x.key ? `<span>${esc(x.key)}</span>` : ''}${sopLive(p, x.param)}</span>` : ''}</span></label>`).join('')}
@@ -28437,7 +28483,7 @@ function sopBind(p) {
       (SOPRUNS[p.id] = SOPRUNS[p.id] || []).push({
         sop: s.no,
         rev: s.version,
-        by: RUN.by.trim() || 'Operator',
+        by: (ORBIX_REAL && cpSignedInName()) || RUN.by.trim() || 'Operator',
         start: RUN.start,
         end: Date.now(),
         done,
@@ -28518,7 +28564,7 @@ function sopBind(p) {
         {
           v: nv,
           date: today(),
-          by: localStorage.getItem('sandman-cp-by') || 'Operator',
+          by: (ORBIX_REAL && cpSignedInName()) || localStorage.getItem('sandman-cp-by') || 'Operator',
           note: s._note.trim(),
         },
       ]);
@@ -28764,6 +28810,7 @@ function cpSeed(force) {
 }
 /* demo records so the consolidated view is meaningful in the prototype (same rule as the team build) */
 function cpDemoRecords() {
+  if (cpFakeOff()) return; // MyOrbix: no invented records
   const now = Date.now();
   let n = 0;
   DOC.cps.forEach(p =>
@@ -28981,7 +29028,8 @@ function cpRecordDialog(itemId) {
   const it = p.items.find(i => i.id === itemId),
     L = cpLimits(it),
     S = cpStatus(it),
-    by = (() => {
+    signedIn = cpSignedInName(),
+    by = signedIn || (() => {
       try {
         return localStorage.getItem('sandman-cp-by') || '';
       } catch (e) {
@@ -28997,7 +29045,7 @@ function cpRecordDialog(itemId) {
      ? `<label class="cp-rec-l">Measured value<span class="cp-rec-v"><input id="crV" type="number" step="any" inputmode="decimal" autocomplete="off"><em>${esc(L.unit || '')}</em><span id="crJ" class="cp-rec-j"></span></span></label>`
      : `<div class="cp-rec-l">Result<div class="seg cp-rec-ok" id="crOk"><button data-ok="1" class="on">OK</button><button data-ok="0">Not OK</button></div></div>`
  }
- <label class="cp-rec-l">Checked by<input id="crBy" value="${esc(by)}" placeholder="Name · shift"></label>
+ <label class="cp-rec-l">Checked by<input id="crBy" value="${esc(by)}" placeholder="Name · shift"${signedIn ? ' readonly title="You are signed in as this user; every record is saved under your account."' : ''}></label>
  <label class="cp-rec-l">Note (optional)<textarea id="crN" rows="2" placeholder="Where the sample was taken, action taken …"></textarea></label>
  <div class="mact"><button class="ib" id="crX">Cancel</button><button class="ib pri" id="crS">Save record</button></div></div>`,
     true,
@@ -29025,19 +29073,33 @@ function cpRecordDialog(itemId) {
       v.focus();
       return;
     }
+    const okb = $('#crOk button.on');
+    const entry = { v: v ? x : null, ok: okb ? okb.dataset.ok === '1' : undefined, note: $('#crN').value.trim() };
+    const done = rec => {
+      (CPLOG[it.id] = CPLOG[it.id] || []).push(rec);
+      CPLOG[it.id] = CPLOG[it.id].slice(-500);
+      cpSaveLog();
+      logEv(`Check recorded: ${p.name} — ${it.name}`);
+      cpAlerts();
+      cpRefreshAll();
+      closeModal();
+      toast('Check recorded');
+    };
+    if (signedIn && typeof orbixSaveCheck === 'function') {
+      // MyOrbix: saved on the server under the signed-in user; shown once the server has it
+      const btn = $('#crS');
+      btn.disabled = true;
+      orbixSaveCheck(it.id, entry).then(done, e => {
+        btn.disabled = false;
+        toast(`Not saved: ${e.message}`);
+      });
+      return;
+    }
     const who = $('#crBy').value.trim() || 'Operator';
     try {
       localStorage.setItem('sandman-cp-by', who);
     } catch (e) {}
-    const okb = $('#crOk button.on');
-    (CPLOG[it.id] = CPLOG[it.id] || []).push({ t: Date.now(), v: v ? x : null, ok: okb ? okb.dataset.ok === '1' : undefined, by: who, note: $('#crN').value.trim() });
-    CPLOG[it.id] = CPLOG[it.id].slice(-500);
-    cpSaveLog();
-    logEv(`Check recorded: ${p.name} — ${it.name}`);
-    cpAlerts();
-    cpRefreshAll();
-    closeModal();
-    toast('Check recorded');
+    done({ t: Date.now(), ...entry, by: who });
   };
   setTimeout(() => (v || $('#crBy'))?.focus(), 40);
 }
@@ -29623,11 +29685,12 @@ setInterval(pTraceSync, 1000);
  *  counter. Replay stays one click away. */
 
 const TDATA = {
-  source: 'simulation',
-  label: 'Simulated data — prototype',
+  source: ORBIX_REAL ? 'none' : 'simulation',
+  label: ORBIX_REAL ? 'No production data connected yet' : 'Simulated data — prototype',
   /* production runs: in the prototype, the product schedule of each moulding line, split where the line stopped */
   runs(from, to, lineId) {
     const out = [];
+    if (ORBIX_REAL) return out; // MyOrbix customer: real production booking only
     const lines = moldingMachines().filter(m => !lineId || m.id === lineId);
     for (let t = shiftOf(from).t0; t < to; t += SHIFT_MS) {
       const sh = shiftOf(t + 1000);
@@ -29658,6 +29721,7 @@ const TDATA = {
   },
   incidents(from, to) {
     const out = [];
+    if (ORBIX_REAL) return out;
     for (let t = shiftOf(from).t0; t < to; t += SHIFT_MS) {
       const sh = shiftOf(t + 1000);
       INCIDENTS.forEach(i => {
@@ -29672,6 +29736,7 @@ const TDATA = {
     return out.sort((a, b) => a.start - b.start);
   },
   castings(lineId, from, to) {
+    if (ORBIX_REAL) return [];
     const m = B(lineId);
     return m ? moldsIn_(m, from, Math.min(to, Date.now()) - 1) : [];
   },
@@ -30369,7 +30434,7 @@ function bkRow(day, h0, r) {
 }
 /* the sample goes on DISA-1 of the Final Version loop (once; it is then saved with the loop) */
 function bkSeed() {
-  if (!DOC || DOC.name !== 'Final Version' || DOC.booking) return false;
+  if (ORBIX_REAL || !DOC || DOC.name !== 'Final Version' || DOC.booking) return false;
   const l1 = DOC.blocks.find(b => b.name === 'DISA-1');
   if (!l1) return false;
   DOC.plant = Object.assign({ shiftStart: 8 }, DOC.plant || {});
@@ -32210,7 +32275,7 @@ function srcOptions(cur, withInherit, inheritLabel) {
   return (
     (withInherit ? `<option value="__eq" ${cur === '__eq' ? 'selected' : ''}>${esc(inheritLabel)}</option>` : '') +
     `<option value="" ${cur === '' ? 'selected' : ''}>Simulated (demo values)</option>` +
-    (typeof CUSTOMER !== 'undefined' ? `<option value="customer" ${cur === 'customer' ? 'selected' : ''}>★ Customer default · ${esc(CUSTOMER.defaultDb.db)}</option>` : '') + // v4.9
+    (typeof CUSTOMER !== 'undefined' && !ORBIX_CUSTOMER ? `<option value="customer" ${cur === 'customer' ? 'selected' : ''}>★ Customer default · ${esc(CUSTOMER.defaultDb.notSet ? CUSTOMER_DB_NOT_SET.toLowerCase() : CUSTOMER.defaultDb.db)}</option>` : '') + // v4.9
     sources()
       .map(s => `<option value="${s.id}" ${cur === s.id ? 'selected' : ''}>${SRC_TYPES[s.type]?.icon || '🔌'} ${esc(s.name)} · ${esc(SRC_TYPES[s.type]?.n || s.type)}</option>`)
       .join('') +
@@ -32648,7 +32713,7 @@ const dbKeyOf = sel => (sel && sel.src ? sel.src + '|' + dbOf(sel) : ''); // cac
 function dbList() {
   const S = sources().filter(s => ['sql', 'ts'].includes(SRC_TYPES[s.type]?.fam));
   // v4.9 — the customer's default database (from the Sandman login) always comes first
-  const cust = typeof CUSTOMER !== 'undefined' ? [{ src: 'customer', db: CUSTOMER.defaultDb.db, srcName: 'Customer default', type: SRC_TYPES[CUSTOMER.defaultDb.type]?.n || CUSTOMER.defaultDb.type, icon: '★', cust: true }] : [];
+  const cust = typeof CUSTOMER !== 'undefined' && !ORBIX_CUSTOMER && !CUSTOMER.defaultDb.notSet ? [{ src: 'customer', db: CUSTOMER.defaultDb.db, srcName: 'Customer default', type: SRC_TYPES[CUSTOMER.defaultDb.type]?.n || CUSTOMER.defaultDb.type, icon: '★', cust: true }] : [];
   const claimed = new Set(S.map(s => s.db).filter(Boolean));
   const out = [];
   for (const s of S) {
@@ -32725,7 +32790,7 @@ function dbNice(col) {
 }
 /* the panel block (HTML) — inserted at the top of Data connection */
 function dbBlockHTML(b, ed) {
-  const sel = b.props.dbsel || (typeof CUSTOMER !== 'undefined' ? { src: 'customer', db: CUSTOMER.defaultDb.db, table: '', auto: 1 } : {}),
+  const sel = b.props.dbsel || (typeof CUSTOMER !== 'undefined' && !ORBIX_CUSTOMER ? { src: 'customer', db: CUSTOMER.defaultDb.db, table: '', auto: 1 } : {}),
     L = dbList(),
     key = sel.src === 'customer' ? 'customer|' + CUSTOMER.defaultDb.db : sel.src && sel.db ? sel.src + '|' + sel.db : '',
     c = key ? DBT.cache[key] : null;
@@ -33281,8 +33346,19 @@ function ApiAdapter(base, ws) {
     last: () => last,
   };
 }
+/* MyOrbix customer: nothing is simulated - every tag stays empty until a live data source sends values */
+const NoLiveAdapter = {
+  name: 'none',
+  label: 'No live data connected yet',
+  read(spec) {
+    const out = { tags: {}, plcs: {}, at: Date.now() };
+    spec.plcs.forEach(id => (out.plcs[id] = { status: 'Not connected', since: null }));
+    spec.tags.forEach(t => (out.tags[t.tag_id] = { v: null, q: 'Bad', ts: null, err: 'No live data connected yet' }));
+    return Promise.resolve(out);
+  },
+};
 const SandmanData = (() => {
-  let adapter = SimAdapter,
+  let adapter = ORBIX_REAL ? NoLiveAdapter : SimAdapter,
     timer = null,
     period = 1000;
   const subs = new Set();
@@ -33301,7 +33377,7 @@ const SandmanData = (() => {
       return adapter;
     },
     setAdapter(a) {
-      adapter = a || SimAdapter;
+      adapter = a || (ORBIX_REAL ? NoLiveAdapter : SimAdapter);
     },
     subscribe(spec, cb) {
       const s = { spec, cb };
@@ -36339,7 +36415,7 @@ function mntSteps(kind, task) {
   if (kind === 'insp') return ['Agree with production; isolate if guards must be opened', task, 'Record findings; raise a service request for any defect'];
   return ['Inform production; isolate and lock out the drive (LOTO)', task, 'Check for leaks, unusual noise and loose bolts', 'Remove locks, test run and hand over to production'];
 }
-function mntAddSuggested(onlyMissing, demo) {
+function mntAddSuggested(onlyMissing) {
   const M = mntDoc();
   let n = 0,
     k = 0;
@@ -36347,132 +36423,14 @@ function mntAddSuggested(onlyMissing, demo) {
     if (onlyMissing && M.plans.some(p => p.blk === b.id)) return;
     mntSuggest(b).forEach(([task, kind, days, hours, crit]) => {
       k++;
-      // demo: spread the last-done dates so a few jobs are overdue and some are due soon
-      const ago = !demo ? 0 : k % 17 === 5 ? days + 1 + (k % 4) : k % 11 === 3 ? days - Math.min(2, days / 4) : (days * ((k * 37) % 100)) / 160;
+      const ago = 0;
       const last = new Date(Date.now() - ago * 864e5);
-      const who = demo ? (kind === 'ovh' ? 'Ravi Kumar' : /plc|scada|switch|sensor|electr|coil|earth/i.test(mntKey(b) + task) ? 'Anand' : 'Suresh') : '';
+      const who = '';
       M.plans.push({ id: mntId('p'), blk: b.id, task, kind, days: days || null, hours: hours || null, crit: !!crit, last: mntIso(last).slice(0, 10), lastH: null, who, steps: mntSteps(kind, task) });
       n++;
     });
   });
   return n;
-}
-function mntDemo() {
-  const M = mntDoc();
-  if (!M.team.length)
-    M.team = [
-      { id: mntId('t'), name: 'Ravi Kumar', role: 'Maintenance in-charge', rk: 'incharge', phone: '+91 90000 00001', email: 'ravi@demo-foundry.example', pin: mntHash('1234') },
-      { id: mntId('t'), name: 'Suresh', role: 'Fitter', rk: 'tech', phone: '+91 90000 00002', pin: mntHash('1111') },
-      { id: mntId('t'), name: 'Anand', role: 'Electrician', rk: 'tech', phone: '+91 90000 00003', pin: mntHash('2222') },
-      { id: mntId('t'), name: 'Prakash', role: 'Production head', rk: 'prod', phone: '+91 90000 00004', email: 'prakash@demo-foundry.example', pin: mntHash('3333') },
-      { id: mntId('t'), name: 'Meena', role: 'Store keeper', rk: 'store', email: 'stores@demo-foundry.example', pin: mntHash('4444') },
-    ];
-  if (!M.plans.length) mntAddSuggested(false, true);
-  const eq = mntEquip(),
-    by = n => eq.find(b => b.name === n) || eq[0];
-  const ago = (d, h) => mntIso(new Date(Date.now() - d * 864e5 - (h || 0) * 36e5));
-  // spare parts store (demo prices)
-  if (!M.parts.length) {
-    const P = [
-      ['GR-EP2', 'Grease EP2', 'kg', 260, 18, 10, 'All machines'],
-      ['OIL-G220', 'Gear oil ISO VG 220', 'L', 210, 40, 20, 'MX-1, gearboxes'],
-      ['OIL-H46', 'Hydraulic oil ISO VG 46', 'L', 180, 60, 40, 'DISA-1/2/3'],
-      ['MX-PB', 'Muller plough blade', 'pc', 4800, 2, 2, 'MX-1'],
-      ['MX-SC', 'Muller scraper', 'pc', 3200, 4, 2, 'MX-1'],
-      ['BE-BK', 'Elevator bucket', 'pc', 1350, 12, 6, 'BE-1'],
-      ['BE-BLT', 'Bucket bolt set', 'set', 160, 40, 20, 'BE-1'],
-      ['DS-HF', 'Hydraulic filter element', 'pc', 3900, 1, 2, 'DISA-1/2/3'],
-      ['CD-NZ', 'Spray nozzle', 'pc', 650, 14, 6, 'CD-1'],
-      ['PS-MS', 'Screen mesh panel', 'pc', 9500, 2, 1, 'PS-1'],
-      ['CV-ID', 'Conveyor idler', 'pc', 2200, 8, 4, 'Belt conveyors'],
-      ['BRG-22216', 'Spherical roller bearing 22216', 'pc', 7400, 3, 2, 'CD-1, BE-1'],
-    ];
-    M.parts = P.map(([no, name, unit, cost, stock, min, f]) => ({ id: mntId('s'), no, name, unit, cost, stock, min, for: f }));
-  }
-  const pt = no => M.parts.find(p => p.no === no);
-  const use = (no, qty) => {
-    const p = pt(no);
-    return p ? { id: p.id, name: p.name, no: p.no, unit: p.unit, qty, cost: p.cost } : null;
-  };
-  // asset register (demo)
-  const A = {
-    'MX-1': { make: 'Demo Foundry Equipment', model: 'Muller 2000 L', serial: 'MX-19-0457', year: '2019', power: '110', crit: 'A', supplier: 'Demo Engineering Services', phone: '+91 44 0000 0000', notes: 'Batch 2.0 t, gearbox 1:28, oil VG 220' },
-    'BE-1': { make: 'Demo Conveyors', model: 'Belt bucket elevator 18 m', serial: 'BE-20-118', year: '2020', power: '22', crit: 'A', supplier: 'Demo Conveyors', phone: '+91 44 0000 0001' },
-    'CD-1': { make: 'Demo Thermal', model: 'Cooling drum 2.4 × 9 m', serial: 'CD-21-033', year: '2021', power: '45', crit: 'A', warranty: mntIso(new Date(Date.now() + 21 * 864e5)).slice(0, 10) },
-    'DISA-1': { make: 'DISA', model: 'Vertical moulding line', serial: 'D1-2018-221', year: '2018', power: '75', crit: 'B' },
-    'DISA-2': { make: 'DISA', model: 'Vertical moulding line', serial: 'D2-2019-305', year: '2019', power: '75', crit: 'B' },
-    'DISA-3': { make: 'DISA', model: 'Vertical moulding line', serial: 'D3-2022-412', year: '2022', power: '75', crit: 'B' },
-    'IF-1': { make: 'Demo Induction', model: '3 t coreless furnace', serial: 'IF-17-009', year: '2017', power: '1500', crit: 'A' },
-    'PS-1': { make: 'Demo Screens', model: 'Polygon sieve 1.2 m', year: '2020', power: '7.5', crit: 'B' },
-    'SO-2': { make: 'Demo Vibro', model: 'Flaskless shakeout', year: '2019', power: '2 × 11', crit: 'B' },
-  };
-  Object.entries(A).forEach(([n, a]) => {
-    const b = eq.find(x => x.name === n);
-    if (b && !M.assets[b.id]) M.assets[b.id] = a;
-  });
-  if (!M.log.length) {
-    const rate = M.cfg.rate;
-    const add = (n, kind, task, d, who, o) => {
-      const b = by(n);
-      const e = Object.assign({ id: mntId('w'), blk: b.id, kind, task, date: ago(d, o && o.h), by: who, status: kind === 'breakdown' ? 'closed' : 'done', down: 0, labHrs: 0, rate, pused: [], other: 0, notes: '' }, o || {});
-      e.pused = (e.pused || []).filter(Boolean);
-      delete e.h;
-      const p = M.plans.find(x => x.blk === b.id && x.task === task);
-      if (p && kind !== 'breakdown' && kind !== 'repair') {
-        e.plan = p.id;
-        if (mntDate(e.date) > mntDate(p.last || '1970-01-01')) p.last = e.date.slice(0, 10);
-        if (e.hours != null) p.lastH = e.hours;
-      }
-      e.cost = Math.round(mntCostOf(e).tot);
-      M.log.push(e);
-      return e;
-    };
-    // routine greasing / checks over the last six months
-    for (let m = 0; m < 6; m++) {
-      add('MX-1', 'pm', 'Grease main bearings', 6 + m * 30, 'Suresh', { hours: 18420 - m * 480, labHrs: 1, pused: [use('GR-EP2', 0.5)] });
-      add('BE-1', 'pm', 'Head and boot pulley bearings grease', 10 + m * 30, 'Suresh', { labHrs: 1.5, pused: [use('GR-EP2', 0.4)] });
-      add('CD-1', 'pm', 'Water spray nozzles clean', 9 + m * 30, 'Suresh', { labHrs: 2, down: 20, pused: m % 2 ? [use('CD-NZ', 2)] : [], notes: m ? '' : '3 nozzles blocked' });
-      add(['DISA-1', 'DISA-2', 'DISA-3'][m % 3], 'pm', 'Hydraulic oil level, leaks and filter', 20 + m * 30, 'Ravi Kumar', { hours: 22150 - m * 600, labHrs: 2, down: 30, pused: m % 2 ? [] : [use('DS-HF', 1), use('OIL-H46', 10)] });
-    }
-    add('MX-1', 'insp', 'Check ploughs, scrapers and wheels for wear', 5, 'Suresh', { hours: 18436, labHrs: 0.5, notes: 'Plough 2 worn ~60%' });
-    add('MX-1', 'pm', 'Replace / adjust plough and scraper blades', 64, 'Suresh', { labHrs: 6, down: 180, pused: [use('MX-PB', 2), use('MX-SC', 2)] });
-    add('PS-1', 'pm', 'Mesh replacement', 75, 'Suresh', { labHrs: 4, down: 120, pused: [use('PS-MS', 1)] });
-    add('P-19', 'insp', 'Belt, idlers and scraper check', 3, 'Anand', { labHrs: 0.5, notes: 'OK' });
-    add('Additive PLC', 'pm', 'Backup of program and settings', 40, 'Anand', { labHrs: 1 });
-    // breakdowns closed by repairs
-    const bd = (n, task, d, who, rep, prio) => {
-      const w = add(n, 'breakdown', task, d, who, { stop: true, prio: prio || 'P2', hist: [{ t: ago(d), by: who, st: 'open', note: 'Reported' }] });
-      const r = add(n, 'repair', rep.task, d, rep.by, Object.assign({ h: -2 }, rep));
-      r.wo = w.id;
-      w.closed = r.date;
-      w.closedBy = r.id;
-    };
-    bd('BE-1', 'Bucket elevator tripped — belt slipping', 12, 'Anand', { task: 'Belt re-tensioned, 2 buckets replaced', by: 'Suresh', hours: 9310, down: 95, labHrs: 6, pused: [use('BE-BK', 2), use('BE-BLT', 8)], notes: 'Root cause: tension not checked', fail: { p: 'Mechanical', c: 'Loose / not tightened', a: 'Adjusted / aligned' } }, 'P1');
-    bd('CD-1', 'Cooling drum trunnion bearing noise and heat', 52, 'Anand', { task: 'Trunnion bearing replaced', by: 'Suresh', down: 260, labHrs: 12, pused: [use('BRG-22216', 1), use('GR-EP2', 1)], other: 18000, notes: 'Crane hire + service engineer', fail: { p: 'Mechanical', c: 'Lack of lubrication', a: 'Replaced' } });
-    bd('DISA-2', 'Hydraulic hose burst at swing plate', 97, 'Ravi Kumar', { task: 'Hose replaced, oil topped up', by: 'Ravi Kumar', down: 75, labHrs: 3, pused: [use('OIL-H46', 25)], other: 4500, fail: { p: 'Hydraulic', c: 'Wear and tear', a: 'Replaced' } });
-    bd('P-5', 'Conveyor belt running off', 130, 'Anand', { task: 'Idlers replaced and belt trained', by: 'Suresh', down: 55, labHrs: 4, pused: [use('CV-ID', 2)], fail: { p: 'Mechanical', c: 'Misalignment', a: 'Replaced' } }, 'P3');
-    // one service request still open
-    M.log.push({ id: mntId('w'), blk: by('SO-2').id, kind: 'breakdown', task: 'Abnormal noise from vibro-motor, high vibration', date: ago(0, 3), by: 'Anand', stop: false, status: 'assigned', prio: 'P3', assign: 'Suresh', notes: 'Running — check at next stop', hist: [{ t: ago(0, 3), by: 'Anand', st: 'open', note: 'Reported' }, { t: ago(0, 2), by: 'Ravi Kumar', st: 'assigned', assign: 'Suresh', note: 'Check at the lunch stop' }] });
-    // work-order numbers in date order
-    M.seq = 0;
-    M.log
-      .slice()
-      .sort((a, c) => mntDate(a.date) - mntDate(c.date))
-      .forEach(e => (e.no = mntWoNo(e.date)));    // each plan's "last done" is its latest logged job
-    M.plans.forEach(p => {
-      const L = M.log.filter(e => e.plan === p.id);
-      if (!L.length) return;
-      const last = L.reduce((x, e) => (mntDate(e.date) > mntDate(x.date) ? e : x));
-      p.last = last.date.slice(0, 10);
-      p.lastH = last.hours != null ? last.hours : null;
-    });
-  }
-  M.cfg.budget = M.cfg.budget || 1500000;
-  M.cfg.demo = true;
-  // v9.53 — full life-cycle history for every machine, condition triggers, standard alert rules
-  if (typeof mntDemoLife === 'function') mntDemoLife();
-  if (typeof mntDemoConds === 'function') mntDemoConds();
-  if (typeof mntRules === 'function') mntRules();
 }
 
 /* ---------- alerts ---------- */
@@ -36644,7 +36602,7 @@ function mntRender() {
     W.innerHTML = `<h3>🔧 Maintenance</h3>
  <div class="mnt-empty"><p>Plan preventive maintenance, inspections and overhauls for <b>every machine</b> in this loop, log every job, and get alerts before work is due.</p>
  <div class="mnt-types"><div><b>Preventive maintenance</b><span>Planned, on a schedule — greasing, oil, blades, filters</span></div><div><b>Corrective maintenance</b><span>Repair after a breakdown or service request — restores the machine and closes the request</span></div><div><b>Overhaul</b><span>Major periodic rebuild — liners, gearbox, relining</span></div><div><b>Inspection</b><span>Quick checks — wear, leaks, nozzles, lining</span></div></div>
- <div class="mact" style="justify-content:flex-start"><button class="ib pri" id="mntSug">Start with suggested plans for all ${mntEquip().length} machines</button><button class="ib" id="mntDemoB">Try it with demo data</button></div>
+ <div class="mact" style="justify-content:flex-start"><button class="ib pri" id="mntSug">Start with suggested plans for all ${mntEquip().length} machines</button></div>
  <div class="note">Suggested plans use typical green-sand foundry practice for each machine type; edit any task, interval or responsibility afterwards. Counting starts from today.</div></div>`;
     $('#mntSug').onclick = () => {
       const n = mntAddSuggested(false, false);
@@ -36652,14 +36610,6 @@ function mntRender() {
       mntCheck();
       toast(`${n} maintenance tasks added`);
       MNT_TAB = 'plans';
-      mntRender();
-    };
-    $('#mntDemoB').onclick = () => {
-      mntDemo();
-      save();
-      mntCheck();
-      toast('Demo maintenance data added (team PINs: Ravi 1234 · Suresh 1111 · Anand 2222)');
-      MNT_TAB = 'due';
       mntRender();
     };
     return;
@@ -36864,7 +36814,7 @@ function mntTabSet(body) {
     c = M.cfg;
   const hasN = typeof Notification !== 'undefined';
   body.innerHTML = `<div class="mnt-cols"><div>
-  <h5 class="mnt-h5">Maintenance team</h5><div class="note">Only these people can log work or report a problem. Each has a PIN. ${c.demo ? '<b>Demo PINs: Ravi 1234 · Suresh 1111 · Anand 2222 · Prakash 3333 · Meena 4444.</b>' : ''}</div>
+  <h5 class="mnt-h5">Maintenance team</h5><div class="note">Only these people can log work or report a problem. Each has a PIN.</div>
   <table class="mnt-t"><tbody>${M.team.map(t => `<tr><td><b>${esc(t.name)}</b><div class="note">${esc(t.role || '')}</div></td><td>${esc(typeof MNT_ROLES === 'object' ? MNT_ROLES[mntRoleOf(t)] : '')}</td><td class="note">${esc([t.phone, t.email].filter(Boolean).join(' · ') || 'no contact')}</td><td class="note">PIN set</td><td style="text-align:right"><button class="lb" data-tpin="${t.id}">Change PIN</button><button class="lb" data-trm="${t.id}" style="color:var(--crit)">Remove</button></td></tr>`).join('') || '<tr><td class="note">No team members yet — add one to start logging.</td></tr>'}</tbody></table>
   <div class="mnt-g3"><div class="fld"><label>Name</label><input id="tmN"></div><div class="fld"><label>Job title</label><input id="tmR" placeholder="Fitter / Electrician / In-charge"></div><div class="fld"><label>Receives alerts as</label><select id="tmK">${Object.entries(typeof MNT_ROLES === 'object' ? MNT_ROLES : {}).map(([k, v]) => `<option value="${k}" ${k === 'tech' ? 'selected' : ''}>${v}</option>`).join('')}</select></div><span></span>
    <div class="fld"><label>WhatsApp / mobile</label><input id="tmPh" placeholder="+91 98xxxxxxxx"></div><div class="fld"><label>Email</label><input id="tmE" placeholder="name@plant.com"></div><div class="fld"><label>PIN (4–6 digits)</label><input id="tmP" type="password" inputmode="numeric" maxlength="6"></div><button class="ib pri" id="tmAdd">Add</button></div>
@@ -37911,7 +37861,6 @@ function mntCardSheet(b, kind) {
  *  · History: preventive (PM), inspection, corrective (breakdown → repair) and overhaul — counts, downtime, cost.
  *  · Equipment health score 0–100 with its reasons, and a recommendation: Healthy · Monitor · Overhaul required ·
  *    Plan replacement. Repair cost is compared with the replacement value (the repair-vs-replace rule of thumb).
- *  · "Try it with demo data" fills a realistic 24-month history for every machine (deterministic, demo only).
  *  Data: DOC.maint.assets[blockId] gains inst, life, lifeH, value. */
 
 /* ---------- machine-type profiles (typical green-sand foundry values; demo + suggestions only) ---------- */
@@ -38054,98 +38003,6 @@ function mntTabHealth(body) {
 }
 
 /* ---------- demo: full life-cycle history for every machine ---------- */
-function mntDemoLife() {
-  const M = mntDoc(),
-    eq = mntEquip(),
-    rate = M.cfg.rate;
-  const ago = (d, h) => mntIso(new Date(Date.now() - d * 864e5 - (h || 0) * 36e5));
-  const use = (no, qty) => {
-    const p = M.parts.find(x => x.no === no);
-    return p ? { id: p.id, name: p.name, no: p.no, unit: p.unit, qty, cost: p.cost } : null;
-  };
-  const team = { tech: ['Suresh', 'Suresh', 'Anand'], ic: 'Ravi Kumar' };
-  // a few machines kept as clear examples (old / tired / new)
-  const PIN = { 'SO-3': 2010, 'P-5': 2012, 'IF-1': 2008, 'CD-1': 2021, 'DISA-3': 2022, 'BE-1': 2014, 'P-10': 2013, 'MX-1': 2015 };
-  eq.forEach(b => {
-    const P = mntProfile(b),
-      r = mntRnd('asset' + b.name);
-    const a = (M.assets[b.id] = Object.assign({}, M.assets[b.id] || {}));
-    const yr = PIN[b.name] || Math.round(2013 + r() * 11);
-    if (!a.inst) a.inst = `${a.year || yr}-${String(1 + Math.floor(r() * 12)).padStart(2, '0')}-${String(1 + Math.floor(r() * 27)).padStart(2, '0')}`;
-    a.year = a.inst.slice(0, 4);
-    a.life = a.life || P.life;
-    a.value = a.value || Math.round((P.value * (0.85 + r() * 0.3)) / 1000) * 1000;
-    a.crit = a.crit || P.crit;
-    a.make = a.make || P.make;
-    a.model = a.model || P.model;
-    a.power = a.power || String(P.kw);
-    a.serial = a.serial || `${b.name.replace(/[^A-Z0-9]/gi, '')}-${a.year.slice(2)}-${String(Math.floor(100 + r() * 899))}`;
-    if (P.kw >= 20) a.lifeH = a.lifeH || a.life * 5000;
-  });
-  // planned-work history: each plan, back from its last date at its interval (short intervals: recent weeks only)
-  M.plans.forEach(p => {
-    const b = B(p.blk);
-    if (!b || M.log.some(e => e.plan === p.id) || !p.days) return;
-    const r = mntRnd('plan' + p.id + p.task);
-    const span = p.days <= 1 ? 10 : p.days <= 7 ? 63 : p.days <= 31 ? 365 : 730;
-    let d = (Date.now() - mntDate(p.last)) / 864e5;
-    const age = (Date.now() - mntDate(M.assets[b.id].inst)) / 864e5;
-    let n = 0;
-    while (d <= span && d <= age && n < 60) {
-      const late = r() < 0.15 ? Math.ceil(r() * Math.min(6, p.days / 3)) : 0;
-      const ovh = p.kind === 'ovh';
-      const v = M.assets[b.id].value || 500000;
-      M.log.push({ id: mntId('w'), blk: b.id, plan: p.id, kind: p.kind, task: p.task, date: ago(d, 8 + r() * 6), by: ovh ? team.ic : team.tech[Math.floor(r() * 3)], status: 'done', late: late || undefined,
-        down: ovh ? Math.round(240 + r() * 720) : p.kind === 'insp' ? 0 : Math.round(r() < 0.75 ? 0 : 10 + r() * 30), labHrs: ovh ? Math.round(24 + r() * 48) : p.kind === 'insp' ? 0.5 : Math.round((0.5 + r() * 2.5) * 2) / 2,
-        rate, pused: ovh ? [] : /grease|lubric/i.test(p.task) ? [use('GR-EP2', Math.round((0.2 + r() * 0.6) * 10) / 10)].filter(Boolean) : [], other: ovh ? Math.round(Math.min(600000, v * (0.008 + r() * 0.015)) / 1000) * 1000 : 0, notes: ovh ? 'Overhaul — worn parts replaced, test run OK' : '' });
-      d += p.days + late * (r() < 0.5 ? 1 : 0);
-      n++;
-    }
-  });
-  // corrective history: breakdowns + repairs over 24 months, more on old / tired machines
-  eq.forEach(b => {
-    const P = mntProfile(b),
-      a = M.assets[b.id],
-      r = mntRnd('bd' + b.name);
-    const ageY = (Date.now() - mntDate(a.inst)) / (365.25 * 864e5);
-    const ageF = 0.6 + Math.min(1.6, ageY / a.life) * 1.1;
-    const have = M.log.filter(e => e.blk === b.id && e.kind === 'breakdown').length;
-    const n = Math.max(0, Math.round(P.bd * 2 * ageF * (0.5 + r()) * (P.crit === 'C' ? 0.6 : 1)) - have);
-    for (let i = 0; i < n; i++) {
-      const d = 5 + r() * 720,
-        f = P.fails[Math.floor(r() * P.fails.length)];
-      const stop = r() < 0.75;
-      const prio = stop ? (a.crit === 'A' ? 'P1' : 'P2') : 'P3';
-      const w = { id: mntId('w'), blk: b.id, kind: 'breakdown', task: f[3], date: ago(d), by: team.tech[Math.floor(r() * 3)], stop, prio, status: 'closed', hist: [{ t: ago(d), by: 'Operator', st: 'open', note: 'Reported' }] };
-      const parts = P.parts.length && r() < 0.7 ? [use(P.parts[Math.floor(r() * P.parts.length)], 1 + Math.floor(r() * 2))].filter(Boolean) : [];
-      const big = r() < 0.18;
-      const rep = { id: mntId('w'), blk: b.id, kind: 'repair', task: `${f[2]} — ${f[3].toLowerCase()}`, date: ago(d, -(1 + r() * 5)), by: team.tech[Math.floor(r() * 3)], status: 'done', down: stop ? Math.round((big ? 180 : 30) + r() * (big ? 480 : 150)) : 0, labHrs: Math.round((big ? 8 : 1.5) + r() * (big ? 16 : 5)), rate, pused: parts, other: big ? Math.round((5000 + r() * 40000) / 500) * 500 : 0, fail: { p: f[0], c: f[1], a: f[2] }, notes: big ? 'Service engineer / crane hire' : '', wo: w.id };
-      w.closed = rep.date;
-      w.closedBy = rep.id;
-      M.log.push(w, rep);
-    }
-  });
-  M.log.forEach(e => e.kind !== 'breakdown' && (e.cost = Math.round(mntCostOf(e).tot)));
-  // numbers in date order; plan "last done" = latest job; running hours on hours-based plans
-  M.seq = 0;
-  M.log.sort((x, y) => mntDate(x.date) - mntDate(y.date)).forEach(e => (e.no = mntWoNo(e.date)));
-  M.plans.forEach(p => {
-    const L = M.log.filter(e => e.plan === p.id);
-    if (L.length) p.last = L.at(-1).date.slice(0, 10);
-  });
-  eq.forEach(b => {
-    if (!M.plans.some(p => p.blk === b.id && p.hours)) return;
-    const a = M.assets[b.id],
-      ageD = (Date.now() - mntDate(a.inst)) / 864e5,
-      h0 = Math.round(ageD * 15);
-    M.log.filter(e => e.blk === b.id && (e.kind === 'pm' || e.kind === 'insp')).forEach(e => (e.hours = Math.max(0, Math.round(h0 - ((Date.now() - mntDate(e.date)) / 864e5) * 15))));
-    M.plans.filter(p => p.blk === b.id && p.hours).forEach(p => {
-      const L = M.log.filter(e => e.plan === p.id);
-      p.lastH = L.length ? L.at(-1).hours : null;
-    });
-  });
-  M.cfg.demoLife = true;
-}
 
 /* ---- 24-mnt-alert-rules.js ---- */
 /*! SandMan Digital Loop Studio — 24-mnt-alert-rules.js
@@ -38454,20 +38311,6 @@ function mntTabRules(body) {
   $$('#mntBody [data-crm]').forEach(x => (x.onclick = () => { if (!confirmInline(x, 'Remove?')) return; M.conds = M.conds.filter(q => q.id !== x.dataset.crm); redraw(); }));
 }
 /* demo condition triggers on readings that exist in the demo loop */
-function mntDemoConds() {
-  mntRules();
-  const M = mntDoc();
-  if (M.conds.length) return;
-  const add = (n, re, op, v, mins, prio, task) => {
-    const b = mntEquip().find(x => x.name === n);
-    const t = b && b.tags.find(t => REG[t.id] && re.test(t.id));
-    if (t) M.conds.push({ id: mntId('c'), blk: b.id, tag: t.id, op, val: v, mins, prio, task });
-  };
-  add('SO-3', /VIBRATION/i, '>', 8, 2, 'P2', 'Shakeout vibration high — check springs, motors, mounting bolts');
-  add('MX-1', /MOTOR_CURRENT/i, '>', 28, 10, 'P3', 'Muller motor current high — check blades / overload');
-  add('CD-1', /OUTLET/i, '>', 45, 15, 'P2', 'Sand outlet temperature high — check spray nozzles and water flow');
-  add('BE-1', /SPEED/i, '<', 1.2, 2, 'P1', 'Bucket elevator slowing — belt slip');
-}
 
 /* ---- 25-plc-log.js ---- */
 /*! SandMan Digital Loop Studio — 25-plc-log.js
@@ -54815,13 +54658,15 @@ window.__PREVIEW_LOOP={"format":"sandman-flowsheet","version":2,"DOC":{"name":"F
 <script src="assets/presets/foundry-sand.js"></script>
 <script src="assets/orbix-booking.js"></script>
 <script src="assets/orbix-flow-studio.js"></script>
-<script src="assets/orbix-mstat.js?v=21"></script>
+<script src="assets/orbix-mstat.js?v=22"></script>
 <script src="assets/orbix-cctv-demo.js"></script>
-<script src="assets/orbix-cctv.js"></script>
-<script src="assets/orbix-trace.js?v=38"></script>
-<script src="assets/orbix-loop-sync.js?v=3"></script>
-<script src="assets/orbix-data-sources.js?v=4"></script>
-<script src="assets/orbix-process-records.js?v=2"></script><!-- MyOrbix 23 Dec: Data sources from Administration › Data Connection, live plant values -->
+<script src="assets/orbix-cctv.js?v=2"></script>
+<script src="assets/orbix-trace.js?v=39"></script>
+<script src="assets/orbix-loop-sync.js?v=4"></script>
+<script src="assets/orbix-data-sources.js?v=5"></script><!-- MyOrbix 23 Dec: Data sources from Data Management › Data Connection, live plant values -->
+<script src="assets/orbix-check-records.js?v=1"></script>
+<script src="assets/orbix-sop-runs.js?v=1"></script>
+<script src="assets/orbix-real-only.js?v=1"></script>
 <script>
 /* MyOrbix 18 Dec: an empty process loop says its own name, and the sample-loop buttons (which open the Sand Loop) are hidden */
 (function(){ var q=new URLSearchParams(location.search), p=q.get('process'), real=!!(window.ORBIX_STUDIO&&ORBIX_STUDIO.customer&&!ORBIX_STUDIO.demo); if(!p&&!real) return; var n=p?(q.get('pname')||'process'):'sand'; /* 21 Dec: also for MyOrbix customers on the Sand Loop */

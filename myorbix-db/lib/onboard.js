@@ -4,6 +4,7 @@
 // Safe to run again: every step checks what is already there.
 import mysql from 'mysql2/promise'
 import { secureOptions } from './db.js'
+import { ensurePlant, insertLine } from './lines.js'
 
 export const DB_NAME_RE = /^[A-Za-z0-9_]{1,64}$/
 const MAX_NAME = 200
@@ -57,18 +58,18 @@ async function findOrCreateCustomer (conn, central, req, actor, log) {
 async function createCustomerDb (conn, dbId, schemaSql, log) {
   await conn.query(`CREATE DATABASE IF NOT EXISTS ${dbId} DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`)
   await conn.query(`USE ${dbId}`)
-  await conn.query(schemaSql) // every table is CREATE TABLE IF NOT EXISTS
-  const [[{ n }]] = await conn.query(
-    'SELECT COUNT(*) AS n FROM information_schema.tables WHERE table_schema = DATABASE()')
-  log(`database ${dbId} ready (${n} tables)`)
+  const count = async () => (await conn.query(
+    'SELECT COUNT(*) AS n FROM information_schema.tables WHERE table_schema = DATABASE()'))[0][0].n
+  // customer-schema.sql has ALTER TABLE steps, so it runs only on an empty database
+  if (await count() === 0) await conn.query(schemaSql)
+  log(`database ${dbId} ready (${await count()} tables)`)
 }
 
-async function addLines (conn, dbId, customerPkey, lines, actor, log) {
+async function addLines (conn, customerName, lines, log) {
+  const plantId = await ensurePlant(conn, customerName)
   for (const line of lines) {
-    const [res] = await conn.query(
-      `INSERT IGNORE INTO ${dbId}.foundry_line (customer_pkey, name, created_by) VALUES (?, ?, ?)`,
-      [customerPkey, line, actor])
-    log(res.affectedRows ? `line "${line}" added` : `line "${line}" already exists`)
+    const { added } = await insertLine(conn, plantId, line)
+    log(added ? `line "${line}" added` : `line "${line}" already exists`)
   }
 }
 
@@ -83,7 +84,7 @@ export async function onboardCustomer (cfg, req, schemaSql, { actor = 'onboard-c
     const dbId = mysql.escapeId(req.dbName)
     const customerPkey = await findOrCreateCustomer(conn, central, req, actor, log)
     await createCustomerDb(conn, dbId, schemaSql, log)
-    await addLines(conn, dbId, customerPkey, req.lines, actor, log)
+    await addLines(conn, req.name, req.lines, log)
     await conn.query(
       `UPDATE ${central}.customers SET db_properties = ?, last_updated_by = ? WHERE pkey = ?`,
       [JSON.stringify(dbProperties(cfg, req.dbName)), actor, customerPkey])

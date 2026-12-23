@@ -1,13 +1,15 @@
-// Plant database connections of a customer's foundry line (customer database, table db_connection).
-// Managed by the company admin on Data Management → Data Connection.
+// Plant database connections of a customer (customer database, table data_source - the same rows the Studio's
+// /api/data-sources reads). Managed by the company admin on Data Management → Data Connection.
+// The row shape used here (uid, label, username, password, tunnel_*) is mapped to data_source's columns in
+// SELECT_ROW and COLUMN below; uid is 'ds_<id>', the id the Studio uses for a data source.
 // No function here returns a password, SSH private key or passphrase: `publicShape` is all that leaves.
 // 23 Dec 2026: password, SSH private key and passphrase are stored encrypted (secret-box.js, AES-256-GCM). They are
 // sealed in createConnection / updateConnection / saveKeyPair and opened in listConnections / getConnection, so the
 // rest of the server works with plain values and the database never holds one.
-import { randomUUID } from 'node:crypto'
 import { AuthError } from './auth.js'
 import { ENGINES, DEFAULT_PORT, REQUIRES_TLS } from './db-connect.js'
 import { seal, open as openSecret, SecretKeyError } from './secret-box.js'
+import { recordChange } from './activity.js'
 
 const SECRET_COLUMNS = ['password', 'tunnel_private_key', 'tunnel_passphrase']
 
@@ -33,7 +35,21 @@ function sealFields (fields) {
   return out
 }
 
-const UID_RE = /^cnx_[a-f0-9]{20}$/
+const UID_RE = /^ds_(\d{1,18})$/
+/** data_source column for each field of the row shape used here. */
+const COLUMN = {
+  label: 'name', engine: 'engine', host: 'host', port: 'port', database_name: 'database_name', username: 'user_name',
+  password: 'password_encrypted', use_tls: 'use_tls', tunnel_host: 'ssh_host', tunnel_port: 'ssh_port', tunnel_user: 'ssh_user',
+  tunnel_private_key: 'ssh_private_key_encrypted', tunnel_public_key: 'ssh_public_key', tunnel_passphrase: 'ssh_passphrase_encrypted'
+}
+const SELECT_ROW = `SELECT id AS pkey, CONCAT('ds_', id) AS uid, plant_id, name AS label,
+  CASE engine WHEN 'mssql' THEN 'sqlserver' WHEN 'postgresql' THEN 'postgres' ELSE engine END AS engine,
+  host, port, database_name, user_name AS username, password_encrypted AS password, use_tls,
+  ssh_host AS tunnel_host, ssh_port AS tunnel_port, ssh_user AS tunnel_user, ssh_private_key_encrypted AS tunnel_private_key,
+  ssh_public_key AS tunnel_public_key, ssh_passphrase_encrypted AS tunnel_passphrase,
+  last_tested_at, last_test_ok, last_test_error, created_by, created_at AS created_on, updated_at AS last_updated_on
+  FROM data_source`
+const userId = (by) => (Number.isInteger(by) ? by : null)
 // Control characters (line breaks, tabs, ...) are removed: names end up in logs and the audit log.
 const text = (v) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim() : '')
 
@@ -146,19 +162,17 @@ export function publicShape (row) {
   }
 }
 
+/** The customer's connections (its own database holds only its own). linePkey is kept for the callers' sake. */
 export async function listConnections (pool, customerPkey, linePkey) {
-  const [rows] = await pool.query(
-    'SELECT * FROM db_connection WHERE customer_pkey = ? AND foundry_line_pkey = ? AND deleted = 0 ORDER BY label',
-    [customerPkey, linePkey])
+  const [rows] = await pool.query(`${SELECT_ROW} ORDER BY name`)
   return rows.map(openRow)
 }
 
 /** The stored row (with secrets, for the server only), or "No such connection" for another line's or customer's. */
 export async function getConnection (pool, customerPkey, linePkey, uid) {
-  if (!UID_RE.test(String(uid))) throw new AuthError('No such connection.')
-  const [[row]] = await pool.query(
-    'SELECT * FROM db_connection WHERE uid = ? AND customer_pkey = ? AND foundry_line_pkey = ? AND deleted = 0',
-    [uid, customerPkey, linePkey])
+  const m = UID_RE.exec(String(uid))
+  if (!m) throw new AuthError('No such connection.')
+  const [[row]] = await pool.query(`${SELECT_ROW} WHERE id = ?`, [m[1]])
   if (!row) throw new AuthError('No such connection.')
   return openRow(row)
 }
@@ -170,14 +184,15 @@ function duplicate (err) {
 
 export async function createConnection (pool, customerPkey, linePkey, fields, by) {
   const row = sealFields({ port: DEFAULT_PORT[fields.engine], use_tls: 1, ...fields }) // TLS on unless asked off
-  const uid = 'cnx_' + randomUUID().replace(/-/g, '').slice(0, 20)
-  const cols = Object.keys(row)
+  const cols = Object.keys(row).filter((c) => COLUMN[c])
+  let id
   try {
-    await pool.query(
-      `INSERT INTO db_connection (uid, customer_pkey, foundry_line_pkey, ${cols.join(', ')}, created_by) VALUES (?, ?, ?, ${cols.map(() => '?').join(', ')}, ?)`,
-      [uid, customerPkey, linePkey, ...cols.map((c) => row[c]), by])
+    const [res] = await pool.query(
+      `INSERT INTO data_source (${cols.map((c) => COLUMN[c]).join(', ')}, created_by) VALUES (${cols.map(() => '?').join(', ')}, ?)`,
+      [...cols.map((c) => row[c]), userId(by)])
+    id = res.insertId
   } catch (err) { throw duplicate(err) }
-  return getConnection(pool, customerPkey, linePkey, uid)
+  return getConnection(pool, customerPkey, linePkey, 'ds_' + id)
 }
 
 /** Changes what was sent. A changed host, port, database, user or secret clears the last test result. */
@@ -186,36 +201,35 @@ export async function updateConnection (pool, existing, changes, by) {
   if (fields.password === undefined && existing.password && movesTarget(fields, existing)) throw new AuthError(RETYPE)
   if (fields.engine && fields.port === undefined && existing.port === DEFAULT_PORT[existing.engine]) fields.port = DEFAULT_PORT[fields.engine]
   if (fields.engine && REQUIRES_TLS.has(fields.engine)) fields.use_tls = 1
-  const cols = Object.keys(fields)
+  const cols = Object.keys(fields).filter((c) => COLUMN[c])
   if (!cols.length) return existing
   const retest = cols.some((c) => c !== 'label')
   const stored = sealFields(fields)
   try {
     await pool.query(
-      `UPDATE db_connection SET ${cols.map((c) => `${c} = ?`).join(', ')}${retest ? ', last_tested_at = NULL, last_test_ok = NULL, last_test_error = NULL' : ''},
-              last_updated_by = ?, version = version + 1 WHERE pkey = ?`,
-      [...cols.map((c) => stored[c]), by, existing.pkey])
+      `UPDATE data_source SET ${cols.map((c) => `${COLUMN[c]} = ?`).join(', ')}${retest ? ', last_tested_at = NULL, last_test_ok = NULL, last_test_error = NULL' : ''},
+              updated_by = ? WHERE id = ?`,
+      [...cols.map((c) => stored[c]), userId(by), existing.pkey])
   } catch (err) { throw duplicate(err) }
-  return getConnection(pool, existing.customer_pkey, existing.foundry_line_pkey, existing.uid)
+  return getConnection(pool, null, null, existing.uid)
 }
 
-/** Removes the row itself (and its table filter), so the password does not stay behind. */
+/** Removes the row itself (its table list goes with it), so the password does not stay behind. */
 export async function deleteConnection (pool, existing) {
-  await pool.query('DELETE FROM table_filter WHERE scope = ?', [`conn:${existing.uid}`])
-  await pool.query('DELETE FROM db_connection WHERE pkey = ?', [existing.pkey])
+  await pool.query('DELETE FROM data_source WHERE id = ?', [existing.pkey])
 }
 
 export async function recordTest (pool, existing, result) {
   await pool.query(
-    'UPDATE db_connection SET last_tested_at = NOW(), last_test_ok = ?, last_test_error = ? WHERE pkey = ?',
+    'UPDATE data_source SET last_tested_at = NOW(3), last_test_ok = ?, last_test_error = ? WHERE id = ?',
     [result.ok ? 1 : 0, result.ok ? null : String(result.error || '').slice(0, 500), existing.pkey])
 }
 
 export async function saveKeyPair (pool, existing, privateKey, publicKey, by) {
   await pool.query(
-    `UPDATE db_connection SET tunnel_private_key = ?, tunnel_public_key = ?, last_tested_at = NULL, last_test_ok = NULL,
-            last_test_error = NULL, last_updated_by = ?, version = version + 1 WHERE pkey = ?`,
-    [sealFields({ tunnel_private_key: privateKey }).tunnel_private_key, publicKey, by, existing.pkey])
+    `UPDATE data_source SET ssh_private_key_encrypted = ?, ssh_public_key = ?, last_tested_at = NULL, last_test_ok = NULL,
+            last_test_error = NULL, updated_by = ? WHERE id = ?`,
+    [sealFields({ tunnel_private_key: privateKey }).tunnel_private_key, publicKey, userId(by), existing.pkey])
 }
 
 /** Fields that decide where the saved password goes. */
@@ -268,10 +282,11 @@ function rowToFields (row) {
   return { engine: row.engine, host: row.host, port: row.port, username: row.username, tunnel_host: row.tunnel_host, tunnel_port: row.tunnel_port }
 }
 
-/** One line in the customer's audit_log. `detail` must never hold a secret. */
-export async function audit (pool, customerPkey, linePkey, by, action, entityId, detail) {
-  await pool.query(
-    `INSERT INTO audit_log (uid, customer_pkey, foundry_line_pkey, action, entity, entity_id, detail, created_by)
-     VALUES (?, ?, ?, ?, 'connection', ?, ?, ?)`,
-    [randomUUID(), customerPkey, linePkey, action, entityId, detail ? JSON.stringify(detail) : null, by])
+/** One line in the central activity log (user_activity, lib/activity.js). `detail` must never hold a secret. */
+export async function audit (central, customerPkey, userPkey, action, entityId, detail) {
+  const id = UID_RE.exec(String(entityId ?? ''))
+  await recordChange(central, {
+    by: { type: 'customer_user', pkey: userPkey }, customerPkey, action, entityType: 'data_source',
+    entityId: id ? Number(id[1]) : null, summary: detail ? JSON.stringify(detail) : action
+  })
 }

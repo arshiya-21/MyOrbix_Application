@@ -9,15 +9,15 @@ import { AuthError } from '../../../myorbix-db/lib/auth.js'
 
 const ROUTE_RE = /^\/api\/invite\/([A-Za-z0-9_-]{43})\/(approve_full|approve_lite|reject)$/
 const LIMIT = { max: 30, windowMs: 10 * 60 * 1000 } // per address
-const HEADERS = Object.freeze({
+export const HEADERS = Object.freeze({
   'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer',
   'X-Robots-Tag': 'noindex, nofollow', 'X-Frame-Options': 'DENY',
   'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'self'; img-src 'self'"
 })
 
-const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+export const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 
-function pageHtml (title, inner) {
+export function pageHtml (title, inner) {
   return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
     `<meta name="robots" content="noindex"><title>${esc(title)} - MyOrbix</title><link rel="icon" href="/assets/ox-inf.svg" type="image/svg+xml">` +
     '<style>body{margin:0;background:#F6F7F3;color:#141414;font:15px/1.55 Frutiger,Inter,system-ui,"Segoe UI",sans-serif}' +
@@ -40,7 +40,7 @@ function confirmPage (path, action) {
 function resultPage (r) {
   const who = r.company || r.name || 'The request'
   const mail = r.mailQueued
-    ? `An e-mail to ${esc(r.name || 'the person')} is on its way to tell them.`
+    ? `An e-mail to ${esc(r.name || 'the person')} is on its way to tell them${r.status === 'approved' ? ', with the link to set up their account' : ''}.`
     : 'The request has no e-mail address, so no e-mail was queued.'
   const head = r.status === 'approved'
     ? `Request has been approved (${r.full ? 'Full' : 'Lite'} version).`
@@ -49,9 +49,9 @@ function resultPage (r) {
 }
 
 /**
- * @param {{ central, log }} deps
+ * @param {{ central, log, baseUrl?: string }} deps  baseUrl: the site address, for the register link sent with an approval
  */
-export function createInviteLinks ({ central, log }) {
+export function createInviteLinks ({ central, log, baseUrl = null }) {
   const limit = createRateLimit(LIMIT)
 
   /** Returns true when handled. */
@@ -69,7 +69,7 @@ export function createInviteLinks ({ central, log }) {
     }
     req.resume() // the form sends no fields
     try {
-      const r = await actOnInvite(central, token, action)
+      const r = await actOnInvite(central, token, action, baseUrl)
       log(`invite request ${r.pkey} ${r.status}${r.status === 'approved' ? (r.full ? ' (Full)' : ' (Lite)') : ''} through the e-mail link`)
       send(res, 200, resultPage(r), HEADERS)
     } catch (err) {

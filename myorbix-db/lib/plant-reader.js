@@ -1,4 +1,4 @@
-// Reading plant data for Process View, from the databases on Administration → Data Connection (db_connection).
+// Reading plant data for Process View, from the databases on Data Management → Data Connection (data_source).
 //
 // Speed:
 //   * one kept-open pool per connection (and one SSH tunnel under it), so a reading costs the query only, not a

@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="/assets/ox-inf.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/frutiger.css">
-<link rel="stylesheet" href="/mosa/console.css">
+<link rel="stylesheet" href="/mosa/console.css?v=3">
 </head>
 <body>
 
@@ -25,17 +25,27 @@
 
 <!-- Console (shown when signed in) -->
 <div id="console" hidden>
+  <!-- Header as SandMan's sa_header: dark bar, coloured line under it, upper-case menu, user menu on the right -->
   <header class="top">
-    <div class="brand"><img class="mk" src="/assets/ox-inf.svg" alt=""><img class="wd" src="/assets/myorbix-word-dark.png" alt="MyOrbix"></div>
-    <span class="tag">Super admin</span>
+    <a class="brand" href="/mosa/admin/dashboard" id="brandLink"><img class="mk" src="/assets/ox-inf.svg" alt=""><img class="wd" src="/assets/myorbix-word-dark.png" alt="MyOrbix"></a>
     <nav class="menu" aria-label="Console">
       <button type="button" id="dashBtn" data-view="dashView">Dashboard</button>
       <button type="button" id="custBtn" data-view="listView">Customers</button>
       <button type="button" id="reqBtn" data-view="reqView">Requests <span class="badge" id="reqBadge" hidden></span></button>
-      <button type="button" id="liteBtn" data-view="liteView">Lite Modules</button>
+      <div class="dd">
+        <button type="button" class="dd-t" id="othersBtn" aria-haspopup="true" aria-expanded="false" data-group="liteView">Others <span class="caret" aria-hidden="true"></span></button>
+        <div class="dd-m" role="menu" hidden>
+          <button type="button" role="menuitem" id="liteBtn" data-view="liteView">Lite Modules</button>
+        </div>
+      </div>
     </nav>
-    <span class="who">Signed in as <b id="who"></b></span>
-    <button class="btn ghost" id="logout" type="button">Sign out</button>
+    <div class="dd user">
+      <button type="button" class="dd-t" id="userBtn" aria-haspopup="true" aria-expanded="false"><span id="who"></span> <span class="caret" aria-hidden="true"></span></button>
+      <div class="dd-m right" role="menu" hidden>
+        <span class="dd-who" id="whoFull"></span>
+        <button type="button" role="menuitem" id="logout">Sign out</button>
+      </div>
+    </div>
   </header>
 
   <main>
@@ -56,9 +66,13 @@
       </div>
       <div class="head" style="margin-top:22px"><h2>Lines</h2><span class="count" id="dashLineCount"></span></div>
       <div class="panel scroll">
-        <table>
-          <thead><tr><th>Customer</th><th>Line</th><th>Plan</th><th>Last reading</th><th>Data connections</th><th>Digital Loop</th><th>Open alerts</th></tr></thead>
-          <tbody id="dashRows"><tr><td colspan="7" class="empty">Loading…</td></tr></tbody>
+        <table class="sgrid">
+          <thead>
+            <tr><th rowspan="2">Customer</th><th rowspan="2">Line</th><th rowspan="2">Created On</th><th colspan="2">Digital Loop</th>
+              <th colspan="2">Data</th><th rowspan="2">Plan</th><th rowspan="2">Open Alerts</th><th rowspan="2">Actions</th></tr>
+            <tr><th>Version</th><th>Published</th><th>Last Reading</th><th>Connections</th></tr>
+          </thead>
+          <tbody id="dashRows"><tr><td colspan="10" class="empty">Loading…</td></tr></tbody>
         </table>
       </div>
     </section>
@@ -88,9 +102,13 @@
       </form>
 
       <div class="panel scroll">
-        <table>
-          <thead><tr><th>Customer</th><th>Status</th><th>Version</th><th>Database</th><th>Customer admin</th></tr></thead>
-          <tbody id="rows"><tr><td colspan="5" class="empty">Loading…</td></tr></tbody>
+        <table class="sgrid">
+          <thead>
+            <tr><th rowspan="2">Customer Name</th><th rowspan="2">Director Name</th><th rowspan="2">Address</th><th rowspan="2">Phone Number</th>
+              <th rowspan="2">Email</th><th colspan="2">Subscription</th><th rowspan="2">Actions</th></tr>
+            <tr><th>Start Date</th><th>End Date</th></tr>
+          </thead>
+          <tbody id="rows"><tr><td colspan="8" class="empty">Loading…</td></tr></tbody>
         </table>
       </div>
     </section>
@@ -135,7 +153,7 @@
     <section id="liteView" hidden>
       <div class="form">
         <h3>Modules in Lite</h3>
-        <p class="sub">Full customers get every module. Lite customers get the modules marked here. A single customer can still be switched on or off in its <b>Modules</b> tab.</p>
+        <p class="sub">Full customers get every module. Lite customers get the modules marked here. A single customer can still be switched on or off on its <b>Modules</b> page.</p>
         <div class="msg err" data-err></div>
         <div class="panel scroll">
           <table>
@@ -148,53 +166,68 @@
 
     <!-- One customer -->
     <section id="detailView" hidden>
-      <div class="back"><button class="link" id="backBtn" type="button">← All customers</button></div>
+      <!-- each setting is its own page, as SandMan: title row, the customer, a Back button -->
+      <div class="head page-h">
+        <h2 id="secTitle"></h2>
+        <button class="btn ghost" id="backBtn" type="button">Back</button>
+      </div>
       <div class="cust-head">
-        <img id="cLogo" class="cust-logo" alt="" hidden><h2 id="cName"></h2><span id="cStatus"></span>
+        <img id="cLogo" class="cust-logo" alt="" hidden><b class="cust-label">Customer</b><h2 id="cName"></h2><span id="cStatus"></span>
         <div class="acts"><button class="btn small" id="activeBtn" type="button"></button></div>
         <p class="meta" id="cMeta"></p>
-        <div class="tabs" role="tablist" aria-label="Customer settings">
+        <div class="tabs" role="tablist" aria-label="Customer settings" hidden>
           <button role="tab" data-tab="details" aria-selected="true">Details</button>
           <button role="tab" data-tab="database" aria-selected="false">Database</button>
           <button role="tab" data-tab="lines" aria-selected="false">Lines</button>
           <button role="tab" data-tab="modules" aria-selected="false">Modules</button>
           <button role="tab" data-tab="subscription" aria-selected="false">Subscription</button>
           <button role="tab" data-tab="admin" aria-selected="false">Customer admin</button>
+          <button role="tab" data-tab="users" aria-selected="false">Users</button>
+          <button role="tab" data-tab="activity" aria-selected="false">Activity</button>
         </div>
       </div>
 
       <!-- Details -->
       <form class="tabpanel" id="tab-details" role="tabpanel" novalidate>
         <div class="msg err" data-err></div>
-        <div class="logo-row" id="logoBox">
-          <div class="logo-prev" id="logoPrev"></div>
-          <div class="logo-txt">
-            <b>Company logo</b>
-            <p class="hint" id="logoInfo">PNG, JPG, WebP or SVG, up to 1 MB. Shown in the customer's app and in this console. The customer admin can also change it.</p>
-            <input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp,image/svg+xml,.png,.jpg,.jpeg,.webp,.svg" hidden>
-            <div class="logo-btns"><button class="btn small" type="button" id="logoPick">Upload logo</button><button class="btn ghost small" type="button" id="logoDel">Remove logo</button></div>
+        <!-- as SandMan Customer Information: read first, Edit opens the form -->
+        <div class="det-show" id="detShow">
+          <div class="det-bar"><button class="btn small" type="button" id="detEditBtn">Edit</button></div>
+          <div class="det-top" id="detTop"></div>
+          <h3 class="det-h">Contact</h3>
+          <div class="det-contact" id="detContact"></div>
+        </div>
+        <div id="detForm" hidden>
+          <div class="hform">
+            <label for="i_managingDir">Managing director</label><input id="i_managingDir">
+            <label for="dWeb">Website</label><input id="dWeb">
+            <label for="dName">Customer name</label><input id="dName" required>
+            <label for="i_shortName">Short name</label><input id="i_shortName">
+            <label for="i_address1">Address line 1</label><input id="i_address1">
+            <label for="i_phone1">Phone</label><input id="i_phone1">
+            <label for="i_address2">Address line 2</label><input id="i_address2">
+            <label for="i_phone2">Second phone</label><input id="i_phone2">
+            <label for="i_city">City</label><input id="i_city">
+            <label for="i_email1">E-mail</label><input id="i_email1" type="email">
+            <label for="i_state">State</label><input id="i_state">
+            <label for="i_email2">Second e-mail</label><input id="i_email2" type="email">
+            <label for="i_country">Country</label><input id="i_country">
+            <label for="i_zip">PIN / ZIP</label><input id="i_zip">
+            <label for="i_timezone">Time zone</label><input id="i_timezone" placeholder="e.g. Asia/Kolkata">
+            <label for="i_currency">Currency</label><input id="i_currency" placeholder="e.g. INR">
+            <label for="dVer">Version</label><select id="dVer"><option value="0">Lite</option><option value="1">Full</option></select>
           </div>
+  <div class="logo-row" id="logoBox">
+            <div class="logo-prev" id="logoPrev"></div>
+            <div class="logo-txt">
+              <b>Company logo</b>
+              <p class="hint" id="logoInfo">PNG, JPG, WebP or SVG, up to 1 MB. Shown in the customer's app and in this console. The customer admin can also change it.</p>
+              <input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp,image/svg+xml,.png,.jpg,.jpeg,.webp,.svg" hidden>
+              <div class="logo-btns"><button class="btn small" type="button" id="logoPick">Upload logo</button><button class="btn ghost small" type="button" id="logoDel">Remove logo</button></div>
+            </div>
+          </div>
+          <div class="actions"><button class="btn ghost" type="button" id="detCancel">Cancel</button><button class="btn" type="submit">Save</button></div>
         </div>
-        <div class="grid three">
-          <div class="f"><label for="dName">Customer name</label><input id="dName" required></div>
-          <div class="f"><label for="dWeb">Website</label><input id="dWeb"></div>
-          <div class="f"><label for="dVer">Version</label><select id="dVer"><option value="0">Lite</option><option value="1">Full</option></select></div>
-          <div class="f"><label for="i_shortName">Short name</label><input id="i_shortName"></div>
-          <div class="f"><label for="i_managingDir">Managing director</label><input id="i_managingDir"></div>
-          <div class="f"><label for="i_timezone">Time zone</label><input id="i_timezone" placeholder="e.g. Asia/Kolkata"></div>
-          <div class="f"><label for="i_address1">Address line 1</label><input id="i_address1"></div>
-          <div class="f"><label for="i_address2">Address line 2</label><input id="i_address2"></div>
-          <div class="f"><label for="i_city">City</label><input id="i_city"></div>
-          <div class="f"><label for="i_state">State</label><input id="i_state"></div>
-          <div class="f"><label for="i_country">Country</label><input id="i_country"></div>
-          <div class="f"><label for="i_zip">PIN / ZIP</label><input id="i_zip"></div>
-          <div class="f"><label for="i_email1">E-mail</label><input id="i_email1" type="email"></div>
-          <div class="f"><label for="i_email2">Second e-mail</label><input id="i_email2" type="email"></div>
-          <div class="f"><label for="i_currency">Currency</label><input id="i_currency" placeholder="e.g. INR"></div>
-          <div class="f"><label for="i_phone1">Phone</label><input id="i_phone1"></div>
-          <div class="f"><label for="i_phone2">Second phone</label><input id="i_phone2"></div>
-        </div>
-        <div class="actions"><button class="btn" type="submit">Save details</button></div>
       </form>
 
       <!-- Database -->
@@ -220,7 +253,7 @@
         <div class="msg err" data-err></div>
         <div class="section">
           <h3>Lines</h3>
-          <p class="sub">Each line lives in the customer's database (foundry_line) with a copy in orbix_dev (customer_line), linked by customer pkey and line pkey.</p>
+          <p class="sub">Each line lives in the customer's database (production_line, in its plant) with a copy in orbix_dev (customer_line), linked by customer pkey and line pkey.</p>
           <div class="panel scroll">
             <table>
               <thead><tr><th>Line pkey</th><th>Name</th><th>Description</th><th>Status</th><th></th></tr></thead>
@@ -347,14 +380,92 @@
           </div>
         </div>
       </div>
+
+      <!-- Users of the customer (not the admin): same rules as the customer admin's User Management -->
+      <div class="tabpanel" id="tab-users" role="tabpanel" hidden>
+        <div class="msg err" data-err></div>
+        <div class="section">
+          <h3>Users</h3>
+          <p class="sub">The customer's people. New users get an e-mail link and choose their own user name and password. A password reset also goes by e-mail link: nobody at MPM sees the password.</p>
+          <div class="actions" style="justify-content:flex-start"><button class="btn" id="uAddBtn" type="button">Add user</button></div>
+          <div class="panel scroll">
+            <table>
+              <thead><tr><th>Name</th><th>Designation</th><th>Department</th><th>Role</th><th>Contact</th><th>E-mail</th><th>Status</th><th></th></tr></thead>
+              <tbody id="uRows"></tbody>
+            </table>
+          </div>
+        </div>
+        <form class="section" id="uForm" novalidate hidden>
+          <h3 id="uFormTitle">Add user</h3>
+          <div class="grid">
+            <div class="f"><label for="uf">First name</label><input id="uf" maxlength="100" autocomplete="off" required></div>
+            <div class="f"><label for="ul">Last name</label><input id="ul" maxlength="100" autocomplete="off"></div>
+            <div class="f"><label for="ue">E-mail</label><input id="ue" type="email" maxlength="255" autocomplete="off" required></div>
+            <div class="f"><label for="uc">Contact number</label><input id="uc" maxlength="40" inputmode="tel" autocomplete="off"></div>
+            <div class="f"><label for="ug">Designation</label><input id="ug" maxlength="120" autocomplete="off" required></div>
+            <div class="f"><label for="ud">Department</label><input id="ud" maxlength="120" autocomplete="off" required></div>
+            <div class="f"><label for="ur">Role</label><select id="ur" required></select></div>
+            <div class="f"><label>User name</label><input id="uu" readonly><div class="hint">Chosen by the person from the invite e-mail.</div></div>
+          </div>
+          <h3 style="margin-top:18px">Access Rules</h3>
+          <p class="sub">Pages this person can open. Ticks start from the role; a change here is for this person only.</p>
+          <div id="uPages" class="upages"></div>
+          <div class="actions"><button class="btn ghost" id="uCancel" type="button">Cancel</button><button class="btn" id="uSave" type="submit">Save</button></div>
+        </form>
+      </div>
+
+      <!-- User activity, as SandMan masters Customer Login Details: sign-ins, modules opened, changes -->
+      <div class="tabpanel" id="tab-activity" role="tabpanel" hidden>
+        <div class="msg err" data-err></div>
+        <form class="section" id="actForm" novalidate>
+          <h3>User Activity</h3>
+          <p class="sub">Who signed in and out, which modules they opened and what was changed. Only what happened between the start and end date is shown.</p>
+          <div class="grid">
+            <div class="f"><label for="actUser">User</label><select id="actUser"><option value="">All users</option></select></div>
+            <div class="f"><label for="actFrom">Start date</label><input id="actFrom" type="date" required></div>
+            <div class="f"><label for="actTo">End date</label><input id="actTo" type="date" required></div>
+            <div class="f"><label class="chk"><input id="actNonAdmin" type="checkbox"> Non admin users only</label></div>
+          </div>
+          <div class="actions" style="justify-content:flex-start"><button class="btn" id="actShow" type="submit">Show</button></div>
+        </form>
+        <div class="section">
+          <h3>Login Details <span class="hint" id="actLoginsN"></span></h3>
+          <div class="panel scroll">
+            <table>
+              <thead><tr><th>User</th><th>Signed in</th><th>Signed out</th><th>Result</th><th>IP address</th><th>Browser</th></tr></thead>
+              <tbody id="actLogins"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="section">
+          <h3>Modules Opened <span class="hint" id="actPagesN"></span></h3>
+          <div class="panel scroll">
+            <table>
+              <thead><tr><th>Date and time</th><th>User</th><th>Module</th><th>Page</th></tr></thead>
+              <tbody id="actPages"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="section">
+          <h3>Changes <span class="hint" id="actChangesN"></span></h3>
+          <div class="panel scroll">
+            <table>
+              <thead><tr><th>Date and time</th><th>Done by</th><th>What</th><th>IP address</th></tr></thead>
+              <tbody id="actChanges"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
     </section>
   </main>
 </div>
 
-<script src="/mosa/console.js"></script>
+<script src="/mosa/console.js?v=3"></script>
 <script src="/mosa/console-plan.js"></script>
 <script src="/mosa/console-logo.js"></script>
 <script src="/mosa/console-requests.js"></script>
 <script src="/mosa/console-dashboard.js"></script>
+<script src="/mosa/console-users.js?v=2"></script>
+<script src="/mosa/console-activity.js?v=2"></script>
 </body>
 </html>

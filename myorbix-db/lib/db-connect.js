@@ -285,12 +285,13 @@ export function friendly (err, row) {
     [/ETIMEDOUT|ETIMEOUT|timeout|timed out/i.test(code + raw) && !/handshake/i.test(raw), `No answer from ${where} in time. Check the host, port and firewall.`],
     [/ENOTFOUND|EAI_AGAIN/.test(code + raw), `The name "${row.host}" could not be found. Check the host name.`],
     [/ER_ACCESS_DENIED|ELOGIN|28P01|password authentication failed|Login failed/i.test(code + raw), 'The user name or password was refused.'],
+    [/caching_sha2_password|RSA public key/i.test(raw), 'The user name or password was refused, or this MySQL account needs encryption: tick "Use encryption (TLS)" and test again.', true],
     [/ER_BAD_DB_ERROR|3D000|Cannot open database|Unknown database/i.test(code + raw), `The database "${row.database_name}" was not found, or this user may not open it.`],
     [/ECONNRESET|EPIPE/.test(code + raw), `${where} closed the connection. Check the database type and port, and whether it needs encryption (TLS).`]
   ]
   const hit = rules.find(([match]) => match)
   if (!hit || /jump box|points to|could not be found/.test(raw)) return raw.slice(0, 500)
-  return `${hit[1]} (${raw.slice(0, 200)})`
+  return hit[2] ? hit[1] : `${hit[1]} (${raw.slice(0, 200)})` // hit[2]: the driver's own text adds nothing
 }
 
 /** Can it be reached? {ok, version, tableCount, canWrite} or {ok:false, error}. Never throws. */
@@ -325,4 +326,53 @@ export async function listTables (row, opts = {}) {
   }
   const names = rows.map((r) => String(r.t))
   return { tables: names.slice(0, MAX_TABLES), more: names.length > MAX_TABLES }
+}
+
+/* ------------------------------------------------------------------ columns, for linking readings (Studio "Add reading") */
+
+const MAX_COLUMNS = 200000
+const COLUMNS_SQL = {
+  mysql: `SELECT TABLE_NAME AS t, COLUMN_NAME AS n, DATA_TYPE AS dt, COLUMN_KEY AS k FROM information_schema.COLUMNS
+           WHERE TABLE_SCHEMA = DATABASE() ORDER BY TABLE_NAME, ORDINAL_POSITION LIMIT ${MAX_COLUMNS}`,
+  postgres: `SELECT CASE WHEN table_schema = 'public' THEN table_name ELSE table_schema || '.' || table_name END AS t,
+                    column_name AS n, data_type AS dt, '' AS k
+               FROM information_schema.columns
+              WHERE table_schema NOT IN ('pg_catalog', 'information_schema') ORDER BY 1, ordinal_position LIMIT ${MAX_COLUMNS}`,
+  sqlserver: `SELECT TOP ${MAX_COLUMNS} CASE WHEN TABLE_SCHEMA = 'dbo' THEN TABLE_NAME ELSE TABLE_SCHEMA + '.' + TABLE_NAME END AS t,
+                     COLUMN_NAME AS n, DATA_TYPE AS dt, '' AS k
+                FROM INFORMATION_SCHEMA.COLUMNS ORDER BY 1, ORDINAL_POSITION`
+}
+
+/** A column's kind as the Studio uses it: datetime, varchar or float. */
+export function columnKind (dataType) {
+  const t = String(dataType || '').toLowerCase()
+  if (/date|time|year/.test(t)) return 'datetime'
+  if (/char|text|enum|set|json|blob|binary|uuid|xml|bool|bit/.test(t)) return 'varchar'
+  return 'float'
+}
+
+/** Column rows -> [{ name, key, cols: [{ n, t }] }] (at most MAX_TABLES tables). */
+export function groupColumns (rows) {
+  const tables = new Map()
+  for (const r of rows) {
+    const name = String(r.t)
+    if (!tables.has(name)) {
+      if (tables.size >= MAX_TABLES) continue
+      tables.set(name, { name, key: '', cols: [] })
+    }
+    const tb = tables.get(name)
+    tb.cols.push({ n: String(r.n), t: columnKind(r.dt) })
+    if (r.k === 'PRI' && !tb.key) tb.key = String(r.n)
+  }
+  return [...tables.values()].map((tb) => ({ ...tb, key: tb.key || tb.cols[0]?.n || '' }))
+}
+
+/** The tables with their columns. Metadata only. Throws with a readable message. */
+export async function listColumns (row, opts = {}) {
+  const address = await checkTarget(row, opts)
+  try {
+    return groupColumns(await ask(row, address, ({ query }) => query(COLUMNS_SQL[dialect(row.engine)])))
+  } catch (err) {
+    throw new Error(friendly(err, row))
+  }
 }

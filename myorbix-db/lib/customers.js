@@ -6,6 +6,7 @@ import mysql from 'mysql2/promise'
 import { AuthError } from './auth.js'
 import { DB_NAME_RE, onboardCustomer } from './onboard.js'
 import { parseJdbcUrl, secureOptions } from './db.js'
+import { ensurePlant, insertLine, listLines, updateLineActive } from './lines.js'
 
 export const DB_SUFFIX = '_orbix'
 const MAX_LINE = 160
@@ -96,16 +97,15 @@ export function validateNewCustomer ({ name, website, fullVersion, dbName, lineN
   return Object.freeze({ name: n, website: w || null, fullVersion: Boolean(fullVersion), dbName: db, lineName: line })
 }
 
-/** Copies the customer database's foundry_line rows into orbix_dev.customer_line (adds missing ones). */
+/** Copies the customer database's production_line rows into orbix_dev.customer_line (adds missing ones). */
 export async function syncLines (central, customerPool, customerPkey, actor) {
-  const [rows] = await customerPool.query(
-    'SELECT pkey, name, description, is_active FROM foundry_line WHERE customer_pkey = ? AND deleted = 0', [customerPkey])
+  const rows = await listLines(customerPool)
   for (const r of rows) {
     await central.query(
-      `INSERT INTO customer_line (customer_pkey, line_pkey, name, description, is_active, created_by)
-       VALUES (?, ?, ?, ?, ?, ?)
-       ON DUPLICATE KEY UPDATE name = VALUES(name), description = VALUES(description), is_active = VALUES(is_active)`,
-      [customerPkey, r.pkey, r.name, r.description, r.is_active, actor])
+      `INSERT INTO customer_line (customer_pkey, line_pkey, name, is_active, created_by)
+       VALUES (?, ?, ?, ?, ?)
+       ON DUPLICATE KEY UPDATE name = VALUES(name), is_active = VALUES(is_active)`,
+      [customerPkey, r.id, r.name, r.is_active, actor])
   }
   return rows.length
 }
@@ -135,7 +135,10 @@ export async function createCustomer ({ cfg, central, customerPools, schemaSql }
 
 // ---- lines ------------------------------------------------------------------------
 
-/** Adds a line in the customer's own database (foundry_line) and its copy in orbix_dev (customer_line). */
+/**
+ * Adds a line in the customer's own database (production_line, in its first plant) and its copy in
+ * orbix_dev (customer_line). The description is kept only in the central copy: production_line has none.
+ */
 export async function addLine ({ central, customerPools }, customerPkey, { name, description }, actor) {
   const n = clean(name)
   const d = clean(description)
@@ -143,35 +146,25 @@ export async function addLine ({ central, customerPools }, customerPkey, { name,
     ...(!n || n.length > MAX_LINE ? [`Line name is required (up to ${MAX_LINE} characters).`] : []),
     ...(d.length > 500 ? ['Description is longer than 500 characters.'] : [])
   ])
-  const [[c]] = await central.query('SELECT db_properties FROM customers WHERE pkey = ? AND deleted = 0', [customerPkey])
+  const [[c]] = await central.query('SELECT name, db_properties FROM customers WHERE pkey = ? AND deleted = 0', [customerPkey])
   if (!c) throw new AuthError('That customer does not exist.')
   if (!c.db_properties) throw new AuthError('Set up the customer database first.')
   const pool = customerPools.get(customerPkey, c.db_properties)
-  let linePkey
-  try {
-    const [res] = await pool.query(
-      'INSERT INTO foundry_line (customer_pkey, name, description, created_by) VALUES (?, ?, ?, ?)',
-      [customerPkey, n, d || null, actor])
-    linePkey = res.insertId
-  } catch (err) {
-    if (err.code === 'ER_DUP_ENTRY') throw new AuthError(`Line "${n}" already exists for this customer.`)
-    throw err
-  }
+  const { id, added } = await insertLine(pool, await ensurePlant(pool, c.name), n)
+  if (!added) throw new AuthError(`Line "${n}" already exists for this customer.`)
   await central.query(
     `INSERT INTO customer_line (customer_pkey, line_pkey, name, description, created_by) VALUES (?, ?, ?, ?, ?)
      ON DUPLICATE KEY UPDATE name = VALUES(name), description = VALUES(description)`,
-    [customerPkey, linePkey, n, d || null, actor])
-  return linePkey
+    [customerPkey, id, n, d || null, actor])
+  return id
 }
 
 /** Turns a line on or off, in the customer database and in orbix_dev. */
 export async function setLineActive ({ central, customerPools }, customerPkey, linePkey, active, actor) {
   const [[c]] = await central.query('SELECT db_properties FROM customers WHERE pkey = ? AND deleted = 0', [customerPkey])
   if (!c?.db_properties) throw new AuthError('That customer does not exist or has no database.')
-  const [res] = await customerPools.get(customerPkey, c.db_properties).query(
-    'UPDATE foundry_line SET is_active = ?, last_updated_by = ? WHERE pkey = ? AND customer_pkey = ?',
-    [active ? 1 : 0, actor, linePkey, customerPkey])
-  if (!res.affectedRows) throw new AuthError('That line does not exist.')
+  const found = await updateLineActive(customerPools.get(customerPkey, c.db_properties), linePkey, active)
+  if (!found) throw new AuthError('That line does not exist.')
   await central.query(
     'UPDATE customer_line SET is_active = ?, last_updated_by = ? WHERE customer_pkey = ? AND line_pkey = ?',
     [active ? 1 : 0, actor, customerPkey, linePkey])
@@ -218,7 +211,7 @@ export async function testDbSettings (central, customerPkey, s) {
     const [[{ n }]] = await conn.query(
       'SELECT COUNT(*) AS n FROM information_schema.tables WHERE table_schema = DATABASE()')
     const [[{ fl }]] = await conn.query(
-      "SELECT COUNT(*) AS fl FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'foundry_line'")
+      "SELECT COUNT(*) AS fl FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'production_line'")
     return { tables: n, hasLines: fl === 1 }
   } catch (err) {
     if (err instanceof AuthError) throw err
@@ -240,7 +233,7 @@ export async function testDbSettings (central, customerPkey, s) {
 /** Tests, then saves customers.db_properties (as SandMan: url, username, password). */
 export async function saveDbSettings ({ central, customerPools }, customerPkey, s, actor) {
   const result = await testDbSettings(central, customerPkey, s)
-  if (!result.hasLines) throw new AuthError(`Database ${s.dbName} has no MyOrbix tables (foundry_line missing).`)
+  if (!result.hasLines) throw new AuthError(`Database ${s.dbName} has no MyOrbix tables (production_line missing).`)
   const [[usedBy]] = await central.query(
     "SELECT name FROM customers WHERE deleted = 0 AND pkey <> ? AND JSON_UNQUOTE(JSON_EXTRACT(db_properties, '$.url')) LIKE ?",
     [customerPkey, `%/${s.dbName}`])

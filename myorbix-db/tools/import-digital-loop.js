@@ -9,14 +9,13 @@
 //   * every version of the loop (version numbers, dates and authors kept); the one Digital Loop published is published
 //     here, and the newest version is the working draft;
 //   * the data connections the loop reads from, WITHOUT passwords, SSH keys or passphrases (Digital Loop keeps them
-//     encrypted with its own key). Type them again on Administration → Data Connection; until then those readings
+//     encrypted with its own key). Type them again on Data Management → Data Connection; until then those readings
 //     show "No data". A connection with the same name already on the customer is reused, not changed;
 //   * every reading link is pointed at the new connection, so it reads live once the password is in.
 // Needs read access to the source database: GRANT SELECT ON digital_loop.* TO 'orbix'@'localhost';
 // Refuses to overwrite a loop already on that line and process unless --replace.
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { randomUUID } from 'node:crypto'
 import mysql from 'mysql2/promise'
 import { loadConfig } from '../lib/config.js'
 import { createCentralPool, createCustomerPools } from '../lib/db.js'
@@ -37,7 +36,6 @@ function args (argv) {
   return out
 }
 
-const newUid = () => 'cnx_' + randomUUID().replace(/-/g, '').slice(0, 20)
 const LOCAL = /^(localhost|127\.\d+\.\d+\.\d+|::1)$/i
 
 async function main () {
@@ -86,61 +84,57 @@ async function main () {
       try {
         await conn.beginTransaction()
         const [[existing]] = await conn.query(
-          'SELECT pkey FROM design WHERE customer_pkey = ? AND foundry_line_pkey = ? AND live_process = ? FOR UPDATE', [customer.pkey, line.pkey, process])
+          'SELECT id FROM process_loop WHERE line_id = ? AND process_key = ? FOR UPDATE', [line.pkey, process])
         if (existing && !a.replace) throw new Error(`${line.name} already has a "${process}" loop. Add --replace to overwrite it.`)
         if (existing) {
-          await conn.query('UPDATE design SET published_version_pkey = NULL WHERE pkey = ?', [existing.pkey])
-          await conn.query('DELETE FROM design_version WHERE design_pkey = ?', [existing.pkey])
-          await conn.query('DELETE FROM design WHERE pkey = ?', [existing.pkey])
+          await conn.query('UPDATE process_loop SET published_version_id = NULL WHERE id = ?', [existing.id])
+          await conn.query('DELETE FROM process_loop_version WHERE loop_id = ?', [existing.id])
+          await conn.query('DELETE FROM process_loop WHERE id = ?', [existing.id])
         }
 
-        const map = new Map() // Digital Loop connection id → MyOrbix uid
+        const map = new Map() // Digital Loop connection id → MyOrbix source id 'ds_<data_source.id>'
         for (const s of sources) {
           if (!ENGINES.includes(s.engine)) throw new Error(`Connection "${s.label}" uses "${s.engine}", which MyOrbix does not know.`)
-          const [[same]] = await conn.query('SELECT uid, foundry_line_pkey FROM db_connection WHERE customer_pkey = ? AND label = ? AND deleted = 0', [customer.pkey, s.label])
-          if (same && same.foundry_line_pkey !== line.pkey) throw new Error(`"${s.label}" already exists on another line. Rename one of them first.`)
-          if (same) { map.set(s.id, same.uid); report.connections.push({ name: s.label, action: 'reused (unchanged)' }); continue }
-          const uid = newUid()
-          await conn.query(
-            `INSERT INTO db_connection (uid, customer_pkey, foundry_line_pkey, label, engine, host, port, database_name, username, password, use_tls,
-                                        tunnel_host, tunnel_port, tunnel_user, created_by)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?)`,
-            [uid, customer.pkey, line.pkey, s.label, s.engine, s.host, s.port, s.database_name, s.username, s.use_tls ? 1 : 0,
-              s.tunnel_host || null, s.tunnel_host ? s.tunnel_port || 22 : null, s.tunnel_host ? s.tunnel_user : null, ACTOR])
-          map.set(s.id, uid)
+          const [[same]] = await conn.query('SELECT id FROM data_source WHERE name = ?', [s.label])
+          if (same) { map.set(s.id, 'ds_' + same.id); report.connections.push({ name: s.label, action: 'reused (unchanged)' }); continue }
+          const [ins] = await conn.query(
+            `INSERT INTO data_source (name, engine, host, port, database_name, user_name, password_encrypted, use_tls, ssh_host, ssh_port, ssh_user)
+             VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?)`,
+            [s.label, s.engine, s.host, s.port, s.database_name, s.username, s.use_tls ? 1 : 0,
+              s.tunnel_host || null, s.tunnel_host ? s.tunnel_port || 22 : null, s.tunnel_host ? s.tunnel_user : null])
+          map.set(s.id, 'ds_' + ins.insertId)
           report.connections.push({ name: s.label, action: 'added, password' + (s.tunnel_host ? ' and SSH key' : '') + ' needed', host: s.host + (LOCAL.test(s.host) ? ' (this computer)' : '') })
         }
         const missing = [...used].filter((id) => !map.has(id))
         const remap = (text) => {
           let t = String(text)
-          for (const [from, to] of map) t = t.split(from).join(to)
+          for (const [from, to] of map) t = t.split('conn_' + from).join(to) // the Studio's link.src: conn_<id> → ds_<id>
           return t
         }
 
-        let designPkey = null
-        let publishedPkey = null
+        let loopId = null
+        let publishedId = null
         let newest = null
         for (const v of versions) {
           const layoutText = validateLayout(JSON.parse(remap(v.layout))) // same checks as an autosave
-          if (designPkey === null) {
+          if (loopId === null) {
             const [ins] = await conn.query(
-              `INSERT INTO design (uid, customer_pkey, foundry_line_pkey, process_key, name, status, created_by)
-               VALUES (?, ?, ?, ?, ?, 'draft', ?)`, [randomUUID(), customer.pkey, line.pkey, process, loopName(layoutText, process), ACTOR])
-            designPkey = ins.insertId
+              `INSERT INTO process_loop (line_id, process_key, name, status) VALUES (?, ?, ?, 'draft')`,
+              [line.pkey, process, loopName(layoutText, process)])
+            loopId = ins.insertId
           }
           const [vi] = await conn.query(
-            `INSERT INTO design_version (uid, customer_pkey, foundry_line_pkey, design_pkey, version_no, layout, note, created_on, created_by)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            [randomUUID(), customer.pkey, line.pkey, designPkey, v.version, layoutText, `Digital Loop version ${v.version} (${design.name})`,
-              new Date(v.created_at), String(v.created_by || 'Digital Loop').slice(0, 160)])
-          if (v.id === design.published_version_id) publishedPkey = vi.insertId
+            `INSERT INTO process_loop_version (loop_id, version_no, layout, note, created_at) VALUES (?, ?, ?, ?, ?)`,
+            [loopId, v.version, layoutText, `Digital Loop version ${v.version} (${design.name}, by ${String(v.created_by || 'Digital Loop').slice(0, 80)})`,
+              new Date(v.created_at)])
+          if (v.id === design.published_version_id) publishedId = vi.insertId
           newest = { text: layoutText, version: v.version }
           report.versions++
         }
         await conn.query(
-          `UPDATE design SET name = ?, status = ?, published_version_pkey = ?, draft_layout = ?, draft_saved_on = NOW(), draft_saved_by = ?, last_updated_by = ?
-            WHERE pkey = ?`,
-          [loopName(newest.text, process), publishedPkey ? 'published' : 'draft', publishedPkey, newest.text, ACTOR, ACTOR, designPkey])
+          `UPDATE process_loop SET name = ?, status = ?, published_version_id = ?, draft_layout = ?, draft_saved_at = NOW(3), draft_saved_by = ?
+            WHERE id = ?`,
+          [loopName(newest.text, process), publishedId ? 'published' : 'draft', publishedId, newest.text, ACTOR, loopId])
         await conn.commit()
 
         const pub = versions.find((v) => v.id === design.published_version_id)
@@ -148,7 +142,7 @@ async function main () {
         console.log(`  ${report.versions} versions; published: ${pub ? 'version ' + pub.version : 'none'}; working draft: version ${newest.version}`)
         if (report.connections.length) console.table(report.connections)
         if (missing.length) console.log(`  Not found in ${sourceDb} (readings stay unlinked): ${missing.join(', ')}`)
-        console.log('  Next: Administration → Data Connection → Edit each connection, type its password (and SSH key), then Test.')
+        console.log('  Next: Data Management → Data Connection → Edit each connection, type its password (and SSH key), then Test.')
       } catch (err) {
         await conn.rollback().catch(() => {})
         throw err

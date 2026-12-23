@@ -149,8 +149,8 @@ CREATE TABLE customer_role (
 CREATE TABLE users (
   pkey                     INT           NOT NULL AUTO_INCREMENT,
   customer_pkey            INT           NOT NULL,
-  user_name                VARCHAR(100)  NOT NULL,
-  password                 VARCHAR(255)  NOT NULL,     -- hashed by the app, as SandMan
+  user_name                VARCHAR(100)  NULL,         -- NULL until an invited user chooses it from the e-mail link
+  password                 VARCHAR(255)  NULL,         -- hashed by the app, as SandMan; NULL until the user sets it
   first_name               VARCHAR(100)  NOT NULL,
   last_name                VARCHAR(100)  NULL,
   email_id                 VARCHAR(255)  NOT NULL,

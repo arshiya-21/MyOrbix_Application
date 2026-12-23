@@ -55,5 +55,12 @@ versions/version-1/changes/21-dec/
 # Build timeline spreadsheet: local only
 Digital_Loop_Build_Timeline.xlsx
 
+# ---- Test code: kept on this computer only, never pushed ----
+myorbix-db/test/
+*.test.js
+*.test.mjs
+*.spec.js
+*.spec.mjs
+
 # Sign-in sessions kept between server restarts (encrypted)
 versions/version-1/.runtime/

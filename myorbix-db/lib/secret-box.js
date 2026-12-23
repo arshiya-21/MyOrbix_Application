@@ -1,56 +1,91 @@
-// Encryption of stored secrets (data connection passwords, SSH private keys, key passphrases): AES-256-GCM.
-// The key is orbix.secret.key in orbix.properties (64 hex characters; that file is never committed). A stored value
-// looks like  enc:v1:<iv>:<tag>:<ciphertext>  (base64), so the database alone never reveals a password.
-// A value without the prefix (stored before encryption) is still read as it is, and is encrypted the next time it is saved.
-// Losing the key makes the stored secrets unreadable: keep a copy of orbix.properties somewhere safe.
+// Secrets kept in a database (data source passwords, SSH keys and passphrases): AES-256-GCM with the key from
+// orbix.properties (orbix.secret.key). The key never goes into a database, log or page.
+// Key: 32 random bytes, written as base64 (node tools/make-secret-key.js) or as 64 hex characters - both are read.
+// Stored form: "v1:<iv>:<tag>:<ciphertext>", each part base64. Values stored by the 23 Dec Data Connection page as
+// "enc:v1:..." are read too, and a value without either prefix is taken as typed (stored before encryption).
+// Two ways to use it: with the key passed in (encryptSecret / decryptSecret), or with the key the server loaded
+// once (loadSecretKey, then seal / open).
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { parseProperties } from './config.js'
 
-const PREFIX = 'enc:v1:'
-const KEY_RE = /^[0-9a-f]{64}$/i
-let KEY = null
+export const SECRET_KEY_PROP = 'orbix.secret.key'
+const KEY_BYTES = 32
+const IV_BYTES = 12
+const VERSION = 'v1'
+const OLD_PREFIX = 'enc:'
 
+/** A key that is missing, wrong, or does not open a stored value. */
 export class SecretKeyError extends Error {}
 
-/** Sets the key (64 hex characters). null turns encryption off (only for tests). */
-export function setSecretKey (hex) {
-  if (hex == null) { KEY = null; return }
-  if (!KEY_RE.test(String(hex))) throw new SecretKeyError('orbix.secret.key must be 64 hex characters (make one with: node -e "console.log(require(\'crypto\').randomBytes(32).toString(\'hex\'))").')
-  KEY = Buffer.from(hex, 'hex')
+/** The key as a Buffer, or null when the property is missing; throws when it is set but wrong. */
+export function parseSecretKey (value) {
+  if (!value) return null
+  const s = String(value).trim()
+  const key = /^[0-9a-fA-F]{64}$/.test(s) ? Buffer.from(s, 'hex') : Buffer.from(s, 'base64')
+  if (key.length !== KEY_BYTES) throw new SecretKeyError(`${SECRET_KEY_PROP} must be ${KEY_BYTES} bytes, in base64 or hex (node tools/make-secret-key.js makes one)`)
+  return key
 }
 
-/** Reads orbix.secret.key from orbix.properties; returns true when a key was set. */
+let current = null
+
+/** The key used by seal / open (a Buffer, hex or base64 text); null forgets it. */
+export function setSecretKey (value) {
+  current = value == null ? null : Buffer.isBuffer(value) ? value : parseSecretKey(value)
+  if (current && current.length !== KEY_BYTES) { current = null; throw new SecretKeyError(`${SECRET_KEY_PROP} must be ${KEY_BYTES} bytes`) }
+}
+export const hasSecretKey = () => current !== null
+
+/** Reads orbix.secret.key from the properties file and keeps it for seal / open; returns it (null when not set). */
 export function loadSecretKey (propsPath) {
-  const hex = parseProperties(readFileSync(propsPath, 'utf8'))['orbix.secret.key']
-  if (!hex) { KEY = null; return false }
-  setSecretKey(hex)
-  return true
+  const key = parseSecretKey(parseProperties(readFileSync(propsPath, 'utf8'))[SECRET_KEY_PROP])
+  current = key
+  return key
 }
 
-export const hasSecretKey = () => KEY !== null
-export const isSealed = (v) => typeof v === 'string' && v.startsWith(PREFIX)
+export function newSecretKey () {
+  return randomBytes(KEY_BYTES).toString('base64')
+}
 
-/** Encrypts text. null / '' stay as they are (nothing to hide). */
+export function encryptSecret (key, text) {
+  if (!key) throw new SecretKeyError('No encryption key: add orbix.secret.key to orbix.properties (node tools/make-secret-key.js).')
+  const iv = randomBytes(IV_BYTES)
+  const cipher = createCipheriv('aes-256-gcm', key, iv)
+  const data = Buffer.concat([cipher.update(String(text), 'utf8'), cipher.final()])
+  return [VERSION, iv.toString('base64'), cipher.getAuthTag().toString('base64'), data.toString('base64')].join(':')
+}
+
+export function decryptSecret (key, stored) {
+  if (!key) throw new SecretKeyError('No encryption key: add orbix.secret.key to orbix.properties.')
+  let text = String(stored ?? '')
+  if (text.startsWith(OLD_PREFIX)) text = text.slice(OLD_PREFIX.length)
+  const parts = text.split(':')
+  const [v, iv, tag, data] = parts
+  if (parts.length !== 4 || v !== VERSION || !iv || !tag || data === undefined) throw new SecretKeyError('The stored secret is not in a known format.')
+  try {
+    const decipher = createDecipheriv('aes-256-gcm', key, Buffer.from(iv, 'base64'))
+    decipher.setAuthTag(Buffer.from(tag, 'base64'))
+    return Buffer.concat([decipher.update(Buffer.from(data, 'base64')), decipher.final()]).toString('utf8')
+  } catch {
+    throw new SecretKeyError('A saved password cannot be read with this orbix.secret.key: type it again.')
+  }
+}
+
+/** True for a value stored encrypted (either form). */
+export function isSealed (v) {
+  return typeof v === 'string' && /^(enc:)?v1:[^:]*:[^:]*:/.test(v)
+}
+
+/** Encrypts with the loaded key; null / '' stay as they are, and an encrypted value is not encrypted twice. */
 export function seal (text) {
   if (text == null || text === '' || isSealed(text)) return text
-  if (!KEY) throw new SecretKeyError('Passwords cannot be saved yet: set orbix.secret.key in orbix.properties and restart the server.')
-  const iv = randomBytes(12)
-  const c = createCipheriv('aes-256-gcm', KEY, iv)
-  const body = Buffer.concat([c.update(String(text), 'utf8'), c.final()])
-  return PREFIX + [iv, c.getAuthTag(), body].map((b) => b.toString('base64')).join(':')
+  if (!current) throw new SecretKeyError('orbix.secret.key is not set in orbix.properties, so passwords cannot be saved.')
+  return encryptSecret(current, text)
 }
 
-/** Decrypts a stored value; a value stored before encryption comes back unchanged. */
+/** Decrypts with the loaded key; a value stored before encryption is returned as it is. */
 export function open (stored) {
-  if (!isSealed(stored)) return stored
-  if (!KEY) throw new SecretKeyError('A stored password cannot be read: orbix.secret.key is missing from orbix.properties.')
-  const [iv, tag, body] = stored.slice(PREFIX.length).split(':').map((p) => Buffer.from(p, 'base64'))
-  try {
-    const d = createDecipheriv('aes-256-gcm', KEY, iv)
-    d.setAuthTag(tag)
-    return Buffer.concat([d.update(body), d.final()]).toString('utf8')
-  } catch {
-    throw new SecretKeyError('A stored password cannot be read with this orbix.secret.key (was the key changed?). Type the password again.')
-  }
+  if (stored == null || stored === '' || !isSealed(stored)) return stored
+  if (!current) throw new SecretKeyError('orbix.secret.key is not set in orbix.properties, so saved passwords cannot be read.')
+  return decryptSecret(current, stored)
 }

@@ -147,7 +147,7 @@ body .hb .oxlk img{height:24px}body .hb .oxlk span{display:block!important;color
   <div class="r"><button class="chip fsb" id="fsBtn" type="button" title="Use the whole browser window">⛶ Full screen</button><a class="chip fsb" id="ntBtn" href="#" target="_blank" rel="noopener" title="Open MyOrbix in its own browser tab">↗ New tab</a><span class="chip pl">Plant 1 ▾</span><span class="live"><span class="dot"></span>LIVE · <span id="clk"></span></span><div class="av">AD</div></div>
 </header>
 <!-- Digital Twin: the existing application, untouched, runs inside -->
-  <section class="view on" id="v-cockpit" style="position:relative"><div id="adBar"><button id="adBack" type="button">‹ Administration</button><span class="sep">/</span><b id="adTitle"></b><button id="adX" type="button" aria-label="Close" title="Close">✕</button></div><div id="ckl"><div><img class="oxspin" src="assets/ox-inf.svg" alt="Loading"><span>Opening Digital Twin…</span></div></div><iframe id="app" title="MyOrbix Digital Twin" data-src="studio.html?v=20261217"></iframe></section>
+  <section class="view on" id="v-cockpit" style="position:relative"><div id="adBar"><button id="adBack" type="button">‹ Administration</button><span class="sep">/</span><b id="adTitle"></b><button id="adX" type="button" aria-label="Close" title="Close">✕</button></div><div id="ckl" role="status" aria-live="polite"><div><img class="oxspin" src="assets/ox-inf.svg" alt=""><span id="cklT">Opening Digital Twin</span></div></div><style>#cklT{transition:opacity .3s}#cklT.out{opacity:0}#cklT::after{content:"";display:inline-block;width:1.2em;text-align:left;animation:ckd 1.2s steps(4) infinite}@keyframes ckd{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}@media (prefers-reduced-motion:reduce){#cklT::after{content:"...";animation:none}}</style><script>/* loading words: change every 1.6 s until the Digital Twin is open */(function(){var W=["Opening Digital Twin","Loading your lines","Loading equipment and tags","Getting the screens ready","Almost ready"],i=0,t=document.getElementById("cklT"),box=document.getElementById("ckl");var id=setInterval(function(){if(!t||box.classList.contains("done")){clearInterval(id);return}if(i>=W.length-1)return;t.classList.add("out");setTimeout(function(){i++;t.textContent=W[i];t.classList.remove("out")},300)},1600)})();</script><iframe id="app" title="MyOrbix Digital Twin" data-src="studio.html?v=20261217"></iframe></section>
 
   <!-- Data Management: dev wires each card to the existing screen/route -->
   <section class="view" id="v-data"><div class="ph"><h2>Data Management</h2><p>Tags, manual entries and history for the plant.</p><div class="cards">
@@ -341,7 +341,7 @@ document.querySelectorAll('[data-go]').forEach(function (c) { c.onclick = functi
 show('cockpit');
 setInterval(function () { clk.textContent = new Date().toLocaleTimeString('en-GB') }, 1000);
 </script>
-<script src="assets/i18n-dict.js"></script><script src="assets/i18n.js"></script><script src="assets/orbix-config.js"></script><link rel="stylesheet" href="assets/katex/katex.min.css"><script src="assets/katex/katex.min.js"></script><script src="assets/kpi.js"></script>
+<script src="assets/i18n-dict.js"></script><script src="assets/i18n.js"></script><script src="assets/orbix-config.js"></script><link rel="stylesheet" href="assets/katex/katex.min.css"><script src="assets/katex/katex.min.js"></script><script src="assets/kpi.js?v=2"></script>
 <style>
 /* option A: light side bar with names; the logo, plant and user move into it */
 #shw{flex:1;min-height:0;display:flex}
@@ -1537,7 +1537,7 @@ body.ox-noview .ox-none{display:flex}
   apply(); setTimeout(apply,800); setTimeout(apply,2500);
   /* 17 Dec: first start in a new browser: create the sample users and roles (Master Data page in a hidden frame),
      so MyOrbix starts as the Admin user with roles in force instead of an anonymous full-access state */
-  if(!data()){ var sf=document.createElement('iframe'); sf.src='mnt/legacy.html?seed=1&v='+(window.ORBIX_V||'20261217');
+  if(!data()&&!window.ORBIX_CUSTOMER){ var sf=document.createElement('iframe'); sf.src='mnt/legacy.html?seed=1&v='+(window.ORBIX_V||'20261217');
     sf.style.cssText='position:absolute;width:1px;height:1px;opacity:0;border:0;left:-9999px'; sf.setAttribute('aria-hidden','true'); sf.tabIndex=-1;
     sf.onload=function(){ setTimeout(function(){ apply(true); try{ window.dispatchEvent(new StorageEvent('storage',{key:K})) }catch(e){} sf.remove() },800) };
     document.body.appendChild(sf) }
@@ -1718,7 +1718,9 @@ html body aside.rail .xr.xr .xcol:hover{background:#F2F4F7!important;color:#1018
   var cur='';
   function soon(i){ soonV.querySelector('.sn').innerHTML='<i>'+I(i.ic||(i.parent&&i.parent.ic)||i.g.ic)+'</i><small>'+esc(i.g.t)+(i.parent?' · '+esc(i.parent.t):'')+'</small><h2>'+esc(i.t)+'</h2><p>'+esc(i.soon)+'</p><em>Coming soon · being built</em>';
     window.show('soon'); soonV.dataset.k=i.k; setTitle(i.g.t) }
-  function open(i){ if(!itemAcc(i)){ return } if(i.page){ if(window.ORBIX_MNT_GO) window.ORBIX_MNT_GO(i.page) } else if(i.go) i.go(); else if(i.soon) soon(i); closeFly(); setTimeout(sync,150); setTimeout(sync,900) }
+  /* activity log (super admin -> customer -> Activity): which module was opened; only names, never data */
+  function report(i){ if(!window.ORBIX_CUSTOMER) return; try{ fetch('/api/activity',{method:'POST',credentials:'same-origin',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({module:(i.g&&i.g.t)||'',page:i.t||i.k})}).catch(function(){}) }catch(e){} }
+  function open(i){ if(!itemAcc(i)){ return } report(i); if(i.page){ if(window.ORBIX_MNT_GO) window.ORBIX_MNT_GO(i.page) } else if(i.go) i.go(); else if(i.soon) soon(i); closeFly(); setTimeout(sync,150); setTimeout(sync,900) }
 
   /* state: which groups are open */
   var OPEN={dt:true,ap:true,'ap-mnt':true,pa:true,dm:true,ad:true}; try{ var sv=JSON.parse(localStorage.getItem('oxNavOpen')||'null'); if(sv) OPEN=sv }catch(e){}

@@ -5,8 +5,8 @@
 import { latestValues } from './plant-reader.js'
 
 /** The Studio's id for a connection from Administration → Data Connection. */
-export const SOURCE_PREFIX = 'conn_'
-const SOURCE_RE = /^conn_(cnx_[a-f0-9]{20})$/
+export const SOURCE_PREFIX = '' // the Studio's source id is the connection's own id, 'ds_<data_source.id>'
+const SOURCE_RE = /^(ds_\d{1,18})$/
 export const MAX_READINGS = 500
 export const VALUES_TTL_MS = 4000
 /** A slow plant database (long tunnel, many statements) is asked less often: three times the last read, at most this. */
@@ -110,7 +110,7 @@ export function createLiveCache ({ maxLoops = 300 } = {}) {
 
 /**
  * Reads every connection's readings (connections in parallel) and merges the answers.
- * rows: Map(uid → db_connection row). A connection that is missing or fails gives an error per reading.
+ * rows: Map(uid → data_source row, as lib/connections.js reads it). A connection that is missing or fails gives an error per reading.
  */
 export async function readAll (readingsByConnection, rows, opts) {
   const out = { values: {}, errors: {}, sources: {}, at: new Date().toISOString() }

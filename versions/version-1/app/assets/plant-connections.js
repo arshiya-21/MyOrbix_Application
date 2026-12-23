@@ -1,6 +1,6 @@
 /* MyOrbix 22 Dec · Data Management → Data Connection (company admin only; was Data Integration → Plant connections until 23 Dec).
    Every connection of a line is offered in Process View › Data › Data sources for that line (data-sources-api.mjs).
-   The databases MyOrbix may read plant data from, kept per foundry line in the customer's database (db_connection).
+   The databases MyOrbix may read plant data from, kept in the customer's database (data_source).
    Talks to /api/connections/<line>. The server never sends a password, SSH key or passphrase back: the form shows
    only whether one is set. Opened by the app menu (Data Management › Data Connection) and by the Studio through window.ORBIX_CONN_OPEN(). */
 (function () {
