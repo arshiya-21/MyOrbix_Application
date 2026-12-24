@@ -8,6 +8,7 @@ import {
   resetUserPassword, validateRole, createRole, updateRole, deleteRole, usersWithRole
 } from '../../../myorbix-db/lib/team.js'
 import { sendUserInvite, cancelUserInvite } from '../../../myorbix-db/lib/user-invite.js'
+import { lastSignIns } from '../../../myorbix-db/lib/activity.js'
 
 const ROUTE_RE = /^\/api\/team((?:\/(?:[a-z]+|\d{1,9})){0,3})$/
 
@@ -17,12 +18,21 @@ const colleague = (u) => ({
   designation: u.designation, department: u.department, role: u.role, rolePkey: u.rolePkey, isAdmin: u.isAdmin, enabled: u.enabled
 })
 
+/** The last sign-in of each user, added for the admin. The list still opens when the activity log cannot be read. */
+async function withLastSignIn (central, customerPkey, users) {
+  try {
+    const last = await lastSignIns(central, customerPkey)
+    return { history: true, users: users.map((u) => ({ ...u, lastSignIn: last.get(u.pkey) ?? null })) }
+  } catch { return { history: false, users } }
+}
+
 /** The team as one user may see it: everything for the admin, colleagues' contact details for others. */
 export async function teamFor (central, access, me) {
   const [users, roles, mine] = await Promise.all([listUsers(central, me.customerPkey), listRoles(central, me.customerPkey), access.user(me)])
+  const own = me.isAdmin ? await withLastSignIn(central, me.customerPkey, users) : null
   return {
-    canManage: Boolean(me.isAdmin), me: mine, pages: PAGES, actions: ACTIONS, adminRole: ADMIN_ROLE,
-    users: me.isAdmin ? users : users.filter((u) => u.enabled).map(colleague),
+    canManage: Boolean(me.isAdmin), history: Boolean(own?.history), me: mine, pages: PAGES, actions: ACTIONS, adminRole: ADMIN_ROLE,
+    users: own ? own.users : users.filter((u) => u.enabled).map(colleague),
     roles: roles.map((r) => (me.isAdmin ? r : { pkey: r.pkey, name: r.name, pages: r.pages, actions: r.actions }))
   }
 }

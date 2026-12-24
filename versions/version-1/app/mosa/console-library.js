@@ -1,5 +1,6 @@
-/* MyOrbix super admin console 24 Dec: Others › Video Library. Sections and videos every customer watches in
-   Administration › Library: a YouTube link, or a video file uploaded to the MyOrbix server. Uses window.MOSA. */
+/* MyOrbix super admin console 24 Dec: Others › Video Library. Sections (one per module) and videos customers watch in
+   Library › Videos: a YouTube link, or a video file uploaded to the MyOrbix server. Each video is for the company admin
+   and users, or for the company admin only. Uses window.MOSA. */
 (function () {
   'use strict';
   var M = window.MOSA;
@@ -12,7 +13,7 @@
   function open() {
     M.showOnly('vlibView');
     M.show($('okMsg'), ''); M.show($('pageErr'), '');
-    $('vlForm').hidden = true;
+    M.shut('vlForm');
     load();
   }
   function load(message) {
@@ -44,6 +45,13 @@
       row.appendChild(ren); row.appendChild(del); box.appendChild(row);
     });
   }
+  $('vlModules').addEventListener('click', function () {
+    M.run($('vlibView'), $('vlModules'), 'Adding…', function () {
+      return M.api('POST', 'library/sections/modules', {}).then(function (r) {
+        return load(r.added ? r.added + ' module section' + (r.added === 1 ? '' : 's') + ' added.' : 'Every module already has a section.');
+      });
+    });
+  });
   $('vlSecForm').addEventListener('submit', function (e) {
     e.preventDefault();
     var t = $('vlSecTitle').value.trim(); if (!t) return;
@@ -56,11 +64,12 @@
   function renderVideos() {
     var tb = $('vlRows'); tb.textContent = '';
     var all = videos().sort(function (a, b) { return (a.sectionId || 0) - (b.sectionId || 0) || a.sortOrder - b.sortOrder || a.title.localeCompare(b.title); });
-    if (!all.length) { var tr0 = el('tr'), td0 = el('td', 'empty', 'No videos yet. Add a YouTube link or upload a file.'); td0.colSpan = 5; tr0.appendChild(td0); tb.appendChild(tr0); return; }
+    if (!all.length) { var tr0 = el('tr'), td0 = el('td', 'empty', 'No videos yet. Add a YouTube link or upload a file.'); td0.colSpan = 6; tr0.appendChild(td0); tb.appendChild(tr0); return; }
     all.forEach(function (v) {
       var tr = el('tr');
       var t = el('td'); t.appendChild(el('b', null, v.title)); if (v.caption) t.appendChild(el('small', 'hint', v.caption.slice(0, 120))); tr.appendChild(t);
       tr.appendChild(el('td', null, sectionName(v.sectionId)));
+      var aud = el('td'); aud.appendChild(v.audience === 'admin' ? chip('warn', 'Company admin only') : chip('on', 'Admin and users')); tr.appendChild(aud);
       var src = el('td');
       if (v.source === 'youtube') src.appendChild(chip('on', 'YouTube'));
       else src.appendChild(v.hasFile ? chip('on', 'File · ' + Math.max(1, Math.round(v.fileSize / 1048576)) + ' MB') : chip('warn', 'File not uploaded'));
@@ -95,12 +104,10 @@
     $('vlFileHint').textContent = (v && v.hasFile ? 'A file is uploaded (' + Math.round(v.fileSize / 1048576) + ' MB). Choose another only to replace it. ' : '') + 'MP4, WebM, OGG or MOV, up to ' + (lib.maxMb || 1024) + ' MB. MP4 (H.264) plays in every browser.';
     M.show($('vlForm').querySelector('[data-err]'), '');
     sourceShown();
-    $('vlForm').hidden = false; $('vlTitle').focus();
-    $('vlForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    M.open('vlForm'); $('vlTitle').focus(); // 24 Dec: the form is a side panel of the new console
   }
   $('vlSource').addEventListener('change', sourceShown);
   $('vlAdd').addEventListener('click', function () { form(null); });
-  $('vlCancel').addEventListener('click', function () { $('vlForm').hidden = true; });
 
   function upload(id, file) {
     return new Promise(function (resolve, reject) {
@@ -135,8 +142,8 @@
         if (!editing) editing = { id: id, source: body.source }; // a failed upload can be retried without a second video
         return file ? upload(id, file) : null;
       }).then(function () {
-        $('vlForm').hidden = true;
-        return load('"' + body.title + '" saved. Customers see it in Administration › Library.');
+        M.shut('vlForm');
+        return load('"' + body.title + '" saved. ' + (/^\s*administration\s*$/i.test(($('vlSection').selectedOptions[0] || {}).text || '') ? 'Company admins' : 'Company admins and their users') + ' see it in Library › Videos.');
       });
     });
   });

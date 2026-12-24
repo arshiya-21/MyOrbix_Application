@@ -46,52 +46,24 @@
   function cleanTz(v) { return String(v || '').replace(/[\u00AD\u200B-\u200D\uFEFF]/g, '').trim(); }
 
   function linkHtml(url) {
-    return /^https?:\/\//i.test(url) ? '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(url) + '</a>' : esc(url);
+    return /^https?:\/\//i.test(url) ? '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(url.replace(/^https?:\/\//i, '').replace(/\/$/, '')) + '</a>' : esc(url);
   }
-  /* Line icons (24px grid, drawn with the current colour). */
-  var ICON = {
-    org: '<rect x="4" y="3" width="11" height="18" rx="1"/><path d="M15 9h4a1 1 0 0 1 1 1v11H15M8 7h1M11 7h1M8 11h1M11 11h1M8 15h1M11 15h1M9 21v-3h2v3"/>',
-    web: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
-    pin: '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
-    phone: '<path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
-    mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
-    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-    coins: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/>',
-    image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',
-    link: '<path d="M10 14 21 3M15 3h6v6M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>'
-  };
-  function icon(name) {
-    return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ICON[name] + '</svg>';
-  }
-  function linkHtml(url) {
-    return /^https?:\/\//i.test(url)
-      ? '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer"><span class="u">' + esc(url) + '</span>' + icon('link') + '</a>'
-      : esc(url);
-  }
-  function lead(ic, label, value, html) {
-    return '<div class="lead"><span class="ib">' + icon(ic) + '</span><div><span>' + esc(label) + '</span><b>' + (html || esc(value) || '-') + '</b></div></div>';
-  }
-  function line(ic, label, value, html) {
-    return '<div class="li"><span class="ib">' + icon(ic) + '</span><span class="lk">' + esc(label) + '</span><div>' + (html || esc(value) || '-') + '</div></div>';
-  }
-  function box(ic, title, body) {
-    return '<section class="cbox"><h3><span class="ib">' + icon(ic) + '</span>' + esc(title) + '</h3><div class="cb">' + body + '</div></section>';
+  function mailHtml(v) { return v ? '<a href="mailto:' + esc(v) + '">' + esc(v) + '</a>' : ''; }
+  /** One list of label and value; empty rows are left out unless keep is set. */
+  function rows(list) {
+    return '<dl>' + list.filter(function (r) { return r[1] || r[2]; }).map(function (r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + (r[1] || '<span class="na">Not added</span>') + '</dd></div>'; }).join('') + '</dl>';
   }
 
   function drawView() {
     var c = info;
-    var street = [c.address1, c.address2].filter(Boolean).join(', ');
-    var place = [c.city, c.state, countryLabel(c.country)].filter(Boolean).join(', ');
-    var addr = '<address><b>' + esc(c.name) + '</b>' + [street, place, c.zip].filter(Boolean).map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</address>';
-    var logo = c.logo ? '<img class="logo" src="/api/logo?v=' + encodeURIComponent(c.logo.version) + '" alt="Company logo">' : '';
+    var addr = [c.address1, c.address2, [c.city, c.state].filter(Boolean).join(', '), [countryLabel(c.country), c.zip].filter(Boolean).join(' ')].filter(Boolean).map(esc).join('<br>');
     var currency = c.currency ? c.currency + (currencyName && currencyName.of(c.currency) ? ' - ' + currencyName.of(c.currency) : '') : '';
-    var leads = lead('org', 'Director', c.managingDir) + lead('web', 'Website', c.website, c.website && linkHtml(c.website)) +
-      (c.twitter ? lead('web', 'Twitter', '', linkHtml(c.twitter)) : '') + (c.linkedin ? lead('web', 'LinkedIn', '', linkHtml(c.linkedin)) : '');
-    var details = line('phone', 'Phone', c.phone1) + (c.phone2 ? line('phone', 'Phone', c.phone2) : '') +
-      (c.email1 ? line('mail', 'E-mail', c.email1) : '') + (c.email2 ? line('mail', 'E-mail', c.email2) : '') +
-      line('clock', 'Time-Zone', cleanTz(c.timezone)) + line('coins', 'Currency', currency) + line('image', 'Company Logo', '', logo);
-    $('ciView').innerHTML = '<div class="card leads">' + leads + '</div>' +
-      '<div class="cgrid">' + box('pin', 'Contact Address', addr) + box('phone', 'Contact Details', details) + '</div>';
+    $('ciView').innerHTML = '<div class="card"><div class="co">' +
+      (c.logo ? '<img class="logo" src="/api/logo?v=' + encodeURIComponent(c.logo.version) + '" alt="Company logo">' : '') +
+      '<div><h2>' + esc(c.name) + '</h2>' + (c.shortName ? '<p class="sub">Short name: ' + esc(c.shortName) + '</p>' : '') + '</div></div>' +
+      '<div class="cgrid"><section><h3>Company</h3>' + rows([['Director', esc(c.managingDir), 1], ['Address', addr, 1], ['Time zone', esc(cleanTz(c.timezone).replace(/_/g, ' ')), 1], ['Currency', esc(currency), 1], ['Logo', c.logo ? esc(c.logo.fileName) : '', 1]]) + '</section>' +
+      '<section><h3>Contact</h3>' + rows([['Phone', esc(c.phone1), 1], ['Phone 2', esc(c.phone2)], ['E-mail', mailHtml(c.email1), 1], ['E-mail 2', mailHtml(c.email2)],
+        ['Website', c.website && linkHtml(c.website), 1], ['LinkedIn', c.linkedin && linkHtml(c.linkedin)], ['Twitter', c.twitter && linkHtml(c.twitter)]]) + '</section></div></div>';
     $('ciEdit').hidden = !canEdit;
   }
 
@@ -104,13 +76,13 @@
   }
   function field(id, label, value, o) {
     o = o || {};
-    return '<div class="row' + (o.full ? ' full' : '') + '"><label for="' + id + '">' + esc(label) + (o.req ? ' <i>*</i>' : '') + '</label><div>' +
+    return '<div class="f"><label for="' + id + '">' + esc(label) + (o.req ? ' <i>*</i>' : '') + '</label>' +
       '<input id="' + id + '" name="' + id.slice(2) + '" value="' + esc(value) + '"' + (o.max ? ' maxlength="' + o.max + '"' : '') +
-      (o.type ? ' type="' + o.type + '"' : '') + (o.req ? ' required' : '') + (o.ph ? ' placeholder="' + esc(o.ph) + '"' : '') + ' autocomplete="off">' +
-      (o.hint ? '<small class="hint">' + esc(o.hint) + '</small>' : '') + '</div></div>';
+      (o.type ? ' type="' + o.type + '"' : '') + (o.ph ? ' placeholder="' + esc(o.ph) + '"' : '') + ' autocomplete="off">' +
+      (o.hint ? '<p class="hint">' + esc(o.hint) + '</p>' : '') + '</div>';
   }
   function select(id, label, html) {
-    return '<div class="row"><label for="' + id + '">' + esc(label) + '</label><select id="' + id + '" name="' + id.slice(2) + '">' + html + '</select></div>';
+    return '<div class="f"><label for="' + id + '">' + esc(label) + '</label><select id="' + id + '" name="' + id.slice(2) + '">' + html + '</select></div>';
   }
 
   function drawForm() {
@@ -118,30 +90,48 @@
     var tz = cleanTz(c.timezone);
     var tzs = supported('timeZone').map(function (z) { return [z, z.replace(/_/g, ' ')]; });
     var curs = supported('currency').map(function (k) { return [k, k + (currencyName && currencyName.of(k) ? ' - ' + currencyName.of(k) : '')]; });
-    $('ciForm').innerHTML = '<div class="cif">' +
-      field('f-managingDir', 'Director', c.managingDir, { max: 200 }) + field('f-website', 'Website', c.website, { max: 255, ph: 'https://' }) +
-      field('f-twitter', 'Twitter', c.twitter, { max: 255, ph: 'https://' }) + field('f-linkedin', 'LinkedIn', c.linkedin, { max: 255, ph: 'https://' }) +
-      '<hr>' +
-      '<div class="row"><span class="lab">Company Name</span><div class="ro">' + esc(c.name) + '</div></div>' +
-      field('f-shortName', 'Company Short Name', c.shortName, { max: 60, req: true, hint: 'Used in SMS and short labels' }) +
-      field('f-address1', 'Address1', c.address1, { max: 255, req: true }) + field('f-phone1', 'Contact No.1', c.phone1, { max: 40, req: true }) +
-      field('f-address2', 'Address2', c.address2, { max: 255 }) + field('f-phone2', 'Contact No.2', c.phone2, { max: 40 }) +
-      field('f-city', 'City', c.city, { max: 120, req: true }) + field('f-email1', 'E-mail 1', c.email1, { max: 255, type: 'email' }) +
-      field('f-state', 'State', c.state, { max: 120 }) + field('f-email2', 'E-mail 2', c.email2, { max: 255, type: 'email' }) +
-      select('f-country', 'Country', opts(countryList(), countryCode(c.country), 'Choose a country')) + field('f-zip', 'Zip', c.zip, { max: 20 }) +
-      select('f-timezone', 'Time-Zone', opts(tzs, tz, 'Choose a time zone')) + select('f-currency', 'Currency', opts(curs, c.currency, 'Choose a currency')) +
-      '<div class="row full"><label for="f-logo">Company Logo</label><div><input id="f-logo" type="file" accept="' + LOGO_TYPES + '">' +
-        '<small class="hint">' + (c.logo ? 'Now: ' + esc(c.logo.fileName) + '. ' : '') + 'PNG, JPEG, WebP or SVG, up to 1 MB. Leave empty to keep the current logo.</small></div></div>' +
-      '<div class="acts"><button type="submit" class="btn">Save</button><button type="button" class="btn ghost" id="ciCancel">Cancel</button></div>' +
-      '</div>';
-    $('ciCancel').addEventListener('click', function () { show(false); });
+    $('ciForm').innerHTML = '<div class="cif"><h2>Company</h2>' +
+      '<div class="f"><span class="lab">Company name</span><p>' + esc(c.name) + '</p><p class="hint">Set by MPM</p></div>' +
+      field('f-shortName', 'Short name', c.shortName, { max: 60, req: true, hint: 'Used in SMS and short labels' }) +
+      field('f-managingDir', 'Director', c.managingDir, { max: 200 }) +
+      select('f-timezone', 'Time zone', opts(tzs, tz, 'Choose a time zone')) + select('f-currency', 'Currency', opts(curs, c.currency, 'Choose a currency')) +
+      '<div class="f full"><span class="lab">Logo</span><div class="pick" id="logoBox">' + (c.logo ? '<img class="logo" src="/api/logo?v=' + encodeURIComponent(c.logo.version) + '" alt="Company logo">' : '') +
+        '<input id="f-logo" type="file" accept="' + LOGO_TYPES + '"><label for="f-logo" class="btn ghost">' + (c.logo ? 'Change logo' : 'Choose logo') + '</label><span id="logoName" class="na"></span></div>' +
+        '<p class="hint">PNG, JPEG, WebP or SVG, up to 1 MB</p></div>' +
+      '<h2>Address</h2>' + field('f-address1', 'Address line 1', c.address1, { max: 255, req: true }) + field('f-address2', 'Address line 2', c.address2, { max: 255 }) +
+      field('f-city', 'City', c.city, { max: 120, req: true }) + field('f-state', 'State', c.state, { max: 120 }) +
+      select('f-country', 'Country', opts(countryList(), countryCode(c.country), 'Choose a country')) + field('f-zip', 'Postal code', c.zip, { max: 20 }) +
+      '<h2>Contact</h2>' + field('f-phone1', 'Phone', c.phone1, { max: 40, req: true, type: 'tel' }) + field('f-phone2', 'Phone 2', c.phone2, { max: 40, type: 'tel' }) +
+      field('f-email1', 'E-mail', c.email1, { max: 255, type: 'email' }) + field('f-email2', 'E-mail 2', c.email2, { max: 255, type: 'email' }) +
+      field('f-website', 'Website', c.website, { max: 255, ph: 'https://' }) + field('f-linkedin', 'LinkedIn', c.linkedin, { max: 255, ph: 'https://' }) + field('f-twitter', 'Twitter', c.twitter, { max: 255, ph: 'https://' }) +
+      '</div><div class="savebar"><span></span><button type="button" class="btn ghost" id="ciCancel">Cancel</button><button type="submit" class="btn">Save</button></div>';
+    var start = JSON.stringify(values());
+    A.dirty = function () { return !$('ciForm').hidden && (JSON.stringify(values()) !== start || $('f-logo').files.length > 0); };
+    $('ciCancel').addEventListener('click', function () {
+      if (!A.dirty()) { show(false); return; }
+      A.ask({ title: 'Leave without saving?', text: 'Your changes are not saved yet.', yes: 'Leave', no: 'Stay', danger: true }).then(function (yes) { if (yes) show(false); });
+    });
+    $('f-logo').addEventListener('change', function () {
+      var file = this.files[0];
+      var old = $('logoBox').querySelector('img');
+      $('logoName').textContent = file ? file.name : '';
+      if (!file) return;
+      var img = old || $('logoBox').insertBefore(new Image(), $('logoBox').firstChild);
+      img.className = 'logo'; img.alt = 'New logo'; img.src = URL.createObjectURL(file);
+    });
+  }
+  function values() {
+    var body = {};
+    [].forEach.call($('ciForm').querySelectorAll('input[name],select[name]'), function (i) { body[i.name] = i.value.trim(); });
+    return body;
   }
 
   function show(edit) {
     $('ciView').hidden = edit;
     $('ciForm').hidden = !edit;
     $('ciEdit').hidden = edit || !canEdit;
-    if (edit) { drawForm(); $('f-managingDir').focus(); }
+    A.dirty = null;
+    if (edit) { drawForm(); $('f-shortName').focus(); }
   }
 
   function uploadLogo(file) {
@@ -159,11 +149,12 @@
   $('ciForm').addEventListener('submit', function (e) {
     e.preventDefault();
     var f = e.target;
-    var body = {};
-    [].forEach.call(f.querySelectorAll('input[name],select[name]'), function (i) { body[i.name] = i.value.trim(); });
-    var missing = [['shortName', 'Company Short Name'], ['address1', 'Address1'], ['phone1', 'Contact No.1'], ['city', 'City']]
-      .filter(function (x) { return !body[x[0]]; });
-    if (missing.length) { A.flash('Fill in: ' + missing.map(function (x) { return x[1]; }).join(', ') + '.', 'err'); return; }
+    var body = values();
+    var bad = [['shortName', 'Enter the short name'], ['address1', 'Enter the address'], ['city', 'Enter the city'], ['phone1', 'Enter the phone number']]
+      .filter(function (x) { return !body[x[0]]; }).map(function (x) { return [$('f-' + x[0]), x[1]]; });
+    ['email1', 'email2'].forEach(function (k) { if (body[k] && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body[k])) bad.push([$('f-' + k), 'This e-mail is not complete']); });
+    ['website', 'linkedin', 'twitter'].forEach(function (k) { if (body[k] && !/^https?:\/\//i.test(body[k])) bad.push([$('f-' + k), 'Start with https://']); });
+    if (!A.check(f, bad)) return;
     var btn = f.querySelector('[type=submit]');
     var file = $('f-logo').files[0];
     A.busy(btn, true);
@@ -173,7 +164,7 @@
     }).then(function () {
       drawView();
       show(false);
-      A.flash('Customer Information saved.');
+      A.flash('Customer information saved.');
       var s = A.shell();
       if (file && s && s.ORBIX_LOGO_REFRESH) s.ORBIX_LOGO_REFRESH();
     }).catch(function (x) { A.flash(x.message, 'err'); }).then(function () { A.busy(btn, false); });
@@ -182,7 +173,7 @@
   A.page('info', {
     open: function () {
       show(false);
-      $('ciView').innerHTML = '<p class="na">Loading…</p>';
+      $('ciView').innerHTML = '<div class="card na">Loading…</div>';
       $('ciEdit').hidden = true;
       Promise.all([A.api('GET', '/api/company'), A.api('GET', '/api/me')]).then(function (r) {
         info = r[0];

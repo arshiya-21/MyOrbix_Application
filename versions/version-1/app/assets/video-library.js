@@ -24,6 +24,7 @@
       '.vl-th i{width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.92);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.3)}' +
       '.vl-th i::after{content:"";margin-left:4px;border-left:14px solid #101828;border-top:9px solid transparent;border-bottom:9px solid transparent}' +
       '.vl-th em{position:absolute;right:8px;bottom:8px;font:600 11px Inter,system-ui,sans-serif;font-style:normal;color:#fff;background:rgba(0,0,0,.55);border-radius:4px;padding:2px 6px}' +
+      '.vl-th em.vl-adm{right:auto;left:8px;background:#B54708}' +
       '.vl-body{padding:10px 12px 12px}.vl-body b{display:block;font:600 14px Inter,system-ui,sans-serif;color:#101828}' +
       '.vl-body span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:4px;font-size:13px;color:#667085;line-height:1.4}' +
       '.vl-empty{padding:40px 16px;text-align:center;color:#667085;background:#fff;border:1px dashed #D0D5DD;border-radius:10px}' +
@@ -62,7 +63,7 @@
   function card(v) {
     var thumb = v.source === 'youtube' ? ' style="background-image:url(https://i.ytimg.com/vi/' + esc(v.youtubeId) + '/hqdefault.jpg)"' : '';
     return '<button type="button" class="vl-card" data-vid="' + v.id + '" aria-label="Play ' + esc(v.title) + '"><div class="vl-th"' + thumb + '><i></i>' +
-      (v.source === 'file' ? '<em>Video</em>' : '') + '</div><div class="vl-body"><b>' + esc(v.title) + '</b>' + (v.caption ? '<span>' + esc(v.caption) + '</span>' : '') + '</div></button>';
+      (v.source === 'file' ? '<em>Video</em>' : '') + (v.audience === 'admin' ? '<em class="vl-adm" title="Only your company admin sees this video">Admin only</em>' : '') + '</div><div class="vl-body"><b>' + esc(v.title) + '</b>' + (v.caption ? '<span>' + esc(v.caption) + '</span>' : '') + '</div></button>';
   }
   function render() {
     var list = view.querySelector('.vl-list');

@@ -8,7 +8,7 @@
   var view = $('dashView');
 
   var FRESH = {
-    live: ['on', 'Live'], today: ['warn', 'Today'],
+    live: ['on', 'Live'], today: ['warn', 'Earlier today'],
     stale: ['bad', 'Stopped'], none: ['off', 'No data yet']
   };
 
@@ -20,14 +20,10 @@
     if (min < 1440) return Math.round(min / 60) + ' h ago';
     return Math.round(min / 1440) + ' days ago';
   }
-  function day(iso) {
-    return iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
-  }
-
   function tile(label, value, note, kind, go) {
     var t = M.el(go ? 'button' : 'div', 'tile' + (kind ? ' ' + kind : ''));
     if (go) { t.type = 'button'; t.addEventListener('click', go); }
-    t.appendChild(M.el('span', 'tl', label));
+    t.appendChild(M.el('span', null, label));
     t.appendChild(M.el('b', null, String(value)));
     t.appendChild(M.el('small', null, note || ''));
     return t;
@@ -38,21 +34,21 @@
     box.textContent = '';
     var newReq = counts ? counts.new.invite + counts.new.demo + counts.new.updates : null;
     box.appendChild(tile('Customers', t.activeCustomers, 'active of ' + t.customers, '', M.openList));
-    box.appendChild(tile('Lines Live', t.liveLines, 'of ' + t.lines + ' lines, data in the last 15 min', t.lines && !t.liveLines ? 'warn' : ''));
-    box.appendChild(tile('No Recent Data', t.linesNoData, 'lines to check', t.linesNoData ? 'bad' : ''));
-    box.appendChild(tile('Plans Ending', t.endingSoon, 'within 30 days', t.endingSoon ? 'warn' : ''));
-    box.appendChild(tile('Open Alerts', t.openTickets, 'across all plants', ''));
-    box.appendChild(tile('New Requests', newReq == null ? '-' : newReq, 'invites, demos and updates', newReq ? 'warn' : '',
+    box.appendChild(tile('Lines live', t.liveLines, 'of ' + t.lines + ' lines', t.lines && !t.liveLines ? 'warn' : ''));
+    box.appendChild(tile('No recent data', t.linesNoData, 'lines to check', t.linesNoData ? 'bad' : ''));
+    box.appendChild(tile('Plans ending', t.endingSoon, 'within 30 days', t.endingSoon ? 'warn' : ''));
+    box.appendChild(tile('Open alerts', t.openTickets, 'all customers', ''));
+    box.appendChild(tile('New requests', newReq == null ? '-' : newReq, 'from the website', newReq ? 'warn' : '',
       function () { $('reqBtn').click(); }));
   }
 
   function renderAttention(list) {
     var ul = $('dashAttn');
     ul.textContent = '';
-    if (!list.length) { ul.appendChild(M.el('li', 'empty', 'Nothing needs attention. All customers look fine.')); return; }
+    if (!list.length) { ul.appendChild(M.el('li', 'na', 'Nothing right now.')); return; }
     list.forEach(function (a) {
       var li = M.el('li');
-      var b = M.el('button', 'link');
+      var b = M.el('button');
       b.type = 'button';
       b.appendChild(M.chip(a.level, a.level === 'bad' ? 'Problem' : 'Check'));
       b.appendChild(M.el('span', null, a.text));
@@ -62,102 +58,44 @@
     });
   }
 
-  // SandMan's dashboard grid: the customer (and its plan) once over its lines, the line as a link,
-  // Created On, and action icons that open that part of the customer's page.
-  var ACTIONS = ['details', 'lines', 'subscription', 'admin'];
-  var ADMIN_ONLY = ['admin'];
-
-  function actions(c, list) {
-    var td = M.el('td', 'acts-c');
-    list.forEach(function (k) {
-      td.appendChild(M.iconBtn(k, M.SECTIONS[k], c.name, function () { M.openCustomer(c.pkey, '', k); }));
-    });
-    return td;
-  }
-  function link(text, go) {
-    var b = M.el('button', 'link', text);
-    b.type = 'button';
-    b.addEventListener('click', go);
-    return b;
-  }
-  function customerCell(c, rows) {
-    var td = M.el('td', 'cname');
-    td.rowSpan = rows;
-    td.appendChild(link(c.name, function () { M.openCustomer(c.pkey, '', 'details'); }));
-    if (!c.isActive) { td.appendChild(document.createTextNode(' ')); td.appendChild(M.chip('off', 'Locked')); }
-    return td;
-  }
-  function planCell(c, rows) {
-    var td = M.el('td');
-    td.rowSpan = rows;
-    if (c.subscription) {
-      td.appendChild(M.el('div', null, c.subscription.plan));
-      td.appendChild(M.el('small', c.subscription.daysLeft <= 30 ? 'warnt' : 'mut', 'ends ' + day(c.subscription.endDate)));
-    } else td.appendChild(M.chip('bad', 'No plan'));
-    return td;
-  }
-
-  function lineRow(c, l, first) {
-    var tr = M.el('tr');
-    if (first) tr.appendChild(customerCell(c, c.lines.length));
-    var ln = M.el('td');
-    ln.appendChild(link(l.name, function () { M.openCustomer(c.pkey, '', 'lines'); }));
-    if (!l.isActive) ln.appendChild(M.el('small', 'mut', ' (off)'));
-    tr.appendChild(ln);
-    tr.appendChild(M.el('td', 'nowrap', day(l.createdOn)));
-
-    tr.appendChild(M.el('td', 'num', l.loopVersion ? String(l.loopVersion) : '-'));
-    tr.appendChild(M.el('td', 'nowrap', l.loopVersion ? day(l.loopPublishedOn) : ''));
-
-    var rd = M.el('td');
-    if (c.dbError) rd.appendChild(M.chip('bad', 'Database not reachable'));
-    else {
-      var f = FRESH[l.freshness] || FRESH.none;
-      rd.appendChild(M.chip(f[0], f[1]));
-      if (l.lastReadingAt) rd.appendChild(M.el('small', 'mut', ' ' + ago(l.lastReadingAt)));
+  // one row per line; the names open that part of the customer's page
+  function lineRow(c, l) {
+    var tr = M.el('tr'), sub = c.subscription, name = M.el('td');
+    name.appendChild(M.link(c.name, function () { M.openCustomer(c.pkey, '', 'details'); }));
+    if (!c.isActive) name.appendChild(M.el('small', null, 'Inactive'));
+    tr.appendChild(name);
+    if (!l) {
+      tr.appendChild(M.cell(M.link('Add a line', function () { M.openCustomer(c.pkey, '', 'lines'); })));
+      for (var i = 0; i < 4; i++) tr.appendChild(M.cell(''));
+    } else {
+      var ln = M.cell(M.link(l.name, function () { M.openCustomer(c.pkey, '', 'lines'); }));
+      if (!l.isActive) ln.appendChild(M.el('small', null, 'Inactive'));
+      tr.appendChild(ln);
+      tr.appendChild(M.cell(M.date(l.createdOn), 'nw'));
+      var f = FRESH[l.freshness] || FRESH.none, rd = M.el('span', 'st');
+      if (c.dbError) rd = M.chip('bad', 'Database not reachable');
+      else { rd = M.chip(f[0], f[1]); if (l.lastReadingAt) rd.textContent += ', ' + ago(l.lastReadingAt); }
+      tr.appendChild(M.cell(rd));
+      tr.appendChild(M.cell(!l.connections ? M.el('span', 'na', 'None') : l.connectionsFailing ? M.chip('bad', l.connectionsFailing + ' of ' + l.connections + ' failing') : M.chip('on', l.connections + ' working')));
+      tr.appendChild(M.cell(l.loopVersion ? 'Version ' + l.loopVersion + ', ' + M.date(l.loopPublishedOn) : M.el('span', 'na', 'Not published')));
     }
-    tr.appendChild(rd);
-    var cn = M.el('td');
-    if (!l.connections) cn.appendChild(M.el('span', 'mut', 'None'));
-    else {
-      cn.appendChild(M.el('span', null, l.connections + ' '));
-      cn.appendChild(l.connectionsFailing ? M.chip('bad', l.connectionsFailing + ' failing') : M.chip('on', 'OK'));
-    }
-    tr.appendChild(cn);
-
-    if (first) tr.appendChild(planCell(c, c.lines.length));
-    tr.appendChild(M.el('td', l.openTickets ? 'num strong' : 'num mut', String(l.openTickets || 0)));
-    tr.appendChild(actions(c, ACTIONS));
-    return tr;
-  }
-
-  /** A customer with no lines: one row, only the admin icon (as SandMan). */
-  function bareRow(c) {
-    var tr = M.el('tr');
-    tr.appendChild(customerCell(c, 1));
-    var td = M.el('td', 'mut', 'No lines yet');
-    td.colSpan = 8;
-    tr.appendChild(td);
-    tr.appendChild(actions(c, ADMIN_ONLY));
+    tr.appendChild(M.cell(sub ? M.chip(sub.daysLeft < 0 ? 'bad' : sub.daysLeft <= 30 ? 'warn' : 'on', M.date(sub.endDate)) : M.chip('bad', 'No plan')));
+    tr.appendChild(M.cell(l ? (l.openTickets ? M.el('b', null, String(l.openTickets)) : '0') : ''));
     return tr;
   }
 
   function renderLines(customers) {
-    var body = $('dashRows'), n = 0;
-    body.textContent = '';
+    var n = 0, rows = [];
     customers.forEach(function (c) {
-      if (!c.lines.length) { body.appendChild(bareRow(c)); return; }
-      c.lines.forEach(function (l, i) { n++; body.appendChild(lineRow(c, l, i === 0)); });
+      if (!c.lines.length) rows.push(lineRow(c, null));
+      c.lines.forEach(function (l) { n++; rows.push(lineRow(c, l)); });
     });
-    if (!customers.length) {
-      var e = M.el('td', 'empty', 'No customers yet.'); e.colSpan = 10;
-      body.appendChild(M.el('tr')).appendChild(e);
-    }
+    M.list('dashRows', rows, 'No customers yet.', true);
     $('dashLineCount').textContent = n + (n === 1 ? ' line' : ' lines');
   }
 
   function load() {
-    return M.run(view, $('dashRefresh'), 'Refreshing…', function () {
+    return M.run(view, $('dashRefresh').querySelector('span'), 'Refreshing…', function () {
       return Promise.all([
         M.api('GET', 'dashboard'),
         M.api('GET', 'requests/counts').catch(function () { return null; })

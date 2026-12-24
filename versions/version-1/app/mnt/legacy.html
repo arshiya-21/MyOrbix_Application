@@ -292,7 +292,7 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 .bd{color:var(--red);font-weight:600}
 .empty{padding:28px 16px;color:var(--mut);text-align:center}
 .tabs{display:flex;gap:2px;border-bottom:1px solid var(--ln);margin-bottom:16px;overflow-x:auto}
-.tabs button{border:0;background:none;padding:10px 14px;font-weight:500;color:var(--mut);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tabs button{flex:none;border:0;background:none;padding:10px 14px;font-weight:500;color:var(--mut);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
 .tabs button.on{color:var(--ink);border-bottom-color:var(--pri);font-weight:600}
 .flt{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .seg{display:flex;border:1px solid var(--ln2);border-radius:6px;overflow:hidden;flex-wrap:wrap}
@@ -3680,6 +3680,11 @@ render();
    Under Administration (frame #auF) the Administration bar gives the way back, so "‹ Dashboard" and "✕ Close" are hidden too. */
 html.in-orbix label[for="who"],html.in-orbix #who{display:none!important}
 html.in-admin .dbk,html.in-admin [data-pgx]{display:none!important}
+/* 24 Dec: inside MyOrbix the bar at the top has nothing left to show (brand, modules, sample note and "Viewing as" are all
+   hidden), so it was an empty white band above Master Data: it goes, and the page starts at the top */
+html.in-orbix.emb .top{display:none!important}
+html.in-orbix.emb .side{top:0!important;height:100vh!important}
+html.in-orbix.emb .wrap{min-height:100vh!important}
 </style>
 <script>try{ if(window.parent!==window) document.documentElement.classList.add('in-orbix'); if(window.frameElement&&window.frameElement.id==='auF') document.documentElement.classList.add('in-admin') }catch(e){}</script>
 </body>

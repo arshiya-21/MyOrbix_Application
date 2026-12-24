@@ -432,6 +432,7 @@
     bindAdmin();
   }
   window.cctvAdmin = openAdmin;
+  window.cctvCfg = cfg; // for the CCTV page of Administration
   function bindAdmin() {
     const C = cfg(),
       box = $q('#mbox');

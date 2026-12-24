@@ -15,7 +15,7 @@
 
   var base = function () { return 'customers/' + M.current().pkey; };
   var panel = function () { return $('tab-users'); };
-  var errBox = function () { return panel().querySelector('[data-err]'); };
+  var errBox = function () { return M.errOf(panel()); };
   function userOf(pkey) { return (team.users || []).filter(function (u) { return u.pkey === pkey; })[0] || null; }
   function roleOf(pkey) { return (team.roles || []).filter(function (r) { return r.pkey === pkey; })[0] || null; }
 
@@ -23,91 +23,70 @@
     var c = M.current();
     if (!c) return Promise.resolve();
     loadedFor = c.pkey;
-    $('uRows').textContent = '';
-    $('uRows').appendChild(row1('Loading…'));
-    return M.api('GET', base() + '/team').then(function (t) { team = t; draw(); })
-      .catch(function (x) { M.show(errBox(), x.message); $('uRows').textContent = ''; });
+    return M.api('GET', base() + '/team').then(function (t) { team = t; draw(true); })
+      .catch(function (x) { M.show(errBox(), x.message); });
   }
-  function row1(text) { var tr = M.el('tr'), td = M.el('td', 'na', text); td.colSpan = 8; tr.appendChild(td); return tr; }
-
+  /** [state, colour, what the tooltip says] */
   function status(u) {
-    if (u.isAdmin) return M.chip('on', 'Admin');
+    if (u.isAdmin) return ['Admin', 'on'];
     if (u.invited) {
-      var live = u.inviteExpiresOn && new Date(u.inviteExpiresOn) > new Date();
-      var ch = M.chip(live ? 'warn' : 'bad', live ? 'Invited' : 'Invite expired');
-      ch.title = live ? 'Link works until ' + new Date(u.inviteExpiresOn).toLocaleString() : 'Send the invite again.';
-      return ch;
+      return u.inviteExpiresOn && new Date(u.inviteExpiresOn) > new Date() ? ['Invited', 'warn', 'The link works until ' + new Date(u.inviteExpiresOn).toLocaleString('en-GB')] : ['Invite expired', 'bad', 'Send the invite again.'];
     }
-    if (!u.enabled) return M.chip('off', 'Disabled');
-    if (u.locked) return M.chip('bad', 'Locked');
-    return M.chip('on', 'Active');
+    if (!u.enabled) return ['Disabled', 'off'];
+    if (u.locked) return ['Locked', 'bad'];
+    return ['Active', 'on'];
   }
 
-  function btn(text, onClick, danger) {
-    var b = M.el('button', 'btn small ' + (danger ? 'danger' : 'ghost'), text);
-    b.type = 'button';
-    b.addEventListener('click', function () { onClick(b); });
-    return b;
-  }
-
+  /** The icons of a row. sure = the question asked first, or null. */
   function actions(u) {
-    var box = M.el('div', 'uacts');
-    if (u.isAdmin) { box.appendChild(M.el('span', 'hint', 'Customer Admin tab')); return box; }
-    box.appendChild(btn('Edit', function () { openForm(u); }));
+    if (u.isAdmin) return M.cell(M.el('span', 'na', 'See the Admin tab'));
+    var L = [['edit', 'Edit', function () { openForm(u); }]];
     if (u.invited) {
-      box.appendChild(btn('Send invite again', function (b) { act(b, u, 'invite', {}, 'Invite sent again to ' + u.email + '. The new link works for 24 hours.'); }));
-      box.appendChild(btn('Cancel invite', function (b) {
-        if (window.confirm('Cancel the invite for ' + u.name + '? They are removed from the list.')) act(b, u, 'cancel', {}, 'Invite cancelled. ' + u.name + ' was removed.');
-      }, true));
-      return box;
+      L.push(['mail', 'Send invite again', function () { act(u, 'invite', {}, 'The invite is sent again to ' + u.email + '. The link works for 24 hours.'); }]);
+      L.push(['x', 'Cancel invite', function () { act(u, 'cancel', {}, 'The invite is cancelled and ' + u.name + ' is removed.', { title: 'Cancel the invite?', text: u.name + ' is removed from the list.', yes: 'Cancel invite', danger: true }); }, 'r']);
+      return M.acts(u.name, L);
     }
-    box.appendChild(btn('Reset password', function (b) {
-      if (window.confirm('E-mail ' + u.name + ' a link to choose a new password? It works once, for 24 hours. The current password keeps working until then.')) {
-        act(b, u, 'reset', {}, 'Reset link sent to ' + u.email + '.');
-      }
-    }));
+    L.push(['key', 'Send password link', function () {
+      act(u, 'reset', {}, 'A link to choose a new password is sent to ' + u.email + '.', { title: 'Send a password link?', text: u.name + ' gets an e-mail with a link to choose a new password. It works once, for 24 hours. The old password works until then.', yes: 'Send link' });
+    }, 'n']);
     if (u.enabled) {
-      box.appendChild(btn(u.locked ? 'Unlock' : 'Lock', function (b) {
-        if (u.locked || window.confirm('Lock ' + u.name + '? They are signed out and cannot sign in until unlocked.')) {
-          act(b, u, 'lock', { locked: !u.locked }, u.name + (u.locked ? ' unlocked.' : ' locked and signed out.'));
-        }
-      }, !u.locked));
+      L.push(u.locked ? ['unlock', 'Unlock', function () { act(u, 'lock', { locked: false }, u.name + ' is unlocked.'); }, 'g']
+        : ['lock', 'Lock', function () { act(u, 'lock', { locked: true }, u.name + ' is locked.', { title: 'Lock ' + u.name + '?', text: 'They are signed out and cannot sign in until you unlock them.', yes: 'Lock', danger: true }); }, 'o']);
     }
-    box.appendChild(btn(u.enabled ? 'Disable' : 'Enable', function (b) {
-      if (!u.enabled || window.confirm('Disable ' + u.name + '? They are signed out and cannot use MyOrbix until enabled again.')) {
-        act(b, u, 'active', { active: !u.enabled }, u.name + (u.enabled ? ' disabled and signed out.' : ' enabled.'));
-      }
-    }, u.enabled));
-    return box;
+    L.push(u.enabled ? ['off', 'Disable', function () { act(u, 'active', { active: false }, u.name + ' is disabled.', { title: 'Disable ' + u.name + '?', text: 'They are signed out and cannot use MyOrbix until you enable them again.', yes: 'Disable', danger: true }); }, 'r']
+      : ['on', 'Enable', function () { act(u, 'active', { active: true }, u.name + ' is enabled.'); }, 'g']);
+    return M.acts(u.name, L);
   }
 
-  function act(b, u, what, body, done) {
-    return M.run(panel(), b, 'Saving…', function () {
-      return M.api('POST', base() + '/users/' + u.pkey + '/' + what, body).then(function () { return load(); }).then(function () { M.okMsg(done); });
+  function act(u, what, body, done, sure) {
+    return (sure ? M.ask(sure) : Promise.resolve(true)).then(function (yes) {
+      if (!yes) return;
+      return M.run(panel(), null, '', function () {
+        return M.api('POST', base() + '/users/' + u.pkey + '/' + what, body).then(load).then(function () { M.okMsg(done); });
+      });
     });
   }
 
-  function draw() {
-    var body = $('uRows'); body.textContent = '';
-    var list = team.users || [];
-    if (!list.length) { body.appendChild(row1('No users yet.')); }
-    list.forEach(function (u) {
-      var tr = M.el('tr');
-      var who = M.el('td'); who.appendChild(M.el('b', null, u.name));
-      who.appendChild(M.el('div', 'hint', u.userName ? u.userName : 'Not joined yet'));
-      tr.appendChild(who);
-      [u.designation, u.department, u.role, u.contactNo, u.email].forEach(function (v) { tr.appendChild(M.el('td', null, v || '-')); });
-      var st = M.el('td'); st.appendChild(status(u)); tr.appendChild(st);
-      var ac = M.el('td'); ac.appendChild(actions(u)); tr.appendChild(ac);
-      body.appendChild(tr);
+  function draw(keep) {
+    var all = team.users || [], q = $('uFind').value.trim().toLowerCase(), st = $('uStat').value;
+    var hit = all.filter(function (u) {
+      return (!q || [u.name, u.userName, u.email, u.contactNo].join(' ').toLowerCase().indexOf(q) >= 0) && (!st || status(u)[0] === st);
     });
-    var roles = team.roles || [];
-    var sel = $('ur'); sel.textContent = '';
-    sel.appendChild(new Option(roles.length ? 'Choose a role' : 'No roles yet - the customer admin adds them under Roles', ''));
-    roles.forEach(function (r) { sel.appendChild(new Option(r.name, String(r.pkey))); });
-    $('uAddBtn').disabled = !roles.length;
-    $('uAddBtn').title = roles.length ? '' : 'The customer has no roles yet.';
+    $('uCount').textContent = (hit.length === all.length ? '' : hit.length + ' of ') + all.length + (all.length === 1 ? ' user' : ' users');
+    M.list('uRows', hit.map(function (u) {
+      var tr = M.el('tr'), s = status(u), chip = M.chip(s[1], s[0]); if (s[2]) chip.title = s[2];
+      tr.appendChild(M.cell(u.isAdmin ? M.el('b', null, u.name) : M.link(u.name, function () { openForm(u); })));
+      [u.role, u.department, u.email].forEach(function (v) { tr.appendChild(M.cell(v || '')); });
+      tr.appendChild(M.cell(u.contactNo || '', 'nw')); tr.appendChild(M.cell(chip)); tr.appendChild(actions(u));
+      return tr;
+    }), all.length ? 'No user matches.' : 'No users yet.', keep === true);
+    var roles = team.roles || [], sel = $('ur'), was = sel.value; sel.textContent = '';
+    sel.appendChild(new Option('Choose a role', ''));
+    roles.forEach(function (r) { sel.appendChild(new Option(r.name, String(r.pkey))); }); sel.value = was;
+    $('uAddBtn').disabled = !roles.length; $('uNoRole').hidden = !!roles.length;
   }
+  $('uFind').addEventListener('input', function () { if (team) draw(); });
+  $('uStat').addEventListener('change', function () { if (team) draw(); });
 
   // ---- add / edit form ----------------------------------------------------------------------
   function ticked(rolePkey, u) {
@@ -119,35 +98,34 @@
     var box = $('uPages'); box.textContent = '';
     var r = roleOf(rolePkey), from = r ? r.pages || [] : [], on = ticked(rolePkey, u);
     GROUPS.forEach(function (g) {
-      box.appendChild(M.el('div', 'g', g[0]));
+      var set = M.el('div', 'acl'); set.appendChild(M.el('h4', null, g[0]));
       g[1].forEach(function (p) {
-        var l = M.el('label'), c = document.createElement('input');
+        var l = M.el('label', 'tick'), c = document.createElement('input');
         c.type = 'checkbox'; c.dataset.page = p[0]; c.checked = on.indexOf(p[0]) >= 0;
         l.appendChild(c);
         var t = M.el('span', null, p[1]);
-        if (from.indexOf(p[0]) < 0) t.appendChild(M.el('small', null, ' (not in role)'));
+        if (r && from.indexOf(p[0]) < 0) t.appendChild(M.el('small', null, 'Not in the role'));
         l.appendChild(t);
-        box.appendChild(l);
+        set.appendChild(l);
       });
+      box.appendChild(set);
     });
   }
   function openForm(u) {
     editing = u || null;
-    M.show(errBox(), '');
     $('uFormTitle').textContent = u ? 'Edit ' + u.name : 'Add user';
-    $('uSave').textContent = u ? 'Save' : 'Add and send invite';
+    $('uSave').textContent = u ? 'Save' : 'Send invite';
     $('uf').value = u ? u.firstName : ''; $('ul').value = u ? u.lastName : ''; $('ue').value = u ? u.email : '';
     $('uc').value = u ? u.contactNo : ''; $('ug').value = u ? u.designation : ''; $('ud').value = u ? u.department : '';
     $('ur').value = u && u.rolePkey ? String(u.rolePkey) : '';
-    $('uu').value = u ? (u.userName || 'Not joined yet') : 'Chosen by the person';
+    $('uu').value = u ? (u.userName || 'Not joined yet') : '';
+    $('uuBox').hidden = !u;
     drawPages(Number($('ur').value), u);
-    $('uForm').hidden = false;
+    M.open('uForm');
     $('uf').focus();
-    $('uForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   $('ur').addEventListener('change', function () { drawPages(Number(this.value), editing); });
   $('uAddBtn').addEventListener('click', function () { openForm(null); });
-  $('uCancel').addEventListener('click', function () { $('uForm').hidden = true; editing = null; });
 
   $('uForm').addEventListener('submit', function (e) {
     e.preventDefault();
@@ -164,13 +142,13 @@
     };
     if (editing) body.enabled = editing.enabled;
     var was = editing;
-    M.run(panel(), $('uSave'), was ? 'Saving…' : 'Sending…', function () {
+    M.run($('uForm'), $('uSave'), was ? 'Saving…' : 'Sending…', function () {
       return M.api('POST', base() + '/users' + (was ? '/' + was.pkey : ''), body).then(function () {
-        $('uForm').hidden = true; editing = null;
+        M.shut('uForm'); editing = null;
         return load();
       }).then(function () {
-        M.okMsg(was ? body.firstName + ' saved. They sign in again to get the change.'
-          : (body.firstName + ' ' + body.lastName).trim() + ' added. An invite was e-mailed to ' + body.email + '. The link works for 24 hours.');
+        M.okMsg(was ? body.firstName + ' is saved. They get the change when they sign in again.'
+          : (body.firstName + ' ' + body.lastName).trim() + ' is added. The invite is sent to ' + body.email + ' and works for 24 hours.');
       });
     });
   });
@@ -183,8 +161,7 @@
     shown = now;
   }).observe($('tab-users'), { attributes: true, attributeFilter: ['hidden'] });
   document.addEventListener('mosa:customer', function (e) {
-    $('uForm').hidden = true; editing = null;
-    if (loadedFor !== e.detail.pkey) team = null;
+    if (loadedFor !== e.detail.pkey) { team = null; editing = null; $('uFind').value = ''; $('uStat').value = ''; }
     if (!$('tab-users').hidden) load();
   });
 })();

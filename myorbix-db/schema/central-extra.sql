@@ -521,12 +521,22 @@ CREATE TABLE IF NOT EXISTS equipment_symbol (
   is_active   TINYINT(1)   NOT NULL DEFAULT 1 COMMENT '0 = hidden from every customer''s Studio library',
   definition  MEDIUMTEXT   NULL COMMENT 'equipment made by the super admin: the Studio designer''s definition (JSON)',
   customers   VARCHAR(2000) NOT NULL DEFAULT '*' COMMENT 'customers.pkey list, comma separated, who are offered it; * = every customer',
+  is_deleted  TINYINT(1)   NOT NULL DEFAULT 0 COMMENT '1 = deleted by the super admin (a built-in one keeps its row, so it is not put back at start)',
   created_on  DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   last_updated_on DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
   last_updated_by VARCHAR(160) NULL,
   PRIMARY KEY (symbol_key)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   COMMENT='Equipment drawings shared by all customers';
+
+CREATE TABLE IF NOT EXISTS equipment_thumb (
+  symbol_key     VARCHAR(80)  NOT NULL COMMENT 'equipment_symbol.symbol_key',
+  symbol_version VARCHAR(20)  NOT NULL COMMENT 'equipment_symbol.last_updated_on (ms) of the drawing it was made from',
+  png            MEDIUMBLOB   NOT NULL COMMENT 'small still picture (PNG) for lists',
+  created_on     DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (symbol_key)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  COMMENT='List pictures of the equipment drawings, made once in the super admin''s browser';
 
 CREATE TABLE IF NOT EXISTS customer_process (
   customer_pkey INT         NOT NULL COMMENT 'customers.pkey',
@@ -538,16 +548,30 @@ CREATE TABLE IF NOT EXISTS customer_process (
   COMMENT='The foundry processes a customer runs; none = every process';
 
 CREATE TABLE IF NOT EXISTS foundry_process (
-  process_key   VARCHAR(20)  NOT NULL COMMENT 'short key, a-z; used in equipment_symbol.processes and customer_process',
+  process_key   VARCHAR(20)  NOT NULL COMMENT 'short key, a-z',
   name          VARCHAR(80)  NOT NULL,
   sort_order    INT          NOT NULL DEFAULT 0,
-  is_builtin    TINYINT(1)   NOT NULL DEFAULT 0 COMMENT '1 = one of the eight first processes',
+  is_builtin    TINYINT(1)   NOT NULL DEFAULT 0 COMMENT '1 = put in by the server (Foundry Process)',
   created_by    VARCHAR(160) NULL,
   created_on    DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   PRIMARY KEY (process_key),
   UNIQUE KEY uq_foundry_process_name (name)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-  COMMENT='The foundry processes equipment and customers are grouped by';
+  COMMENT='The processes equipment is grouped by (Foundry Process)';
+
+CREATE TABLE IF NOT EXISTS process_category (
+  category_key  VARCHAR(20)  NOT NULL COMMENT 'short key, a-z; used in equipment_symbol.processes and customer_process',
+  process_key   VARCHAR(20)  NOT NULL COMMENT 'foundry_process.process_key',
+  name          VARCHAR(80)  NOT NULL,
+  sort_order    INT          NOT NULL DEFAULT 0,
+  is_builtin    TINYINT(1)   NOT NULL DEFAULT 0 COMMENT '1 = one of the eight first categories',
+  created_by    VARCHAR(160) NULL,
+  created_on    DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (category_key),
+  UNIQUE KEY uq_process_category_name (process_key, name),
+  KEY ix_process_category_process (process_key)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  COMMENT='The categories of each process (Material Handling, Core Making, …)';
 
 CREATE TABLE IF NOT EXISTS library_section (
   pkey            INT          NOT NULL AUTO_INCREMENT,

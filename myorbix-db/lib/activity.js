@@ -118,3 +118,24 @@ export async function listActivity (central, customerPkey, f) {
     limit: MAX_ROWS
   })
 }
+
+/** Last successful sign-in of every user of one customer: Map(user pkey -> date). (Administration › Users, 24 Dec) */
+export async function lastSignIns (central, customerPkey) {
+  const [rows] = await central.query(
+    `SELECT user_pkey, MAX(login_on) AS at FROM login_history
+      WHERE user_type = 'customer_user' AND customer_pkey = ? AND result = 'success' AND user_pkey IS NOT NULL
+      GROUP BY user_pkey`, [customerPkey])
+  return new Map(rows.map((r) => [Number(r.user_pkey), r.at]))
+}
+
+/** Changes whose action starts with prefix (e.g. 'equipment.'), any customer or none: newest first. (Equipment library › History, 24 Dec) */
+export async function listLibraryChanges (central, prefix, limit = 300) {
+  const [rows] = await central.query(
+    `SELECT a.created_on, a.action, a.summary, a.customer_pkey, c.name AS customer_name, sa.user_name AS sa_name
+       FROM user_activity a
+       LEFT JOIN super_admin_user sa ON a.user_type = 'super_admin' AND sa.pkey = a.user_pkey
+       LEFT JOIN customers c ON c.pkey = a.customer_pkey
+      WHERE a.action LIKE ? ORDER BY a.created_on DESC LIMIT ${Math.min(Math.max(Number(limit) || 300, 1), MAX_ROWS)}`,
+    [String(prefix).replace(/[%_\\]/g, '\\$&') + '%'])
+  return rows.map((r) => ({ at: r.created_on, by: r.sa_name ?? 'super admin', action: r.action, summary: r.summary, customer: r.customer_pkey ? (r.customer_name || `customer ${r.customer_pkey}`) : null }))
+}

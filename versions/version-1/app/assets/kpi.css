@@ -102,7 +102,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .kt-spot::after{content:"";position:absolute;inset:-10px;border-radius:16px;border:2px solid #9CC22F;animation:ktp 1.6s ease-out infinite}
 @keyframes ktp{from{transform:scale(.97);opacity:.8}to{transform:scale(1.06);opacity:0}}
 .kt-tip{position:absolute;width:min(340px,90vw);background:#fff;color:#111827;border-radius:14px;padding:16px;box-shadow:0 20px 50px -10px rgba(0,0,0,.5);display:flex;flex-direction:column;gap:8px;pointer-events:auto;font:14px/1.5 Inter,sans-serif;transition:left .4s,top .4s}
-.kt-tip.kt-modal{width:min(460px,90vw);padding:22px;gap:10px}
+.kt-tip.kt-modal{width:min(460px,90vw);padding:22px;gap:10px;left:50%!important;top:50%!important;transform:translate(-50%,-50%)} /* 24 Dec: the welcome card was never placed, so it sat in the top-left corner over the menu */
 .kt-tip h2{margin:0;font:700 24px 'Inter Tight',Inter,sans-serif}.kt-tip h3{margin:0;font:700 17px 'Inter Tight',Inter,sans-serif}
 .kt-tip p{margin:0;color:#5B6678}
 .kt-tip ul{margin:0;padding-left:18px;color:#5B6678;display:flex;flex-direction:column;gap:3px}
@@ -314,27 +314,33 @@ table.cs-t{width:100%;border-collapse:collapse;font-size:13px}
 .cs-x thead th{position:sticky;top:0}
 #kpAdmin .kd-box{padding:12px 14px}
 #kpAdmin td{padding:7px 8px}
-/* Administration — compact: 3 step columns side by side, each card one compact row */
-#v-admin .ph.cc{max-width:none!important;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:14px;align-content:start;padding:22px 28px 28px!important}
-#v-admin .ph.cc>.adh,#v-admin .ph.cc>.cc-k{grid-column:1/-1}
-#v-admin .ph.cc>.cc-k{margin:14px 0 18px!important}
-#v-admin .ph.cc>.cc-k>div{padding:12px 18px!important}
-#v-admin .ph.cc>.adg{margin:0!important;background:#fff;border:1px solid #E2E8F0;border-radius:12px;padding:14px;display:flex;flex-direction:column;box-shadow:0 1px 2px rgba(16,24,40,.04)}
-#v-admin .ph.cc .adg .adgh{padding-bottom:10px;margin:0 0 10px!important;border-bottom:1px solid #F1F5F9}
-#v-admin .ph.cc .adg .cards{display:flex!important;flex-direction:column;gap:6px}
-#v-admin .ph.cc .adg .card{display:grid!important;grid-template-columns:34px minmax(0,1fr) auto;grid-template-areas:"ic tt ps" "ic sb go";column-gap:12px;row-gap:1px;align-items:center;padding:10px 12px!important;min-height:0!important;box-shadow:none!important;background:#fff!important;border:1px solid #EEF1F5!important;border-radius:9px!important;transform:none!important}
-#v-admin .ph.cc .adg .card:hover{border-color:#B9CC7A!important;background:#FAFCF5!important}
-#v-admin .ph.cc .adg .card .cc-top{display:contents}
-#v-admin .ph.cc .adg .card .cc-top>i{grid-area:ic;margin:0!important;width:34px!important;height:34px!important}
-#v-admin .ph.cc .adg .card .cc-ps{grid-area:ps;justify-self:end}
-#v-admin .ph.cc .adg .card .cc-ps>*{font-size:11.5px!important;padding:2px 8px!important}
-#v-admin .ph.cc .adg .card>div:not(.cc-top){display:contents}
-#v-admin .ph.cc .adg .card>div:not(.cc-top)>b{grid-area:tt;margin:0!important;font-size:14px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#v-admin .ph.cc .adg .card>div:not(.cc-top)>span{grid-area:sb;font-size:12.5px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#v-admin .ph.cc .adg .card .cc-go{grid-area:go;justify-self:end;margin:0!important;font-size:12.5px!important}
-@media (max-width:1180px){#v-admin .ph.cc{grid-template-columns:1fr}#v-admin .ph.cc>.adg{margin-bottom:14px!important}}
-#v-admin .ph.cc .adg .card[data-go="adEng"]{display:none!important}
-@media (max-width:1400px) and (min-width:1181px){#v-admin .ph.cc{grid-template-columns:repeat(2,minmax(0,1fr))}#v-admin .ph.cc>.adg{margin-bottom:14px!important}}
+/* Administration · Plant & Configuration: one plain list, as the other Administration pages */
+#v-admin{background:#fff}
+#v-admin .ph.cc{max-width:none!important;padding:22px 28px 40px!important;color:#18212B}
+#v-admin .cc .adh{margin:0 -28px;padding:0 28px 18px;border-bottom:1px solid #DCE2E8}
+#v-admin .cc .adh h2{font:700 22px/1.25 Inter,sans-serif;letter-spacing:0;margin:0;color:#18212B}
+#v-admin .cc .adg{display:grid;grid-template-columns:200px minmax(0,1fr);gap:0 24px;margin:0 0 0;padding:18px 0;border-bottom:1px solid #DCE2E8}
+#v-admin .cc .adg:last-child{border-bottom:0}
+#v-admin .cc .adgh{display:block;margin:0;padding:11px 0}
+#v-admin .cc .adgh em,#v-admin .cc .adgh p{display:none}
+#v-admin .cc .adgh h3{font:700 15px/1.4 Inter,sans-serif;margin:0;color:#18212B}
+#v-admin .cc .cards{display:block!important}
+#v-admin .cc .card{display:grid!important;grid-template-columns:230px minmax(0,1fr) auto 18px;gap:0 20px;align-items:center;min-height:46px!important;padding:9px 12px!important;margin:0!important;background:none!important;border:0!important;border-bottom:1px solid #E9EDF1!important;border-radius:0!important;box-shadow:none!important;transform:none!important;cursor:pointer}
+#v-admin .cc .card:last-child{border-bottom:0!important}
+#v-admin .cc .card:hover{background:#F6F8FA!important}
+#v-admin .cc .card:hover b{text-decoration:underline;text-underline-offset:3px}
+#v-admin .cc .card:focus-visible{outline:2px solid #5F7B17;outline-offset:-2px}
+#v-admin .cc .card i,#v-admin .cc .card u{display:none!important}
+#v-admin .cc .card>div{display:contents}
+#v-admin .cc .card b{font:600 14.5px/1.4 Inter,sans-serif!important;color:#234A7C!important;margin:0!important}
+#v-admin .cc .card div>span{font-size:14px!important;line-height:1.4!important;color:#344054!important;margin:0!important}
+#v-admin .cc .card em{font:500 14px/1.4 Inter,sans-serif;font-style:normal;color:#18212B;text-align:right}
+#v-admin .cc .card em.todo{color:#8A4B00;font-weight:600}
+#v-admin .cc .card::after{content:"";width:7px;height:7px;border:solid #434E5A;border-width:1.8px 1.8px 0 0;transform:rotate(45deg);grid-column:4;grid-row:1}
+#v-admin .cc .card[data-go="adEng"]{display:none!important}
+@media (max-width:1000px){#v-admin .cc .adg{grid-template-columns:1fr}#v-admin .cc .adgh{padding:0 0 4px}}
+@media (max-width:760px){#v-admin .ph.cc{padding:16px 14px 40px!important}#v-admin .cc .adh{margin:0 -14px;padding:0 14px 14px}
+#v-admin .cc .card{grid-template-columns:minmax(0,1fr) 18px;gap:2px 12px;padding:11px 0!important}#v-admin .cc .card div>span,#v-admin .cc .card em{grid-column:1;text-align:left}#v-admin .cc .card::after{grid-column:2;grid-row:1}}
 /* Data Management hidden for now — remove this line to show it again */
 .mod[data-v="data"]{display:none!important}
 /* ===== Component spec limits — redesign (approved preview) ===== */
@@ -410,3 +416,6 @@ table.cs-t{width:100%;border-collapse:collapse;font-size:13px}
 .kd-eqprev{display:flex;gap:12px;align-items:baseline;margin-top:10px;padding:10px 12px;border:1px dashed #d1d5db;border-radius:8px;background:#fafafa}.kd-eqprev .kd-math .katex{font-size:1.35em}
 .kd-sym .katex{font-size:1.25em;font-weight:400;color:#1f2937}
 .kd-sym:has(.katex){margin-right:10px;display:inline-block}
+
+/* Administration has square corners everywhere (24 Dec) */
+#v-admin *,#v-kplib *,#v-kpis *,#v-cspec *,#v-adusr *,#v-trace *,#v-sadm *,#adBar,#adBar *,body:has(#v-kplib.on,#v-kpis.on,#v-cspec.on,#v-admin.on) #kpDlg *,body:has(#v-kplib.on,#v-kpis.on,#v-cspec.on,#v-admin.on) #kpToast{border-radius:0!important}

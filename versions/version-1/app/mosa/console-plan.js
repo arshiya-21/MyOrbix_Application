@@ -1,5 +1,5 @@
-/* MyOrbix super admin console: module access and subscriptions (as SandMan's Lite modules,
-   customer subscription and subscription details pages). Uses window.MOSA from console.js. */
+/* MyOrbix super admin console: module access and subscriptions. Uses window.MOSA from console.js.
+   The dates of each line are on the customer's Lines tab. */
 (function () {
   'use strict';
   var M = window.MOSA;
@@ -15,42 +15,28 @@
     if (v == null) return '—';
     return (cur ? cur + ' ' : '') + Number(v).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
-  function fmtDate(d) {
-    if (!d) return '—';
-    var p = d.split('-');
-    return Number(p[2]) + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][Number(p[1]) - 1] + ' ' + p[0];
-  }
-  function left(days) {
-    if (days == null) return el('span', 'none', '—');
-    if (days < 0) return chip('bad', 'Ended ' + (-days) + 'd ago');
-    if (days <= 30) return chip('warn', days + (days === 1 ? ' day' : ' days'));
-    return document.createTextNode(days + ' days');
-  }
-  function emptyRow(tb, cols, text) { var tr = el('tr'); var td = el('td', 'empty', text); td.colSpan = cols; tr.appendChild(td); tb.appendChild(tr); }
+  var fmtDate = M.date, left = M.left;
 
   // ---- load for the open customer -----------------------------------------------------
   function load(message) {
     return M.api('GET', base() + '/plan').then(function (b) {
-      plan = b; renderModules(); renderSubs(); renderLineDates();
+      plan = b; renderModules(); renderSubs();
       if (message) M.okMsg(message);
     }, function (x) { M.show($('pageErr'), x.message); });
   }
-  document.addEventListener('mosa:customer', function () { $('subForm').hidden = true; load(); });
+  document.addEventListener('mosa:customer', function () { load(); });
 
   // ---- Modules tab ------------------------------------------------------------------------
   function renderModules() {
     var c = cust();
-    $('modIntro').textContent = c.name + ' is on the ' + (c.fullVersion ? 'Full' : 'Lite') + ' version: ' +
-      (c.fullVersion ? 'every module is on by plan.' : 'it gets the modules marked "In Lite" (see Lite modules).') +
-      ' Use "This customer" to turn one module on or off for this customer only.';
-    var tb = $('modRows'); tb.textContent = '';
+    $('modIntro').textContent = c.name + ' has the ' + (c.fullVersion ? 'Full version, which has every module.' : 'Lite version.') + ' You can switch one module on or off for this customer only. They see the change at the next page load.';
+    var rows = [];
     plan.modules.forEach(function (m) {
       var tr = el('tr');
       var name = el('td'); name.appendChild(el('b', null, m.name)); tr.appendChild(name);
-      var byPlan = el('td'); byPlan.appendChild(m.byPlan ? chip('on', 'On') : chip('off', 'Off'));
-      byPlan.appendChild(el('span', 'hint', ' ' + (c.fullVersion ? 'Full' : (m.isLite ? 'in Lite' : 'not in Lite')))); tr.appendChild(byPlan);
+      tr.appendChild(M.cell(m.byPlan ? 'Yes' : 'No'));
       var sel = el('select'); sel.setAttribute('aria-label', 'Access to ' + m.name + ' for this customer');
-      [['plan', 'Follow plan'], ['on', 'On for this customer'], ['off', 'Off for this customer']].forEach(function (o) {
+      [['plan', 'Same as the plan'], ['on', 'On'], ['off', 'Off']].forEach(function (o) {
         var opt = el('option', null, o[1]); opt.value = o[0]; sel.appendChild(opt);
       });
       sel.value = m.override === null ? 'plan' : (m.override ? 'on' : 'off');
@@ -59,17 +45,18 @@
         if (mode !== 'plan' && (mode === 'on') === m.byPlan) mode = 'plan'; // same as the plan: no switch needed
         M.run(panelOf('tab-modules'), null, '', function () {
           return M.api('POST', base() + '/modules/' + m.pkey, { mode: mode })
-            .then(function () { return load(m.name + ' for ' + cust().name + ': ' + (mode === 'plan' ? 'follows the plan.' : 'turned ' + mode + '.')); });
+            .then(function () { return load(m.name + (mode === 'plan' ? ' follows the plan again.' : ' is switched ' + mode + ' for ' + cust().name + '.')); });
         });
       });
       var td = el('td'); td.appendChild(sel); tr.appendChild(td);
-      var res = el('td'); res.appendChild(m.enabled ? chip('on', 'Has it') : chip('bad', 'No access')); tr.appendChild(res);
-      tb.appendChild(tr);
+      var res = el('td'); res.appendChild(m.enabled ? chip('on', 'Can use it') : chip('off', 'Hidden')); tr.appendChild(res);
+      rows.push(tr);
     });
+    M.list('modRows', rows, 'No modules.', true);
   }
 
   // ---- Subscription tab -------------------------------------------------------------------
-  function fact(k, v) { var d = el('div', 'fact'); d.appendChild(el('div', 'k', k)); var vv = el('div', 'v'); vv.appendChild(typeof v === 'string' ? document.createTextNode(v) : v); d.appendChild(vv); return d; }
+  function fact(k, v) { var d = el('div', 'tile'), b = el('b'); d.appendChild(el('span', null, k)); b.appendChild(typeof v === 'string' ? document.createTextNode(v) : v); d.appendChild(b); return d; }
   function renderSubs() {
     var act = plan.subscriptions.filter(function (s) { return s.isActive; })[0];
     var f = $('subFacts'); f.textContent = '';
@@ -78,30 +65,24 @@
     f.appendChild(fact('Time left', act ? left(act.daysLeft) : el('span', 'none', '—')));
     f.appendChild(fact('Balance', act ? money(act.balanceAmount, act.currency) : '—'));
 
-    var tb = $('subRows'); tb.textContent = '';
-    if (!plan.subscriptions.length) emptyRow(tb, 8, 'No subscriptions yet.');
-    plan.subscriptions.forEach(function (s) {
+    M.list('subRows', plan.subscriptions.map(function (s) {
       var tr = el('tr');
-      tr.appendChild(el('td', null, s.plan));
-      tr.appendChild(el('td', null, fmtDate(s.startDate)));
-      tr.appendChild(el('td', null, fmtDate(s.endDate)));
-      tr.appendChild(el('td', 'mono', money(s.paymentTotal, s.currency)));
-      tr.appendChild(el('td', 'mono', money(s.paidAmount, s.currency)));
-      tr.appendChild(el('td', 'mono', money(s.balanceAmount, s.currency)));
-      var st = el('td'); st.appendChild(s.isActive ? (s.daysLeft < 0 ? chip('bad', 'Active · ended') : chip('on', 'Active')) : chip('off', 'History')); tr.appendChild(st);
-      var acts = el('td');
-      var ed = el('button', 'btn ghost small', 'Edit'); ed.type = 'button';
-      ed.addEventListener('click', function () { openForm(s); });
-      var tg = el('button', 'btn ghost small', s.isActive ? 'Turn off' : 'Make active'); tg.type = 'button'; tg.style.marginLeft = '6px';
-      tg.addEventListener('click', function () {
-        if (s.isActive && !window.confirm('Turn off the "' + s.plan + '" subscription? ' + cust().name + ' will have no active subscription.')) return;
-        M.run(panelOf('tab-subscription'), tg, 'Saving…', function () {
-          return M.api('POST', base() + '/subscriptions/' + s.pkey + '/active', { active: !s.isActive })
-            .then(function () { return load('Subscription "' + s.plan + '" ' + (s.isActive ? 'turned off.' : 'is now the active one.')); });
-        });
+      tr.appendChild(M.cell(M.link(s.plan, function () { openForm(s); })));
+      tr.appendChild(M.cell(fmtDate(s.startDate), 'nw')); tr.appendChild(M.cell(fmtDate(s.endDate), 'nw'));
+      [s.paymentTotal, s.paidAmount, s.balanceAmount].forEach(function (v) { tr.appendChild(M.cell(money(v, s.currency), 'num')); });
+      tr.appendChild(M.cell(s.isActive ? (s.daysLeft < 0 ? chip('bad', 'Active, but ended') : chip('on', 'Active')) : chip('off', 'Earlier plan')));
+      tr.appendChild(M.acts(s.plan, [['edit', 'Edit', function () { openForm(s); }],
+        s.isActive ? ['off', 'Turn off', function () { setActive(s, false); }, 'r'] : ['on', 'Make active', function () { setActive(s, true); }, 'g']]));
+      return tr;
+    }), 'No subscriptions yet.', true);
+  }
+  function setActive(s, on) {
+    M.ask(on ? { title: 'Make ' + s.plan + ' the active plan?', text: 'It replaces the plan that is active now.', yes: 'Make active' }
+      : { title: 'Turn off ' + s.plan + '?', text: cust().name + ' will have no active plan.', yes: 'Turn off', danger: true }).then(function (yes) {
+      if (!yes) return;
+      return M.run(panelOf('tab-subscription'), null, '', function () {
+        return M.api('POST', base() + '/subscriptions/' + s.pkey + '/active', { active: on }).then(function () { return load(s.plan + (on ? ' is now the active plan.' : ' is turned off.')); });
       });
-      acts.appendChild(ed); acts.appendChild(tg); tr.appendChild(acts);
-      tb.appendChild(tr);
     });
   }
 
@@ -113,68 +94,31 @@
 
   function openForm(s) {
     editing = s ? s.pkey : null;
-    $('subFormTitle').textContent = s ? 'Edit subscription "' + s.plan + '"' : 'Add subscription';
-    $('subFormSub').textContent = s ? 'Changes this subscription only.' : 'A new subscription becomes the active one; the previous one stays in the history.';
+    $('subFormTitle').textContent = s ? 'Edit ' + s.plan : 'Add subscription';
+    $('subFormSub').textContent = s ? '' : 'It becomes the active plan. The plan before it stays in the list.';
     $('sPlan').value = s ? s.plan : ''; $('sStart').value = s ? s.startDate : ''; $('sEnd').value = s ? s.endDate : '';
     $('sCur').value = s ? s.currency : 'INR';
     $('sTotal').value = s && s.paymentTotal != null ? s.paymentTotal : ''; $('sPaid').value = s && s.paidAmount != null ? s.paidAmount : '';
     $('sPay').value = s && s.payment != null ? s.payment : ''; $('sDet').value = s ? s.paymentDetails : '';
     balance();
-    $('subForm').hidden = false; $('sPlan').focus();
+    M.open('subForm'); $('sPlan').focus();
   }
   $('subNew').addEventListener('click', function () { openForm(null); });
-  $('subCancel').addEventListener('click', function () { $('subForm').hidden = true; });
   $('subForm').addEventListener('submit', function (e) {
     e.preventDefault();
     var body = { plan: $('sPlan').value, startDate: $('sStart').value, endDate: $('sEnd').value, currency: $('sCur').value,
       paymentTotal: $('sTotal').value, paidAmount: $('sPaid').value, payment: $('sPay').value, paymentDetails: $('sDet').value };
-    var err = panelOf('tab-subscription').querySelector('[data-err]');
+    var err = M.errOf(this);
     if (!body.plan.trim() || !body.startDate || !body.endDate) { M.show(err, 'Fill in the plan, start date and end date.'); return; }
+    if (body.endDate < body.startDate) { M.show(err, 'The end date is before the start date.'); return; }
     var path = base() + '/subscriptions' + (editing ? '/' + editing : '');
-    M.run(panelOf('tab-subscription'), $('subSave'), 'Saving…', function () {
+    M.run(this, $('subSave'), 'Saving…', function () {
       return M.api('POST', path, body).then(function () {
-        $('subForm').hidden = true;
-        return load(editing ? 'Subscription saved.' : 'Subscription "' + body.plan.trim() + '" added and made active.');
+        M.shut('subForm');
+        return load(body.plan.trim() + (editing ? ' is saved.' : ' is added and is now the active plan.'));
       });
     });
   });
-
-  // ---- Line dates ---------------------------------------------------------------------------
-  function renderLineDates() {
-    var tb = $('lineDateRows'); tb.textContent = '';
-    if (!plan.lines.length) emptyRow(tb, 5, 'No lines yet. Add lines in the Lines tab.');
-    plan.lines.forEach(function (l) {
-      var tr = el('tr');
-      var nm = el('td'); nm.appendChild(el('b', null, l.name)); if (!l.isActive) nm.appendChild(el('span', 'hint', ' (inactive)')); tr.appendChild(nm);
-      var s = el('input'); s.type = 'date'; s.value = l.startDate || ''; s.setAttribute('aria-label', 'Start date for ' + l.name);
-      var e = el('input'); e.type = 'date'; e.value = l.endDate || ''; e.setAttribute('aria-label', 'End date for ' + l.name);
-      var ts = el('td'); ts.appendChild(s); tr.appendChild(ts);
-      var te = el('td'); te.appendChild(e); tr.appendChild(te);
-      var lf = el('td'); lf.appendChild(left(l.daysLeft)); tr.appendChild(lf);
-      var acts = el('td'); acts.style.whiteSpace = 'nowrap';
-      var sv = el('button', 'btn small', 'Save'); sv.type = 'button';
-      sv.addEventListener('click', function () {
-        if (!s.value || !e.value) { M.show(panelOf('tab-subscription').querySelector('[data-err]'), 'Choose both dates for ' + l.name + '.'); return; }
-        M.run(panelOf('tab-subscription'), sv, 'Saving…', function () {
-          return M.api('POST', base() + '/line-dates/' + l.customerLinePkey, { startDate: s.value, endDate: e.value })
-            .then(function () { return load('Dates saved for ' + l.name + '.'); });
-        });
-      });
-      acts.appendChild(sv);
-      if (l.endDate) {
-        var cl = el('button', 'btn ghost small', 'Clear'); cl.type = 'button'; cl.style.marginLeft = '6px';
-        cl.addEventListener('click', function () {
-          M.run(panelOf('tab-subscription'), cl, 'Saving…', function () {
-            return M.api('POST', base() + '/line-dates/' + l.customerLinePkey, { clear: true })
-              .then(function () { return load('Dates cleared for ' + l.name + '.'); });
-          });
-        });
-        acts.appendChild(cl);
-      }
-      tr.appendChild(acts);
-      tb.appendChild(tr);
-    });
-  }
 
   // ---- Lite modules page (all customers) ---------------------------------------------------
   function openLite() {
@@ -183,27 +127,23 @@
     M.api('GET', 'modules').then(renderLite, function (x) { M.show($('liteView').querySelector('[data-err]'), x.message); });
   }
   function renderLite(b) {
-    var tb = $('liteRows'); tb.textContent = '';
-    b.modules.forEach(function (m) {
+    M.list('liteRows', b.modules.map(function (m) {
       var tr = el('tr');
-      var nm = el('td'); nm.appendChild(el('b', null, m.name)); tr.appendChild(nm);
-      tr.appendChild(el('td', 'hint', m.description));
-      var st = el('td'); st.appendChild(m.isLite ? chip('on', 'In Lite') : chip('off', 'Full only')); tr.appendChild(st);
-      var act = el('td'); var bt = el('button', 'btn ghost small', m.isLite ? 'Make Full only' : 'Add to Lite'); bt.type = 'button';
-      bt.addEventListener('click', function () {
-        var q = m.isLite
-          ? 'Make ' + m.name + ' Full only? Lite customers lose it (unless switched on for them in their Modules tab).'
-          : 'Add ' + m.name + ' to Lite? All Lite customers get it (unless switched off for them).';
-        if (!window.confirm(q)) return;
-        M.run($('liteView'), bt, 'Saving…', function () {
-          return M.api('POST', 'modules/' + m.pkey + '/lite', { lite: !m.isLite }).then(function () {
-            M.okMsg(m.name + (m.isLite ? ' is now Full only.' : ' is now in Lite.'));
-            return M.api('GET', 'modules').then(renderLite);
-          });
+      tr.appendChild(M.cell(el('b', null, m.name))); tr.appendChild(M.cell(m.description));
+      tr.appendChild(M.cell(M.toggle(m.isLite, m.isLite ? 'Yes' : 'No', m.name + ' in Lite', function () { setLite(m); })));
+      return tr;
+    }), 'No modules.', true);
+  }
+  function setLite(m) {
+    M.ask(m.isLite ? { title: 'Take ' + m.name + ' out of Lite?', text: 'Lite customers lose it, unless it is switched on for them on their Modules tab.', yes: 'Take out', danger: true }
+      : { title: 'Add ' + m.name + ' to Lite?', text: 'All Lite customers get it, unless it is switched off for them.', yes: 'Add to Lite' }).then(function (yes) {
+      if (!yes) return;
+      return M.run($('liteView'), null, '', function () {
+        return M.api('POST', 'modules/' + m.pkey + '/lite', { lite: !m.isLite }).then(function () {
+          M.okMsg(m.name + (m.isLite ? ' is no longer in Lite.' : ' is now in Lite.'));
+          return M.api('GET', 'modules').then(renderLite);
         });
       });
-      act.appendChild(bt); tr.appendChild(act);
-      tb.appendChild(tr);
     });
   }
   $('liteBtn').addEventListener('click', openLite);

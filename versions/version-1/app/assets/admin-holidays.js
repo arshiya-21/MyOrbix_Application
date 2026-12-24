@@ -1,4 +1,4 @@
-/* Holidays, as SandMan /customer/holidays: one weekly holiday, a foundry-line filter, and a month calendar.
+/* Holidays, as SandMan /customer/holidays: one weekly holiday, a line filter, a month calendar and a list of the year.
    Click a day to add a holiday, or a holiday to change or delete it. Data: /api/holidays (see server/admin-api.mjs).
    Shift names come from Administration › Shift configuration (kept in the browser); "All" means every shift. */
 (function () {
@@ -7,10 +7,11 @@
   var $ = A.$;
   var esc = A.esc;
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  var LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   var SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   var DEFAULT_SHIFTS = ['Shift A', 'Shift B', 'Shift C'];
-  var st = { year: 0, month: 0, line: 0, data: null, edit: null, date: '' };
+  var st = { year: 0, month: 0, line: 0, data: null, edit: null, date: '', view: 'month' };
 
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function iso(y, m, d) { return y + '-' + pad(m + 1) + '-' + pad(d); }
@@ -31,7 +32,7 @@
 
   // MyOrbix 24 Dec: a save by anyone in the company is announced at once (assets/orbix-db-store.js)
   window.addEventListener('orbix-db-change', function (e) {
-    if ((e.detail && e.detail.path || '').indexOf('/api/holidays') !== 0 || document.querySelector('dialog[open]') || !document.getElementById('cal')) return;
+    if ((e.detail && e.detail.path || '').indexOf('/api/holidays') !== 0 || (A.dirty && A.dirty()) || document.querySelector('dialog[open]') || !document.getElementById('cal') || !st.data) return;
     load();
   });
   function load() {
@@ -40,7 +41,7 @@
     return A.api('GET', '/api/holidays?year=' + st.year + '&line=' + st.line).then(function (d) {
       st.data = d;
       drawControls();
-      drawCal();
+      draw();
     }).catch(function (x) { A.flash(x.message, 'err'); }).then(function () { cal.removeAttribute('aria-busy'); });
   }
 
@@ -49,8 +50,9 @@
     $('hwDay').innerHTML = '<option value="">None</option>' + d.weekdays.map(function (w) {
       return '<option value="' + w + '"' + (w === d.weekly ? ' selected' : '') + '>' + w.charAt(0).toUpperCase() + w.slice(1) + '</option>';
     }).join('');
+    $('hwSave').hidden = true;
     $('hlLineBox').hidden = (d.lines || []).length < 2; // as SandMan: the line choice shows only with more than one line
-    $('hlLine').innerHTML = '<option value="0">All</option>' + (d.lines || []).map(function (l) {
+    $('hlLine').innerHTML = '<option value="0">All lines</option>' + (d.lines || []).map(function (l) {
       return '<option value="' + l.pkey + '"' + (l.pkey === st.line ? ' selected' : '') + '>' + esc(l.name) + '</option>';
     }).join('');
   }
@@ -62,8 +64,28 @@
   }
   function evLabel(h) {
     var shifts = h.shifts.join(', ');
-    var text = (shifts === 'All' ? '' : '(' + shifts + ') ') + h.holiday;
+    var text = h.holiday + (shifts === 'All' ? '' : ' (' + shifts + ')');
     return st.line === 0 && h.linePkey ? text + ' · ' + lineName(h.linePkey) : text;
+  }
+
+  /** Holidays as a table: the whole year, or one month under the small phone calendar. */
+  function table(list) {
+    return '<table class="grid stack"><thead><tr><th>Holiday</th><th>Date</th><th>Day</th><th>Shifts</th><th>Line</th><th>Worked</th><th><span class="vh">Actions</span></th></tr></thead><tbody>' + list.map(function (h) {
+      return '<tr><td><button type="button" class="rec" data-h="' + h.pkey + '">' + esc(h.holiday) + '</button></td><td class="nw">' + nice(h.date) + '</td><td class="lg">' + LONG[weekdayOf(h.date)] + '</td><td>' +
+        esc(h.shifts.join(', ') === 'All' ? 'All shifts' : h.shifts.join(', ')) + '</td><td>' + esc(h.linePkey ? lineName(h.linePkey) : 'All lines') + '</td><td>' + (h.isWorked ? '<span class="st stop">Worked</span>' : '') +
+        '</td><td class="do"><button type="button" class="btn ghost sm" data-h="' + h.pkey + '" aria-label="Edit ' + esc(h.holiday) + '">Edit</button></td></tr>';
+    }).join('') + '</tbody></table>';
+  }
+  function draw() {
+    var year = st.view === 'year';
+    $('vMonth').setAttribute('aria-pressed', String(!year));
+    $('vYear').setAttribute('aria-pressed', String(year));
+    $('cal').hidden = $('hKey').hidden = year;
+    if (!year) { drawCal(); return; }
+    var list = st.data.holidays.slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+    $('calTitle').textContent = st.year;
+    $('hList').className = '';
+    $('hList').innerHTML = list.length ? table(list) : '<p class="empty">No holidays added for ' + st.year + ' yet.</p>';
   }
 
   function drawCal() {
@@ -84,18 +106,23 @@
         return '<span class="ev' + (h.isWorked ? ' wrk' : '') + '" data-h="' + h.pkey + '" title="' + esc(evLabel(h)) + '">' + esc(evLabel(h)) + '</span>';
       }).join('') + (ev.weekly ? '<span class="ev wk">Weekly holiday</span>' : '');
       var label = nice(date) + (ev.list.length ? ', ' + ev.list.map(evLabel).join('; ') : ev.weekly ? ', weekly holiday' : '');
-      html += '<button type="button" role="gridcell" class="d' + (date === today ? ' today' : '') + '" data-d="' + date + '" aria-label="' + esc(label) + '">' +
+      html += '<button type="button" role="gridcell" class="d' + (date === today ? ' today' : '') + (ev.weekly ? ' rest' : '') + '" data-d="' + date + '" aria-label="' + esc(label) + '">' +
         '<span class="n">' + dn + '</span>' + chips + '</button>';
     }
     $('cal').innerHTML = html;
+    var month = iso(y, m, 1).slice(0, 7);
+    var list = st.data.holidays.filter(function (h) { return h.date.slice(0, 7) === month; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+    $('hList').className = 'mlist'; // shown on a phone only, where the calendar cells are too small for names
+    $('hList').innerHTML = list.length ? table(list) : '<p class="empty">No holidays in ' + MONTHS[m] + '.</p>';
   }
 
   function goMonth(delta) {
     var y = st.year;
+    if (st.view === 'year') { st.year += delta; load(); return; }
     st.month += delta;
     if (st.month < 0) { st.month = 11; st.year--; }
     if (st.month > 11) { st.month = 0; st.year++; }
-    if (st.year !== y) load(); else drawCal();
+    if (st.year !== y) load(); else draw();
   }
 
   // ---- the Add / Update Holiday dialog ---------------------------------------------------------
@@ -103,9 +130,9 @@
     var all = !chosen || chosen.indexOf('All') >= 0;
     var names = shiftNames();
     (chosen || []).forEach(function (s) { if (s !== 'All' && names.indexOf(s) < 0) names = names.concat([s]); });
-    $('hShifts').innerHTML = '<label class="tick"><input type="checkbox" value="All"' + (all ? ' checked' : '') + '> All</label>' +
+    $('hShifts').innerHTML = '<label class="tick"><input type="checkbox" value="All" id="hAllShifts"' + (all ? ' checked' : '') + '><span>All shifts</span></label>' +
       names.map(function (n) {
-        return '<label class="tick"><input type="checkbox" value="' + esc(n) + '"' + (!all && chosen.indexOf(n) >= 0 ? ' checked' : '') + (all ? ' disabled' : '') + '> ' + esc(n) + '</label>';
+        return '<label class="tick"><input type="checkbox" value="' + esc(n) + '"' + (!all && chosen.indexOf(n) >= 0 ? ' checked' : '') + (all ? ' disabled' : '') + '><span>' + esc(n) + '</span></label>';
       }).join('');
   }
 
@@ -113,16 +140,16 @@
     st.edit = h || null;
     st.date = date;
     var weeklyDay = st.data.weekly && st.data.weekdays.indexOf(st.data.weekly) === weekdayOf(date);
-    $('hDlgT').textContent = h || weeklyDay ? 'Update Holiday' : 'Add Holiday';
-    $('hSave').textContent = h ? 'Update' : 'Save';
+    $('hDlgT').textContent = h ? 'Edit holiday' : 'Add holiday';
     $('hDel').hidden = !h;
-    $('hDate').value = nice(date);
+    $('hDate').value = date;
     $('hText').value = h ? h.holiday : '';
     $('hWorked').checked = Boolean(h && h.isWorked);
     $('hWorkedRow').hidden = !(h || weeklyDay); // as SandMan: only on the weekly holiday or when changing one
-    var line = h ? h.linePkey : st.line;
     $('hLineRow').hidden = (st.data.lines || []).length < 2;
-    $('hLine').textContent = line ? lineName(line) : 'All lines';
+    $('hLine').innerHTML = '<option value="0">All lines</option>' + (st.data.lines || []).map(function (l) { return '<option value="' + l.pkey + '">' + esc(l.name) + '</option>'; }).join('');
+    $('hLine').value = String((h ? h.linePkey : st.line) || 0);
+    A.check($('hForm'), []);
     drawShifts(h ? h.shifts : null);
     A.flash('', '', $('hMsg'));
     $('hDlg').showModal();
@@ -137,27 +164,35 @@
   $('hForm').addEventListener('submit', function (e) {
     e.preventDefault();
     var text = $('hText').value.trim();
-    if (!text) { A.flash('Type the holiday, for example "Pongal".', 'err', $('hMsg')); return; }
-    var shifts = [].filter.call($('hShifts').querySelectorAll('input:checked'), function (i) { return true; }).map(function (i) { return i.value; });
+    var date = $('hDate').value;
+    var shifts = [].map.call($('hShifts').querySelectorAll('input:checked'), function (i) { return i.value; });
+    var bad = [];
+    if (!text) bad.push([$('hText'), 'Enter the holiday']);
+    if (!date) bad.push([$('hDate'), 'Choose a date']);
+    if (!A.check(e.target, bad)) return;
+    if (!shifts.length) { A.flash('Tick at least one shift, or All shifts.', 'err', $('hMsg')); $('hAllShifts').focus(); return; }
+    A.flash('', '', $('hMsg'));
     var h = st.edit;
-    var body = { date: st.date, holiday: text, shifts: shifts.length ? shifts : ['All'], isWorked: $('hWorked').checked, linePkey: h ? h.linePkey : st.line };
+    var body = { date: date, holiday: text, shifts: shifts, isWorked: !$('hWorkedRow').hidden && $('hWorked').checked, linePkey: Number($('hLine').value) || 0 };
     var btn = $('hSave');
     A.busy(btn, true);
     A.api('POST', '/api/holidays' + (h ? '/' + h.pkey : ''), body).then(function () {
       $('hDlg').close();
-      A.flash(h ? 'Holiday updated.' : 'Holiday added.');
+      A.flash(text + (h ? ' saved.' : ' added on ' + nice(date) + '.'));
+      st.year = Number(date.slice(0, 4)); st.month = Number(date.slice(5, 7)) - 1;
       return load();
     }).catch(function (x) { A.flash(x.message, 'err', $('hMsg')); }).then(function () { A.busy(btn, false); });
   });
 
   $('hDel').addEventListener('click', function () {
     var h = st.edit;
-    if (!h || !window.confirm('Delete the holiday "' + h.holiday + '" on ' + nice(h.date) + '?')) return;
-    A.api('POST', '/api/holidays/' + h.pkey + '/delete', {}).then(function () {
-      $('hDlg').close();
-      A.flash('Holiday deleted.');
-      return load();
-    }).catch(function (x) { A.flash(x.message, 'err', $('hMsg')); });
+    if (!h) return;
+    $('hDlg').close();
+    A.ask({ title: 'Delete ' + h.holiday + '?', text: nice(h.date) + ' becomes a normal day again.', yes: 'Delete', danger: true }).then(function (yes) {
+      if (!yes) return;
+      A.api('POST', '/api/holidays/' + h.pkey + '/delete', {}).then(function () { A.flash(h.holiday + ' deleted.'); return load(); })
+        .catch(function (x) { A.flash(x.message, 'err'); });
+    });
   });
   $('hCancel').addEventListener('click', function () { $('hDlg').close(); });
 
@@ -169,6 +204,22 @@
     var h = chip ? st.data.holidays.filter(function (x) { return x.pkey === Number(chip.dataset.h); })[0] : null;
     openDialog(day.dataset.d, h);
   });
+  $('hDate').addEventListener('change', function () { // a day that is the weekly holiday may be marked as worked
+    var d = this.value;
+    $('hWorkedRow').hidden = !(st.edit || (d && st.data.weekly && st.data.weekdays.indexOf(st.data.weekly) === weekdayOf(d)));
+  });
+  $('hList').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-h]');
+    var h = b && st.data.holidays.filter(function (x) { return x.pkey === Number(b.dataset.h); })[0];
+    if (h) openDialog(h.date, h);
+  });
+  $('hAdd').addEventListener('click', function () {
+    if (!st.data) return;
+    var t = todayIso();
+    openDialog(st.view === 'month' && t.slice(0, 7) !== iso(st.year, st.month, 1).slice(0, 7) ? iso(st.year, st.month, 1) : t, null);
+  });
+  ['month', 'year'].forEach(function (v) { $(v === 'year' ? 'vYear' : 'vMonth').addEventListener('click', function () { st.view = v; if (st.data) draw(); }); });
+  $('hwDay').addEventListener('change', function () { $('hwSave').hidden = this.value === (st.data.weekly || ''); });
   $('hwForm').addEventListener('submit', function (e) {
     e.preventDefault();
     var day = $('hwDay').value;
@@ -187,7 +238,7 @@
     var reload = t.getFullYear() !== st.year;
     st.year = t.getFullYear();
     st.month = t.getMonth();
-    if (reload) load(); else drawCal();
+    if (reload) load(); else draw();
   });
 
   A.page('holidays', {

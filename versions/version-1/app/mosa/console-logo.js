@@ -1,5 +1,5 @@
-/* MyOrbix super admin console: customer logo (SandMan customer_info.company_logo), stored in the database.
-   Upload, replace and remove from the Details tab; shown in the customer header and the customer list. */
+/* MyOrbix super admin console: customer logo, stored in the database.
+   Upload, replace and remove on the Details tab; shown in the customer header and the customer list. */
 (function () {
   'use strict';
   var M = window.MOSA;
@@ -20,13 +20,13 @@
       head.src = logoUrl(c); head.alt = c.name + ' logo'; head.hidden = false;
       $('logoPick').textContent = 'Replace logo';
       $('logoDel').hidden = false;
-      $('logoInfo').textContent = 'File: ' + c.logo.fileName + '. PNG, JPG, WebP or SVG, up to 1 MB. The customer admin can also change it.';
+      $('logoInfo').textContent = c.logo.fileName + '. PNG, JPG, WebP or SVG, up to 1 MB.';
     } else {
       prev.textContent = 'No logo';
       head.hidden = true; head.removeAttribute('src');
       $('logoPick').textContent = 'Upload logo';
       $('logoDel').hidden = true;
-      $('logoInfo').textContent = "PNG, JPG, WebP or SVG, up to 1 MB. Shown in the customer's app and in this console. The customer admin can also change it.";
+      $('logoInfo').textContent = 'PNG, JPG, WebP or SVG, up to 1 MB.';
     }
   }
   document.addEventListener('mosa:customer', function (e) { render(e.detail); });
@@ -45,17 +45,19 @@
       }).then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (b) {
           if (!r.ok) throw Object.assign(new Error(b.error || 'The logo could not be saved.'), { status: r.status });
-          return M.openCustomer(c.pkey, 'Logo saved for ' + c.name + '.');
+          return M.openCustomer(c.pkey, 'Logo saved.');
         });
       });
     });
   });
   $('logoDel').addEventListener('click', function () {
     var c = M.current();
-    if (!window.confirm('Remove the logo of ' + c.name + '? It disappears from their app too.')) return;
-    M.run($('tab-details'), $('logoDel'), 'Removing…', function () {
-      return M.api('POST', 'customers/' + c.pkey + '/logo/remove', {})
-        .then(function () { return M.openCustomer(c.pkey, 'Logo removed for ' + c.name + '.'); });
+    M.ask({ title: 'Remove the logo?', text: 'It disappears from the app of ' + c.name + ' too.', yes: 'Remove', danger: true }).then(function (yes) {
+      if (!yes) return;
+      return M.run($('tab-details'), $('logoDel'), 'Removing…', function () {
+        return M.api('POST', 'customers/' + c.pkey + '/logo/remove', {})
+          .then(function () { return M.openCustomer(c.pkey, 'Logo removed.'); });
+      });
     });
   });
 })();

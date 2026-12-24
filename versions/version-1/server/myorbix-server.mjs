@@ -74,7 +74,7 @@ const USER_COOKIE = 'orbix_sid'
 const SA_COOKIE = 'JSESSIONID' // as SandMan's servlet session cookie
 const SA_IDLE_MS = 59 * 60 * 1000 // SandMan web.xml session-timeout 59
 const MOSA_START = '/mosa/admin/dashboard'
-const MOSA_PAGE_RE = /^\/mosa\/admin\/(?:dashboard|customers|customers\/\d{1,9}(?:\/(?:details|database|lines|modules|subscription|admin|users|activity))?|requests|lite_modules|equipment|video_library)\/?$/
+const MOSA_PAGE_RE = /^\/mosa\/admin\/(?:dashboard|customers|customers\/\d{1,9}(?:\/(?:details|database|lines|modules|subscription|admin|users|activity))?|requests|lite_modules|equipment(?:\/[a-z]{1,20}(?:\/[a-z]{1,20})?)?(?:\/(?:new|(?:edit|copy)\/[A-Za-z0-9_-]{1,80}))?|video_library)\/?$/ // 24 Dec: equipment/<process>/<category|all>/new|edit/<key>|copy/<key>
 const IDLE_MS = 8 * 60 * 60 * 1000 // 8 hours without use
 const REMEMBER_SEC = 30 * 24 * 60 * 60 // "Keep me signed in": cookie kept 30 days (kept across server restarts since 23 Dec)
 const USER_HOME = '/user/dashboard' // as SandMan: after sign-in users land on /user/dashboard
@@ -148,7 +148,7 @@ const logoApi = createLogoApi({ central, access, log })
 const teamApi = createTeamApi({ central, userSessions, access, log, baseUrl: PUBLIC_URL, activity })
 const loopsApi = createLoopsApi({ central, customerPools, access, log })
 const symbolsApi = createSymbolsApi({ central, log })
-const equipmentApi = createEquipmentApi({ central, log })
+const equipmentApi = createEquipmentApi({ central, log, activity })
 // Library videos uploaded by the super admin: kept on this server (git-ignored .runtime folder), at most 1 GB each.
 const videoLibraryApi = createVideoLibraryApi({ central, dir: join(RUNTIME_DIR, 'library-videos'), maxBytes: 1024 * 1024 * 1024, log })
 log(`data source passwords: ${secretKey ? 'encryption key loaded' : secretKeyProblem || 'no orbix.secret.key - run node tools/make-secret-key.js in myorbix-db'}`)

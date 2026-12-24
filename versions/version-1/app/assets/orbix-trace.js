@@ -341,7 +341,7 @@
     let g = lay2.querySelector('[data-l="' + b.id + '"]'); const v = lc(b.id, 'ret'), bg = document.getElementById('bk_' + b.id);
     if (!bg) { if (g) g.remove(); return; }
     if (!g) { g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'trc-l'); g.setAttribute('data-l', b.id); lay2.appendChild(g); wireL(g, b, 'ret', '*ret'); }
-    g.setAttribute('transform', bg.getAttribute('transform') || ''); let bb; try { bb = bg.getBBox(); } catch (e) { return; }
+    g.setAttribute('transform', bg.getAttribute('transform') || ''); let bb; try { bb = bbOf(b.id, bg); } catch (e) { return; }
     const f = v.box || LDEF.ret, x = bb.x + f.fx * bb.width, y = bb.y + f.fy * bb.height, w = f.fw * bb.width, h = f.fh * bb.height;
     const S3 = siloState(T), me = S3 && S3.silos.find(q => q.b.id === b.id); if (!me) return;
     const lvl = Math.min(1, me.kg / me.cap), top = y + h * (1 - lvl); let s = `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#9aa19a" opacity=".12"/>`, yy = top;
@@ -353,6 +353,12 @@
     if (g.__h !== s) { g.innerHTML = s; g.__h = s; }
   }
   let ADJ = null, LDRAG = null;
+  /* MyOrbix 24 Dec: the machines' sizes are all measured before anything is drawn (paint fills BBX). Measuring one,
+     drawing it, then measuring the next made the browser lay the whole loop out again for every machine: about
+     200 ms a second on a real loop, so clicks waited. */
+  let BBX = null;
+  let BBT = 0; // when BBX was measured: older than one paint, it is not used (e.g. a paint that stopped half-way)
+  const bbOf = (id, el) => (BBX && performance.now() - BBT < 250 && BBX.get(id)) || el.getBBox();
   function drawLayers(b, k, T, lay2, l) {
     let g = lay2.querySelector('[data-l="' + b.id + '"]');
     const v = lc(b.id, k), bg = document.getElementById('bk_' + b.id);
@@ -360,7 +366,7 @@
     if (!g) { g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'trc-l'); g.setAttribute('data-l', b.id); lay2.appendChild(g); wireL(g, b, k, l); }
     g.setAttribute('transform', bg.getAttribute('transform') || '');
     g.classList.toggle('adj', ADJ === b.id && !PUB());
-    let bb; try { bb = bg.getBBox(); } catch (e) { return; }
+    let bb; try { bb = bbOf(b.id, bg); } catch (e) { return; }
     const f = v.box || LDEF[k], x = bb.x + f.fx * bb.width, y = bb.y + f.fy * bb.height, w = f.fw * bb.width, h = f.fh * bb.height;
     const H = v.show === 'h', N = H ? 6 : 5, L = layersOf(k, T, N);
     // one solid colour per layer (the main component in it); touching layers of the same component join into one band
@@ -477,6 +483,8 @@
     if (!lay2) { lay2 = document.createElementNS(NS, 'g'); lay2.id = 'Ltrl'; }
     if (lay2.nextSibling !== lay) vp.insertBefore(lay2, lay);
     const TG = targets(), keep = new Set(TG.map(x => x.b.id));
+    BBX = new Map(); BBT = performance.now();
+    for (const { b, k } of TG) { if (k !== 'cool' && k !== 'ret') continue; const el = document.getElementById('bk_' + b.id); if (el) { try { BBX.set(b.id, el.getBBox()); } catch (e) { /* not drawn yet */ } } }
     lay2.querySelectorAll('.trc-l').forEach(g => { const t = TG.find(x => x.b.id === g.getAttribute('data-l')); if (!t || (t.k !== 'cool' && t.k !== 'ret')) g.remove(); });
     // markers of machines no longer traced (FIFO switched off, machine deleted) go away
     lay.querySelectorAll('.trc-m').forEach(m => { if (!keep.has(m.getAttribute('data-b'))) { if (POP && POP.id === m.getAttribute('data-b')) closePop(); m.remove(); } });
@@ -509,6 +517,7 @@
       if (k === 'ret' && LP().retMode === 'alt' && retSilos().length > 1 && lc(b.id, k).show !== 'dot') drawSilo(b, T, lay2); else if (k === 'cool' || k === 'ret') drawLayers(b, k, T, lay2, l);
       if (POP && POP.id === b.id) fillPop();
     }
+    BBX = null;
     const old = document.getElementById('trcStrip'); if (old) old.remove();
   }
   let POP = null;

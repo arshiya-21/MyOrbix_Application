@@ -5,93 +5,206 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MyOrbix : Administration</title>
 <link rel="icon" href="/assets/ox-inf.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/assets/scrollbar.css"><link rel="stylesheet" href="/assets/admin.css?v=5">
+<link rel="stylesheet" href="/assets/scrollbar.css"><link rel="stylesheet" href="/assets/admin.css?v=20261224b">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-add" viewBox="0 0 18 18"><path d="M9 3v12M3 9h12"/></symbol><symbol id="i-edit" viewBox="0 0 18 18"><path d="M3 15l.8-3.4L12 3.4l2.6 2.6-8.2 8.2z"/></symbol><symbol id="i-lock" viewBox="0 0 18 18"><path d="M3.5 8h11v7.5h-11zM6 8V5.4a3 3 0 0 1 6 0V8"/></symbol><symbol id="i-off" viewBox="0 0 18 18"><circle cx="9" cy="9" r="6.5"/><path d="m4.5 4.5 9 9"/></symbol><symbol id="i-mail" viewBox="0 0 18 18"><path d="M2.5 4.5h13v9.5h-13zM3 5l6 5 6-5"/></symbol><symbol id="i-acc" viewBox="0 0 18 18"><path d="M3 5h12M3 9h12M3 13h12"/><path d="M6 3.5v3M12 7.5v3M8 11.5v3"/></symbol><symbol id="i-unlock" viewBox="0 0 18 18"><path d="M3.5 8h11v7.5h-11zM6 8V5.4a3 3 0 0 1 5.8-1"/></symbol><symbol id="i-on" viewBox="0 0 18 18"><circle cx="9" cy="9" r="6.5"/><path d="m6 9.2 2.2 2.2L12.2 7"/></symbol><symbol id="i-x" viewBox="0 0 18 18"><path d="m4.5 4.5 9 9M13.5 4.5l-9 9"/></symbol></svg>
 <main class="wrap">
   <div class="msg" id="msg" role="status" aria-live="polite"></div>
 
-  <!-- User Management (SandMan /customer/admin/user_mgmt) -->
+  <!-- Users: the actions of a person are in the row -->
   <section class="page" id="pg-users" hidden>
-    <div class="ph"><h1>User Management</h1><button type="button" class="btn ghost" id="rolesBtn">Roles</button></div>
-    <div class="card">
-      <h2 class="cap">Registered Users</h2>
-      <div class="scroll"><table class="grid" id="userTable">
-        <thead><tr><th>Full Name</th><th>Designation</th><th>Department</th><th>Contact No.</th><th>Email Id</th><th>Access Rules</th></tr></thead>
-        <tbody></tbody>
-      </table></div>
+    <div class="ph"><h1>Users</h1></div>
+    <div class="cmd"><button type="button" id="addBtn" hidden><svg aria-hidden="true"><use href="#i-add"/></svg>Add user</button></div>
+    <div class="card fx" role="search">
+      <div class="f"><label for="uq">Search</label><input type="search" id="uq" placeholder="Name, e-mail or phone" autocomplete="off"></div>
+      <div class="f"><label for="uRole">Role</label><select id="uRole"></select></div>
+      <div class="f"><label for="uDept">Department</label><select id="uDept"></select></div>
+      <div class="f"><label for="uStat">Status</label><select id="uStat"><option value="">All</option><option>Active</option><option>Invited</option><option>Invite expired</option><option>Must set password</option><option>Locked</option><option>Disabled</option></select></div>
     </div>
-    <form class="card" id="addUser" novalidate hidden>
-      <h2 class="cap">Add New User</h2>
-      <div class="frm">
-        <div class="row"><label for="nuFirst">Name <i>*</i></label>
-          <div class="pair"><input id="nuFirst" name="firstName" placeholder="First name" maxlength="100" required autocomplete="off"><input id="nuLast" name="lastName" placeholder="Last name" maxlength="100" autocomplete="off" aria-label="Last name"></div></div>
-        <div class="row"><label for="nuEmail">Email Id <i>*</i></label><input id="nuEmail" name="email" type="email" maxlength="255" required autocomplete="off"></div>
-        <div class="row"><label for="nuPhone">Contact No.</label><input id="nuPhone" name="contactNo" maxlength="40" autocomplete="off"></div>
-        <div class="row"><label for="nuDesig">Designation <i>*</i></label><input id="nuDesig" name="designation" maxlength="120" required autocomplete="off"></div>
-        <div class="row"><label for="nuDept">Department <i>*</i></label><input id="nuDept" name="department" maxlength="120" required autocomplete="off"></div>
-        <div class="row"><label for="nuRole">Role <i>*</i></label><select id="nuRole" name="rolePkey" required></select></div>
-        <p class="note">We e-mail the person a link. From it they choose their own user name and password. The link works once, for 24 hours.</p>
-        <div class="acts"><button type="submit" class="btn">Add And Send Invite</button><button type="reset" class="btn ghost">Reset</button></div>
-      </div>
-    </form>
+    <p class="cnt"><span id="uCount" role="status"></span> <button type="button" class="link" id="uClear" hidden>Clear filters</button></p>
+    <table class="grid stack people" id="userTable">
+      <thead><tr><th>Name</th><th>Role</th><th>Department</th><th class="ls">Last sign-in</th><th class="stc">Status</th><th class="ac">Actions</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="pager" id="uPager" hidden><span id="uRange"></span><label>Rows <select id="uSize"></select></label><nav class="pages" id="uPages" aria-label="Pages of the list"></nav></div>
   </section>
 
-  <!-- Access Rules (SandMan /customer/admin/access_control/{user}) -->
-  <section class="page" id="pg-access" hidden>
-    <div class="ph"><div><h1>Access Rules</h1><p class="sub" id="acWho"></p></div></div>
-    <form class="card" id="acForm">
-      <p class="note" id="acRole"></p>
-      <div id="acGroups"></div>
-      <div class="acts"><button type="submit" class="btn">Save Access Rules</button><button type="button" class="btn ghost" id="acBack">Back</button></div>
-    </form>
+  <!-- Roles -->
+  <section class="page" id="pg-roles" hidden>
+    <div class="ph"><h1>Roles</h1></div>
+    <div class="cmd"><button type="button" id="rlAdd" hidden><svg aria-hidden="true"><use href="#i-add"/></svg>Add role</button></div>
+    <div class="split">
+      <nav class="card flush rl" id="rlList" aria-label="Roles"></nav>
+      <form class="card" id="rlForm" novalidate></form>
+    </div>
   </section>
 
-  <!-- Customer Information (SandMan /customer/info) -->
+  <!-- Customer Information -->
   <section class="page" id="pg-info" hidden>
-    <div class="ph"><div class="ttl"><span class="ib"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg></span><div><h1>Customer Information</h1><p class="sub">Complete customer and contact details</p></div></div><button type="button" class="btn ghost" id="ciEdit" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg>Edit</button></div>
+    <div class="ph"><h1>Customer information</h1></div>
+    <div class="cmd"><button type="button" id="ciEdit" hidden><svg aria-hidden="true"><use href="#i-edit"/></svg>Edit</button></div>
     <div id="ciView"></div>
     <form class="card" id="ciForm" novalidate hidden></form>
   </section>
 
-  <!-- Holidays (SandMan /customer/holidays) -->
+  <!-- Holidays -->
   <section class="page" id="pg-holidays" hidden>
     <div class="ph"><h1>Holidays</h1></div>
-    <div class="card">
-      <h2 class="cap">Weekly Holidays</h2>
-      <form class="inline" id="hwForm"><label for="hwDay">Select Day</label><select id="hwDay"></select><button type="submit" class="btn">Save</button></form>
-      <div class="inline" id="hlLineBox" hidden><label for="hlLine">Foundry Line</label><select id="hlLine"></select></div>
+    <div class="cmd"><button type="button" id="hAdd"><svg aria-hidden="true"><use href="#i-add"/></svg>Add holiday</button></div>
+    <div class="tabs" role="group" aria-label="View"><button type="button" id="vMonth" aria-pressed="true">Month</button><button type="button" id="vYear" aria-pressed="false">Year list</button></div>
+    <div class="card fx" id="hBar">
+      <div class="f" id="hlLineBox" hidden><label for="hlLine">Line</label><select id="hlLine"></select></div>
+      <form class="f" id="hwForm"><label for="hwDay">Weekly holiday</label><div class="two"><select id="hwDay"></select><button type="submit" class="btn ghost" id="hwSave" hidden>Save</button></div></form>
     </div>
-    <div class="card">
-      <div class="calbar">
-        <button type="button" class="btn ghost small" id="calPrev" aria-label="Previous month">‹</button>
-        <h2 class="cap" id="calTitle"></h2>
-        <button type="button" class="btn ghost small" id="calNext" aria-label="Next month">›</button>
-        <button type="button" class="btn ghost small" id="calToday">Today</button>
-        <span class="sp"></span>
-        <span class="lg"><i class="k hol"></i>Holiday</span><span class="lg"><i class="k wrk"></i>Holiday but worked</span><span class="lg"><i class="k tdy"></i>Today</span>
-      </div>
+    <div class="card flush">
+      <div class="step"><h2 id="calTitle" aria-live="polite"></h2><button type="button" class="btn ghost" id="calToday">Today</button><button type="button" class="btn ghost ic" id="calPrev" aria-label="Previous">&#8249;</button><button type="button" class="btn ghost ic" id="calNext" aria-label="Next">&#8250;</button></div>
       <div class="cal" id="cal" role="grid" aria-labelledby="calTitle"></div>
-      <p class="note">Click a day to add a holiday, or a holiday to change it.</p>
+      <div id="hList"></div>
+      <div class="legend" id="hKey"><span><i class="k hol"></i>Holiday</span><span><i class="k wk"></i>Weekly holiday</span><span><i class="k wrk"></i>Holiday but worked</span></div>
     </div>
     <dialog id="hDlg" aria-labelledby="hDlgT">
       <form method="dialog" id="hForm" novalidate>
-        <h2 id="hDlgT">Add Holiday</h2>
+        <h2 id="hDlgT">Add holiday</h2>
         <div class="msg" id="hMsg" role="alert"></div>
-        <div class="row"><label for="hDate">Date</label><input id="hDate" readonly></div>
-        <div class="row"><span class="lab" id="hShiftL">Shift</span><div class="checks" id="hShifts" role="group" aria-labelledby="hShiftL"></div></div>
-        <div class="row"><label for="hText">Holiday <i>*</i></label><input id="hText" maxlength="200" required autocomplete="off" placeholder="For example Pongal"></div>
-        <div class="row" id="hLineRow"><span class="lab">For</span><span id="hLine"></span></div>
-        <label class="tick" id="hWorkedRow"><input type="checkbox" id="hWorked"> Holiday but worked</label>
-        <div class="acts"><button type="submit" class="btn" id="hSave" value="save">Save</button><button type="button" class="btn danger" id="hDel" hidden>Delete</button><button type="button" class="btn ghost" id="hCancel">Cancel</button></div>
+        <div class="f"><label for="hText">Holiday <i>*</i></label><input id="hText" maxlength="200" required autocomplete="off" placeholder="For example New Year"></div>
+        <div class="f2"><div class="f"><label for="hDate">Date <i>*</i></label><input id="hDate" type="date"></div>
+        <div class="f" id="hLineRow"><label for="hLine">Line</label><select id="hLine"></select></div></div>
+        <div class="f"><span class="lab" id="hShiftL">Shifts</span><div class="checks" id="hShifts" role="group" aria-labelledby="hShiftL"></div></div>
+        <label class="tick" id="hWorkedRow"><input type="checkbox" id="hWorked"><span>Holiday but worked</span></label>
+        <div class="acts"><button type="button" class="btn danger" id="hDel" hidden>Delete</button><span class="sp"></span><button type="button" class="btn ghost" id="hCancel">Cancel</button><button type="submit" class="btn" id="hSave" value="save">Save</button></div>
       </form>
     </dialog>
   </section>
+
+  <!-- One person, opens beside the list: #user/<id>, or #user/<id>/access -->
+  <dialog class="side wide" id="peDlg" aria-labelledby="peName">
+    <div class="in">
+      <header><div><h2 id="peName"></h2><p class="sub" id="peSub"></p></div><button type="button" class="btn ghost" id="peClose">Close</button></header>
+      <div class="cmd" id="peCmd" role="toolbar" aria-label="Actions for this person"></div>
+      <div class="body">
+        <div class="msg" id="peMsg" role="status" aria-live="polite"></div>
+        <div id="peBody"></div>
+    <form class="card" id="acForm">
+      <p class="note" id="acRole"></p>
+      <div id="acGroups"></div>
+      <div class="savebar" id="acBar" hidden><span id="acState">No changes</span><button type="button" class="btn ghost" id="acCancel">Cancel</button><button type="button" class="btn ghost" id="acReset">Same as role</button><button type="submit" class="btn" id="acSave" disabled>Save</button></div>
+    </form>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Add or edit a user: opens from the right -->
+  <dialog id="uDlg" class="side" aria-labelledby="uDlgT">
+    <form id="uForm" method="dialog" novalidate>
+      <h2 id="uDlgT">Add user</h2>
+      <div class="body">
+        <div class="msg" id="uMsg" role="alert"></div>
+        <div class="f2"><div class="f"><label for="nuFirst">First name <i>*</i></label><input id="nuFirst" name="firstName" maxlength="100" autocomplete="off"></div>
+        <div class="f"><label for="nuLast">Last name</label><input id="nuLast" name="lastName" maxlength="100" autocomplete="off"></div></div>
+        <div class="f"><label for="nuEmail">E-mail <i>*</i></label><input id="nuEmail" name="email" type="email" maxlength="255" autocomplete="off"></div>
+        <div class="f"><label for="nuPhone">Phone</label><input id="nuPhone" name="contactNo" type="tel" maxlength="40" autocomplete="off"></div>
+        <div class="f2"><div class="f"><label for="nuDesig">Designation <i>*</i></label><input id="nuDesig" name="designation" maxlength="120" autocomplete="off"></div>
+        <div class="f"><label for="nuDept">Department <i>*</i></label><input id="nuDept" name="department" maxlength="120" list="deptList" autocomplete="off"><datalist id="deptList"></datalist></div></div>
+        <div class="f"><label for="nuRole">Role <i>*</i></label><select id="nuRole" name="rolePkey"></select><p class="hint" id="nuRoleNote"></p></div>
+        <p class="note" id="uNote"></p>
+      </div>
+      <div class="acts"><button type="button" class="btn ghost" id="uCancel">Cancel</button><button type="submit" class="btn" id="uSave">Send invite</button></div>
+    </form>
+  </dialog>
+
+  <!-- Add role -->
+  <dialog id="rDlg" aria-labelledby="rDlgT">
+    <form id="rForm" method="dialog" novalidate>
+      <h2 id="rDlgT">Add role</h2>
+      <div class="msg" id="rMsg" role="alert"></div>
+      <div class="f"><label for="rName">Role name <i>*</i></label><input id="rName" maxlength="80" autocomplete="off" placeholder="For example Shift Supervisor"></div>
+      <div class="f"><label for="rCopy">Start from</label><select id="rCopy"></select></div>
+      <div class="acts"><span class="sp"></span><button type="button" class="btn ghost" id="rCancel">Cancel</button><button type="submit" class="btn">Add role</button></div>
+    </form>
+  </dialog>
+
+  <!-- Plant & Configuration: teams, who gets e-mails, tag alerts, sent e-mails, cameras (admin-alerts.js) -->
+  <section class="page cfg" id="pg-teams" hidden>
+    <div data-cfg="teams"></div>
+    <div class="ph"><h1>Alert e-mails</h1></div>
+    <nav class="tabs" data-tabs="teams" aria-label="Alert e-mails"></nav>
+    <div class="top"><button type="button" class="btn" id="tmAdd">Add team</button></div>
+    <table class="grid stack people" id="tmTable"><thead><tr><th>Team</th><th>People</th><th class="stc">Status</th><th class="ac">Actions</th></tr></thead><tbody></tbody></table>
+  </section>
+  <section class="page cfg" id="pg-routes" hidden>
+    <div data-cfg="routes"></div>
+    <div class="ph"><h1>Alert e-mails</h1></div>
+    <nav class="tabs" data-tabs="routes" aria-label="Alert e-mails"></nav>
+    <form id="rtForm" novalidate>
+      <p class="say">An e-mail goes out when a value is outside its critical limits. Tick the teams for each zone.</p>
+      <div class="scx" id="rtBox"></div>
+      <div class="rset"><div class="f"><label for="rtRepeat">E-mail again after (minutes)</label><input id="rtRepeat" type="number" min="1" step="1"></div>
+      <label class="tick"><input type="checkbox" id="rtClear"><span>Also e-mail when the value is back to normal</span></label></div>
+      <div class="savebar" id="rtBar"><span id="rtState">No changes</span><button type="button" class="btn ghost" id="rtUndo">Cancel</button><button type="submit" class="btn" id="rtSave">Save</button></div>
+    </form>
+  </section>
+  <section class="page cfg" id="pg-tags" hidden>
+    <div data-cfg="tags"></div>
+    <div class="ph"><h1>Alert e-mails</h1></div>
+    <nav class="tabs" data-tabs="tags" aria-label="Alert e-mails"></nav>
+    <div class="fx"><div class="f"><label for="tgQ">Search</label><input id="tgQ" type="search" placeholder="Parameter or equipment" autocomplete="off"></div>
+      <div class="f"><label for="tgZone">Zone</label><select id="tgZone"></select></div>
+      <div class="f"><label for="tgShow">Show</label><select id="tgShow"><option value="with">With limits</option><option value="none">Without limits</option><option value="all">All</option></select></div></div>
+    <p class="cnt" id="tgCount" aria-live="polite"></p>
+    <table class="grid stack" id="tgTable"><thead><tr><th>Parameter</th><th>Equipment</th><th>E-mail when</th><th class="c">Send e-mail</th><th>E-mail again after</th></tr></thead><tbody></tbody></table>
+    <div class="pager" id="tgPager" hidden></div>
+  </section>
+  <section class="page cfg" id="pg-sent" hidden>
+    <div data-cfg="sent"></div>
+    <div class="ph"><h1>Alert e-mails</h1></div>
+    <nav class="tabs" data-tabs="sent" aria-label="Alert e-mails"></nav>
+    <table class="grid stack" id="snTable"><thead><tr><th>Time</th><th>Subject</th><th>Team</th><th>To</th><th>Status</th></tr></thead><tbody></tbody></table>
+    <div class="pager" id="snPager" hidden></div>
+  </section>
+  <section class="page cfg" id="pg-cameras" hidden>
+    <div data-cfg="cameras"></div>
+    <div class="ph"><h1>CCTV cameras</h1></div>
+    <div class="top"><button type="button" class="btn" id="cmAdd">Add camera</button><button type="button" class="btn ghost" id="cmLink">Camera server</button></div>
+    <table class="grid stack people" id="cmTable"><thead><tr><th>Camera</th><th>Process area</th><th>Picture</th><th class="stc">Status</th><th class="ac">Actions</th></tr></thead><tbody></tbody></table>
+    <div class="pager" id="cmPager" hidden></div>
+  </section>
+
+  <dialog id="tmDlg" class="side wide" aria-labelledby="tmT"><form method="dialog" id="tmForm" novalidate>
+    <h2 id="tmT">Add team</h2>
+    <div class="body">
+      <div class="f"><label for="tmName">Team name <i>*</i></label><input id="tmName" maxlength="80" autocomplete="off" placeholder="For example Maintenance"></div>
+      <div class="f"><span class="lab">People</span><div id="tmPeople"></div><button type="button" class="link" id="tmMore">Add another person</button></div>
+      <div class="f"><label for="tmPaste">Paste several e-mails</label><textarea id="tmPaste" rows="3" placeholder="name@company.com, name@company.com"></textarea></div>
+    </div>
+    <div class="acts"><button type="button" class="btn ghost" id="tmCancel">Cancel</button><button type="submit" class="btn">Save</button></div>
+  </form></dialog>
+  <dialog id="snDlg" class="side" aria-labelledby="snT"><div class="in"><h2 id="snT"></h2><div class="body" id="snBody"></div><div class="acts"><button type="button" class="btn ghost" id="snClose">Close</button></div></div></dialog>
+  <dialog id="cmDlg" class="side" aria-labelledby="cmT"><form method="dialog" id="cmForm" novalidate>
+    <h2 id="cmT">Add camera</h2>
+    <div class="body">
+      <div class="f"><label for="cmName">Camera name <i>*</i></label><input id="cmName" maxlength="120" autocomplete="off" placeholder="For example Moulding line 1"></div>
+      <div class="f"><label for="cmArea">Process area <i>*</i></label><select id="cmArea"></select></div>
+      <div class="f"><label for="cmStream">Stream name or address</label><input id="cmStream" maxlength="500" autocomplete="off" placeholder="For example moulding_1"><p class="hint" id="cmHint">Leave empty to show a demo clip.</p></div>
+    </div>
+    <div class="acts"><button type="button" class="btn ghost" id="cmCancel">Cancel</button><button type="submit" class="btn">Save</button></div>
+  </form></dialog>
+  <dialog id="clDlg" aria-labelledby="clT"><form method="dialog" id="clForm" novalidate>
+    <h2 id="clT">Camera server</h2>
+    <div class="f"><label for="clType">Type</label><select id="clType"><option value="go2rtc">go2rtc</option><option value="mediamtx">MediaMTX</option></select></div>
+    <div class="f"><label for="clBase">Address</label><input id="clBase" autocomplete="off" placeholder="https://gateway.plant.local:1984"><p class="hint">Camera passwords stay on this server, never in MyOrbix.</p></div>
+    <div class="acts"><span class="sp"></span><button type="button" class="btn ghost" id="clCancel">Cancel</button><button type="submit" class="btn">Save</button></div>
+  </form></dialog>
+
+  <!-- Yes / no question, used by every page through ADM.ask() -->
+  <dialog id="askDlg" role="alertdialog" aria-labelledby="askT" aria-describedby="askP"><form method="dialog"><h2 id="askT"></h2><p id="askP"></p><div class="acts"><span class="sp"></span><button class="btn ghost" value="no" id="askNo">Cancel</button><button class="btn" value="yes" id="askYes"></button></div></form></dialog>
 </main>
-<script src="/assets/admin.js"></script>
-<script src="/assets/admin-users.js?v=2"></script>
-<script src="/assets/admin-company.js?v=3"></script>
-<script src="/assets/admin-holidays.js"></script>
+<script src="/assets/admin.js?v=20261224b"></script>
+<script src="/assets/admin-users.js?v=20261224b"></script>
+<script src="/assets/admin-roles.js?v=20261224b"></script>
+<script src="/assets/admin-company.js?v=20261224b"></script>
+<script src="/assets/admin-holidays.js?v=20261224b"></script>
+<script src="/assets/admin-alerts.js?v=20261224b"></script>
 <script>window.ADM && ADM.start();</script>
 </body>
 </html>

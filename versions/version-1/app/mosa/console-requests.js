@@ -14,7 +14,7 @@
   };
   var FINAL = ['approved', 'rejected'];
   var TYPE_NAME = { invite: 'Invite', demo: 'Demo', updates: 'Updates sign-up' };
-  var STATUS_KIND = { new: 'warn', contacted: 'off', scheduled: 'off', approved: 'on', done: 'on', rejected: 'bad', closed: 'off' };
+  var STATUS_KIND = { new: 'warn', contacted: 'off', scheduled: 'off', approved: 'on', done: 'on', rejected: 'off', closed: 'off' };
   var SOURCE_NAMES = { INTERNET: 'Internet', EMAIL: 'E-mail', SALES_REPRESENTATIVE: 'Sales representative', OTHER: 'Other' };
   var LABELS = {
     companySize: 'Company size', plants: 'Number of plants', processType: 'Type of process', goals: 'What they want help with',
@@ -29,7 +29,7 @@
     var d = new Date(v);
     return isNaN(d) ? '' : d.toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   }
-  function err() { return view.querySelector('.head ~ [data-err]'); }
+  function err() { return view.querySelector('[data-err]'); }
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   /** "2026-12-29" + "14:30" -> "29-Dec-2026 14:30 IST" */
   function meetText(m) { var p = m.date.split('-'); return p[2] + '-' + MON[Number(p[1]) - 1] + '-' + p[0] + ' ' + m.time + ' IST'; }
@@ -125,9 +125,9 @@
   function refreshBadge() {
     return M.api('GET', 'requests/counts').then(function (c) {
       var n = c.new.invite + c.new.demo + c.new.updates;
-      $('reqBadge').textContent = n; $('reqBadge').hidden = !n;
+      $('reqBadge').textContent = n + ' new'; $('reqBadge').hidden = !n;
       $('reqMail').textContent = c.mailQueued
-        ? c.mailQueued + (c.mailQueued === 1 ? ' e-mail' : ' e-mails') + ' waiting to be sent.'
+        ? c.mailQueued + (c.mailQueued === 1 ? ' e-mail is' : ' e-mails are') + ' waiting to be sent.'
         : '';
     }, function () { /* the list still works without the counts */ });
   }
@@ -137,56 +137,46 @@
     var type = $('reqType').value, sel = $('reqStatus'), keep = sel.value;
     var all = type ? STATUSES[type] : ['new', 'contacted', 'scheduled', 'approved', 'rejected', 'done', 'closed'];
     sel.textContent = '';
-    sel.appendChild(new Option('Any status', ''));
+    sel.appendChild(new Option('All', ''));
     all.forEach(function (s) { sel.appendChild(new Option(cap(s), s)); });
     sel.value = all.indexOf(keep) >= 0 ? keep : '';
   }
-  function load() {
+  function load(keep) {
     M.show(err(), '');
     var q = [];
     if ($('reqType').value) q.push('type=' + encodeURIComponent($('reqType').value));
     if ($('reqStatus').value) q.push('status=' + encodeURIComponent($('reqStatus').value));
     refreshBadge();
-    return M.api('GET', 'requests' + (q.length ? '?' + q.join('&') : '')).then(function (b) { list = b.requests; render(); },
+    return M.api('GET', 'requests' + (q.length ? '?' + q.join('&') : '')).then(function (b) { list = b.requests; render(keep === true); },
       function (x) { M.show(err(), x.message); });
   }
-  function render() {
-    var tb = $('reqRows'); tb.textContent = '';
-    $('reqCount').textContent = list.length + (list.length === 1 ? ' request' : ' requests');
-    if (!list.length) {
-      var tr0 = el('tr'), td0 = el('td', 'empty', 'No requests match.'); td0.colSpan = 6; tr0.appendChild(td0); tb.appendChild(tr0); return;
-    }
-    list.forEach(function (r) {
-      var tr = el('tr', 'click' + (open && open.pkey === r.pkey ? ' sel' : '')); tr.tabIndex = 0; tr.setAttribute('role', 'button');
-      tr.appendChild(el('td', null, when(r.createdOn)));
-      tr.appendChild(el('td', 'mono', r.reference));
-      tr.appendChild(el('td', null, TYPE_NAME[r.type] || r.type));
-      var from = el('td');
-      from.appendChild(el('b', null, r.company || r.email));
-      if (r.company) from.appendChild(el('div', 'hint', (r.fullName || '') + ' · ' + r.email));
+  function render(keep) {
+    var find = $('reqFind').value.trim().toLowerCase();
+    var hit = !find ? list : list.filter(function (r) { return [r.company, r.fullName, r.email, r.reference, r.industry].join(' ').toLowerCase().indexOf(find) >= 0; });
+    $('reqCount').textContent = hit.length + (hit.length === 1 ? ' request.' : ' requests.');
+    M.list('reqRows', hit.map(function (r) {
+      var tr = el('tr', 'go'), from = M.cell(M.link(r.company || r.email, function () { showOne(r); }));
+      if (r.company) from.appendChild(el('small', null, [r.fullName, r.email].filter(Boolean).join(', ')));
       tr.appendChild(from);
-      tr.appendChild(el('td', null, r.industry || '—'));
-      var st = el('td'); st.appendChild(chip(STATUS_KIND[r.status] || 'off', cap(r.status))); tr.appendChild(st);
-      var pick = function () { showOne(r); };
-      tr.addEventListener('click', pick);
-      tr.addEventListener('keydown', function (e) { if (e.key === 'Enter') pick(); });
-      tb.appendChild(tr);
-    });
+      [TYPE_NAME[r.type] || r.type, r.industry || ''].forEach(function (v) { tr.appendChild(M.cell(v)); });
+      tr.appendChild(M.cell(when(r.createdOn), 'nw')); tr.appendChild(M.cell(r.reference, 'nw'));
+      tr.appendChild(M.cell(chip(STATUS_KIND[r.status] || 'off', cap(r.status))));
+      tr.addEventListener('click', function () { showOne(r); });
+      return tr;
+    }), 'No requests match.', keep);
   }
 
   // ---- one request -----------------------------------------------------------------------
   function row(dl, k, v) {
     if (v == null || v === '' || (Array.isArray(v) && !v.length)) return;
-    dl.appendChild(el('dt', null, k));
-    dl.appendChild(el('dd', null, Array.isArray(v) ? v.join(', ') : String(v)));
+    var d = el('div'); d.appendChild(el('dt', null, k)); d.appendChild(el('dd', null, Array.isArray(v) ? v.join(', ') : String(v))); dl.appendChild(d);
   }
   function showOne(r) {
     open = r;
     var f = $('reqOne');
-    $('reqTitle').textContent = (TYPE_NAME[r.type] || r.type) + ' · ' + (r.company || r.email);
-    $('reqSub').textContent = r.reference + ' · received ' + when(r.createdOn) +
-      (r.handledBy ? ' · last changed by ' + r.handledBy + ' on ' + when(r.handledOn) : '') +
-      (r.mailStatus ? ' · e-mail to MPM: ' + r.mailStatus : '');
+    $('reqTitle').textContent = r.company || r.email;
+    $('reqSub').textContent = (TYPE_NAME[r.type] || r.type) + ', ' + r.reference + ', received ' + when(r.createdOn) +
+      (r.handledBy ? '. Last changed by ' + r.handledBy + ' on ' + when(r.handledOn) : '') + '.';
     var dl = $('reqData'); dl.textContent = '';
     row(dl, 'Name', r.fullName); row(dl, r.type === 'invite' ? 'Designation' : 'Job title', r.jobTitle);
     row(dl, 'Department', r.department); row(dl, 'E-mail', r.email); row(dl, 'Phone', r.phone);
@@ -214,52 +204,52 @@
     fillMeeting(r);
     $('reqMakeCust').hidden = !(r.type === 'invite' && r.status !== 'rejected');
     M.show(f.querySelector('[data-err]'), '');
-    f.hidden = false;
-    render();
-    f.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    M.open('reqOne');
   }
   $('reqOne').addEventListener('submit', function (e) {
     e.preventDefault();
     if (!open) return;
     var status = $('reqSet').value;
-    if (FINAL.indexOf(status) >= 0 && status !== open.status &&
-      !window.confirm(cap(status) + ' this request from "' + (open.company || open.email) + '"? This cannot be changed afterwards.')) return;
     if (isMeeting()) {
       var b = meetingBody();
       tidyLink(false); b = meetingBody();
       var problem = meetingProblem(b);
       if (problem) { M.show(f0(), problem); return; }
     }
-    var f = $('reqOne'), pkey = open.pkey;
+    var sure = FINAL.indexOf(status) >= 0 && status !== open.status
+      ? M.ask({ title: status === 'approved' ? 'Approve this request?' : 'Reject this request?', text: 'This cannot be changed afterwards.', yes: status === 'approved' ? 'Approve' : 'Reject', danger: status !== 'approved' })
+      : Promise.resolve(true);
+    sure.then(function (yes) { if (yes) saveOne(status); });
+  });
+  function saveOne(status) {
+    var pkey = open.pkey, ref = open.reference;
     var body = Object.assign({ status: status, note: $('reqNote').value }, meetingBody());
-    M.run(f, $('reqSave'), 'Saving…', function () {
+    return M.run($('reqOne'), $('reqSave'), 'Saving…', function () {
       return M.api('POST', 'requests/' + pkey + '/status', body).then(function (res) {
-        M.okMsg('Request ' + open.reference + ' saved as ' + status + '.' + (res && res.mailedTo ? ' The meeting details are e-mailed to ' + res.mailedTo + '.' : ''));
-        return load().then(function () {
-          var again = list.filter(function (x) { return x.pkey === pkey; })[0];
-          if (again) showOne(again); else { f.hidden = true; open = null; }
-        });
+        M.shut('reqOne');
+        M.okMsg('Request ' + ref + ' is saved.' + (res && res.mailedTo ? ' The meeting details are sent to ' + res.mailedTo + '.' : ''));
+        return load(true);
       });
     });
-  });
+  }
   function f0() { return $('reqOne').querySelector('[data-err]'); }
   $('reqSet').addEventListener('change', showMeeting);
   $('reqMeetKind').addEventListener('change', function () { showKind(); $('reqMeetHint').textContent = ''; });
   $('reqMeetWhere').addEventListener('paste', function () { setTimeout(function () { tidyLink(true); }, 0); });
   $('reqMeetWhere').addEventListener('change', function () { tidyLink(false); });
-  $('reqClose').addEventListener('click', function () { $('reqOne').hidden = true; open = null; render(); });
+  $('reqOne').closest('dialog').addEventListener('close', function () { open = null; });
 
   // invite -> the Add customer form, filled in from the request (the super admin checks and creates it)
   $('reqMakeCust').addEventListener('click', function () {
     var r = open; if (!r) return;
-    view.hidden = true; M.show($('okMsg'), '');
+    M.shut('reqOne'); M.show($('okMsg'), '');
     M.openList();
     $('addBtn').click();
     $('nName').value = r.company || '';
     $('nWeb').value = r.website || '';
     if (r.approvedFull != null) $('nVer').value = r.approvedFull ? '1' : '0'; // as approved from the e-mail link
     $('nName').dispatchEvent(new Event('input'));
-    M.okMsg('Filled in from request ' + r.reference + '. Check the details, create the customer, then set the request to Approved.');
+    M.okMsg('Filled in from request ' + r.reference + '. After you create the customer, set the request to Approved.');
     $('nName').focus();
   });
 
@@ -267,13 +257,13 @@
   function openRequests() {
     M.showOnly('reqView');
     M.show($('okMsg'), ''); M.show($('pageErr'), '');
-    $('reqOne').hidden = true; open = null;
     fillStatusFilter();
     load();
   }
   $('reqBtn').addEventListener('click', openRequests);
   $('reqType').addEventListener('change', function () { fillStatusFilter(); load(); });
-  $('reqStatus').addEventListener('change', load);
+  $('reqStatus').addEventListener('change', function () { load(); });
+  $('reqFind').addEventListener('input', function () { render(); });
 
   // the badge appears once the console has signed in (console.js shows the list then)
   new MutationObserver(function () { if (!$('console').hidden) refreshBadge(); }).observe($('console'), { attributes: true, attributeFilter: ['hidden'] });

@@ -80,36 +80,56 @@
   }
 
   // ---- super admin: the equipment designer, saving to the central library ----------------------------------------
-  /* 24 Dec: only the designer popup shows, over the super admin's page (the frame is transparent): the Studio behind it
-     is hidden and cannot be clicked, so nothing else (Open, the ribbon) can take the popup's place */
-  css.textContent = 'html,body{background:transparent!important;color-scheme:light!important}' +
+  /* 24 Dec (2): the designer is a page of the console (Others › Equipment › New equipment), not a popup: the frame sits
+     in the page and grows with the designer, so only the designer box shows, laid out like a page (no dimmed backdrop,
+     no ✕). The console loads this frame ahead (studio.html?eqeditor=idle) and sends {ox:'eq-open', key, base, replace}
+     when "+ New equipment", Edit or Make a copy is clicked, so the page shows at once. */
+  css.textContent = 'html,body{background:transparent!important;color-scheme:light!important;overflow:hidden!important;height:auto!important;min-height:0!important}' +
     'body *{visibility:hidden!important}' +
-    '#modal,#modal *,#toast,#toast *{visibility:visible!important}' +
-    '#modal{background:rgba(16,24,40,.45)!important}';
-  // Ctrl+O / Ctrl+S of the Studio do nothing here (the designer has its own Save)
-  document.addEventListener('keydown', function (e) {
-    if ((e.ctrlKey || e.metaKey) && /^[os]$/i.test(e.key)) { e.preventDefault(); e.stopImmediatePropagation(); }
+    '#modal,#modal *{visibility:visible!important}' +
+    '#modal{position:absolute!important;left:0!important;right:0!important;top:0!important;bottom:auto!important;margin:0!important;' +
+    'display:none;background:transparent!important;backdrop-filter:none!important;padding:0!important;z-index:60}' +
+    '#modal.on{display:block!important}' +
+    '#mbox{width:auto!important;max-width:none!important;max-height:none!important;overflow:visible!important;margin:0!important;' +
+    'border:1px solid #e4e7ec;border-radius:12px!important;box-shadow:none!important;padding:18px 20px!important}' +
+    '#mbox .mclose,#dzPlace,#dzDel{display:none!important}';
+  // Ctrl+O / Ctrl+S of the Studio do nothing here (the designer has its own Save); Esc does not leave the page
+  // (on window, so this runs before the Studio's own Esc handler, which is on the document)
+  window.addEventListener('keydown', function (e) {
+    if (((e.ctrlKey || e.metaKey) && /^[os]$/i.test(e.key)) || e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
+  // a click beside the designer box does not close it (it is a page, not a popup)
+  window.addEventListener('pointerdown', function (e) { if (e.target && e.target.id === 'modal') e.stopImmediatePropagation(); }, true);
   var q = new URLSearchParams(location.search);
   var key = q.get('eqeditor') || 'new';
   var base = q.get('base');
+  var replaces = q.get('replace'); // 24 Dec: Edit of a built-in item: the saved drawing takes its place in the library
   var tell = function (msg) { try { parent.postMessage(msg, location.origin); } catch (e) {} };
   try { CUSTLIB.length = 0; } catch (e) {} // this browser's own items are not part of the MyOrbix library
+  // the Studio's short notes (e.g. "Port IDs must be unique") show on the console page, where they can be seen
+  var saving = false;
+  try { window.toast = function (m) { if (started && !saving) tell({ ox: 'eq-note', text: String(m == null ? '' : m) }); }; } catch (e) {}
 
   function post(def, svg) {
     fetch('/mosa/api/equipment/custom', {
       method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ definition: def, svg: svg })
+      body: JSON.stringify(replaces ? { definition: def, svg: svg, replaces: replaces } : { definition: def, svg: svg })
     }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (b) { return { ok: r.ok, b: b }; }); })
       .then(function (x) {
         if (!x.ok) throw new Error(x.b.error || 'The equipment was not saved.');
-        note('Saved to the MyOrbix equipment library');
-        tell({ ox: 'eq-saved', key: def.id, added: !!x.b.added });
+        saving = false;
+        tell({ ox: 'eq-saved', key: def.id, name: def.n || def.id, added: !!x.b.added, replaced: x.b.replaced || null });
       })
-      .catch(function (e) { note(e.message); tell({ ox: 'eq-error', error: e.message }); });
+      .catch(function (e) {
+        // not saved: the designer comes back with the drawing as it was, and the reason shows on the page
+        saving = false;
+        try { dzRender(); } catch (er) {}
+        tell({ ox: 'eq-note', text: e.message, error: true });
+      });
   }
   // the designer's Save calls saveCustLib() and then regCustom(): send the drawing once it is registered
   window.saveCustLib = function () {
+    saving = true; // the designer closes its box right after this: the console waits for the answer (eq-saved)
     var def = JSON.parse(JSON.stringify(DZ));
     setTimeout(function () {
       var svg = '';
@@ -118,9 +138,20 @@
     }, 0);
   };
   var baseClose = window.closeModal;
-  window.closeModal = function () { var out = baseClose.apply(this, arguments); tell({ ox: 'eq-closed' }); return out; };
+  window.closeModal = function () { var out = baseClose.apply(this, arguments); if (!saving) tell({ ox: 'eq-closed' }); return out; };
 
+  // the frame is as tall as the designer, so the console page scrolls (not a box inside it)
+  var lastH = 0;
+  function sendHeight() {
+    var m = document.getElementById('mbox'); if (!m) return;
+    var h = Math.ceil(m.getBoundingClientRect().height) + 2;
+    if (h > 40 && Math.abs(h - lastH) > 1) { lastH = h; tell({ ox: 'eq-height', h: h }); }
+  }
+  try { new ResizeObserver(sendHeight).observe(document.getElementById('mbox')); } catch (e) { setInterval(sendHeight, 500); }
+
+  var started = false;
   function start() {
+    if (started) return; started = true;
     if (key !== 'new') {
       fetch('/mosa/api/equipment/item/' + encodeURIComponent(key) + '/definition', { credentials: 'same-origin' })
         .then(function (r) { return r.json(); })
@@ -128,12 +159,30 @@
           if (!b.definition) throw new Error(b.error || 'That equipment cannot be edited here.');
           var def = b.definition; def.builtin = 0;
           CUSTLIB.push(def); regCustom(def); openDesigner(def.id);
+          tell({ ox: 'eq-ready' }); sendHeight();
         })
-        .catch(function (e) { note(e.message); tell({ ox: 'eq-error', error: e.message }); });
-    } else {
-      openDesigner(base && EQ[base] ? base : null);
+        .catch(function (e) { tell({ ox: 'eq-error', error: e.message }); });
+      return;
     }
-    tell({ ox: 'eq-ready' });
+    openDesigner(base && EQ[base] ? base : null);
+    if (replaces && base && EQ[base]) { // keep the built-in one's name, not "… (custom)"
+      try { DZ.n = EQ[base].n; dzRender(); } catch (e) {}
+    }
+    tell({ ox: 'eq-ready' }); sendHeight();
   }
-  if (document.readyState === 'complete') setTimeout(start, 200); else window.addEventListener('load', function () { setTimeout(start, 200); });
+  // loaded ahead: wait for the console to say what to open
+  window.addEventListener('message', function (e) {
+    if (e.origin !== location.origin || e.source !== parent || !e.data || e.data.ox !== 'eq-open' || started) return;
+    key = String(e.data.key || 'new'); base = e.data.base || null; replaces = e.data.replace || null;
+    start();
+  });
+  function loaded() {
+    if (key === 'idle') {
+      // draw the designer once while waiting, so the first real one opens at once
+      try { openDesigner(null); baseClose(); } catch (e) {}
+      tell({ ox: 'eq-idle' });
+    }
+    else setTimeout(start, 200); // after the other scripts' load handlers
+  }
+  if (document.readyState === 'complete') setTimeout(loaded, 0); else window.addEventListener('load', function () { setTimeout(loaded, 0); });
 })();

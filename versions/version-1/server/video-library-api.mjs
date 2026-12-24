@@ -1,12 +1,14 @@
-// Video library: the super admin publishes videos (Others › Video Library); every signed-in customer watches them
-// (Administration › Library). A video is a YouTube link or a file kept in the server's video folder.
+// Video library: the super admin publishes videos (Others › Video Library); customers watch them in Library › Videos,
+// the company admin all of them, other users those not kept for the company admin only. A video is a YouTube link or a file kept in the server's video folder.
 //
-//   GET    /api/library                          sections and playable videos (customer user or super admin)
+//   GET    /api/library                          sections and playable videos (customer user or super admin);
+//                                                a user who is not the company admin gets no admin-only videos (24 Dec)
 //   GET    /api/library/videos/<id>/file         the file, with Range support so the player can seek
 //   GET    /mosa/api/library                     everything, for the console
 //   POST   /mosa/api/library/sections            { title, sortOrder }
 //   POST   /mosa/api/library/sections/<id>       change;  DELETE removes (its videos stay, in no section)
-//   POST   /mosa/api/library/videos              { title, caption, source: youtube|file, youtube, sectionId, sortOrder }
+//   POST   /mosa/api/library/sections/modules    adds a section for each MyOrbix module that has none
+//   POST   /mosa/api/library/videos              { title, caption, source: youtube|file, youtube, sectionId, sortOrder, audience: all|admin }
 //   POST   /mosa/api/library/videos/<id>         change;  DELETE removes (and its file)
 //   PUT    /mosa/api/library/videos/<id>/file    the file itself as the request body (Content-Type video/mp4, webm, ogg, quicktime)
 import { createReadStream, createWriteStream } from 'node:fs'
@@ -16,7 +18,7 @@ import { randomBytes } from 'node:crypto'
 import { readJson, sendJson } from './http-util.mjs'
 import {
   VIDEO_TYPES, listLibrary, validateSection, addSection, updateSection, deleteSection, validateVideo, addVideo, updateVideo,
-  deleteVideo, videoFile, setVideoFile, isFileVideo
+  deleteVideo, videoFile, setVideoFile, isFileVideo, addModuleSections
 } from '../../../myorbix-db/lib/video-library.js'
 
 const FILE_RE = /^\/api\/library\/videos\/(\d{1,18})\/file$/
@@ -30,8 +32,9 @@ export function createVideoLibraryApi ({ central, dir, maxBytes, log }) {
   const fileOf = (name) => (STORED_NAME_RE.test(String(name)) ? join(dir, name) : null)
   const drop = (name) => { const f = fileOf(name); if (f) unlink(f).catch(() => {}) }
 
-  async function streamFile (req, res, id) {
+  async function streamFile (req, res, id, adminVideos) {
     const v = await videoFile(central, id)
+    if (v && v.audience === 'admin' && !adminVideos) { sendJson(res, 403, { error: 'This video is for your company admin only.' }); return }
     const file = v && fileOf(v.fileName)
     let size = 0
     try { size = file ? (await stat(file)).size : 0 } catch { size = 0 }
@@ -83,14 +86,24 @@ export function createVideoLibraryApi ({ central, dir, maxBytes, log }) {
     if (path !== '/api/library' && !FILE_RE.test(path)) return false
     if (!viewer) { sendJson(res, 401, { error: 'Sign in first.' }); return true }
     if (method !== 'GET' && method !== 'HEAD') { sendJson(res, 405, { error: 'Not allowed.' }); return true }
-    if (path === '/api/library') { ok(res, await listLibrary(central, { ready: true })); return true }
-    await streamFile(req, res, Number(FILE_RE.exec(path)[1]))
+    // the company admin and the super admin (no customer) see every video; other users only the ones for everyone
+    const adminVideos = viewer.kind === 'super_admin' || viewer.isAdmin === true
+    if (path === '/api/library') { ok(res, await listLibrary(central, { ready: true, adminVideos })); return true }
+    await streamFile(req, res, Number(FILE_RE.exec(path)[1]), adminVideos)
     return true
   }
 
   async function forAdmin (req, res, path, method, admin) {
     if (!path.startsWith('/mosa/api/library')) return false
     const by = admin.userName
+    if (path === '/mosa/api/library/sections/modules') {
+      if (method !== 'POST') { sendJson(res, 405, { error: 'Not allowed.' }); return true }
+      await readJson(req) // JSON only: refuses a plain cross-site form post
+      const added = await addModuleSections(central, by)
+      log(`library: ${added} module section(s) added by ${by}`)
+      ok(res, { added })
+      return true
+    }
     if (path === '/mosa/api/library') {
       if (method !== 'GET') sendJson(res, 405, { error: 'Not allowed.' })
       else ok(res, { ...(await listLibrary(central)), maxMb: Math.round(maxBytes / 1048576) })

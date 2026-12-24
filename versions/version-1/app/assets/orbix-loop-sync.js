@@ -91,6 +91,13 @@
     if (st.pushing || st.publishing) return;
     push().then(function () { if (!st.err) toast('Saved.'); else toast('Not saved: ' + st.err); });
   }
+  /* 24 Dec: the Administration pages (teams, e-mails, tag alerts, cameras) save the draft here, and wait for the answer */
+  window.ORBIX_LOOP_READY = function () { return st.loaded; };
+  window.ORBIX_LOOP_PUSH = function () {
+    if (!C.canEdit) return Promise.reject(new Error('You can only view this loop.'));
+    if (st.pushing || st.publishing) return new Promise(function (r) { setTimeout(r, 300); }).then(window.ORBIX_LOOP_PUSH);
+    return push().then(function () { if (st.err) throw new Error(st.err); });
+  };
   // no "Changes you made may not be saved" prompt: a drawing not saved yet is kept in this browser and is back after a refresh
   function flush() {
     if (st.pushing) return new Promise(function (r) { setTimeout(r, 300); }).then(flush);

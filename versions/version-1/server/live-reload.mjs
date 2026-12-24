@@ -2,7 +2,8 @@
 // without pressing refresh. A stylesheet change is swapped in place (the page keeps its state); any other change
 // reloads the tab. Pages shown in frames inside the app reload with the tab that holds them.
 //
-// On when the server does not run with NODE_ENV=production; MYORBIX_LIVE_RELOAD=0 turns it off.
+// Off unless the server is started with MYORBIX_LIVE_RELOAD=1 (24 Dec: it was on by default, and every saved file
+// or server restart reloaded the app in everyone's open tabs while they were using it). Never on with NODE_ENV=production.
 // Server code (server/*.mjs, myorbix-db/lib) is not hot-swapped: start the server with  node --watch myorbix-server.mjs
 // and it restarts itself on such changes; open tabs notice the restart and reload once it is back.
 import { watch } from 'node:fs'
@@ -14,7 +15,7 @@ const PING_MS = 25000
 // editor and system leftovers that are not part of the app
 const IGNORE = /(^|[\\/])(\.git|node_modules)([\\/]|$)|~$|\.(swp|swx|tmp|crdownload)$|(^|[\\/])\.#/i
 
-export const liveReloadEnabled = () => process.env.NODE_ENV !== 'production' && process.env.MYORBIX_LIVE_RELOAD !== '0'
+export const liveReloadEnabled = () => process.env.NODE_ENV !== 'production' && process.env.MYORBIX_LIVE_RELOAD === '1'
 
 // Runs in the top window only. "hello" carries the server's start id: a new id after a reconnect = the server
 // restarted, so the tab reloads. "css" swaps stylesheets in the tab and in its same-site frames.

@@ -6,8 +6,8 @@
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="/assets/ox-inf.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/frutiger.css">
-<link rel="stylesheet" href="/mosa/console.css?v=10">
-<link rel="stylesheet" href="/mosa/signin.css?v=1">
+<link rel="stylesheet" href="/mosa/console.css?v=12">
+<link rel="stylesheet" href="/mosa/signin.css?v=2">
 </head>
 <body>
 
@@ -16,21 +16,14 @@
   <aside class="sx-side">
     <span class="sx-logo"><img src="/assets/myorbix-lockup-light.png" alt="MyOrbix by MPM Infosoft" width="1799" height="329"></span>
     <div class="sx-mid">
-      <span class="sx-kick">MyOrbix console</span>
-      <h2>Run every customer from one place.</h2>
+            <h2>Run every customer from one place.</h2>
       <p>Set up customers, their databases, lines and modules, manage their admins and users, and see who signed in and what changed.</p>
-      <dl>
-        <div><dt>Customers</dt><dd>Company details, database and lines</dd></div>
-        <div><dt>Subscription</dt><dd>Modules, plans and validity</dd></div>
-        <div><dt>Users and access</dt><dd>Admins, users, lock and unlock, access rules</dd></div>
-        <div><dt>Activity log</dt><dd>Sign-ins, modules opened and changes</dd></div>
-      </dl>
     </div>
     <div class="sx-foot"><span>© 2026 MPM Infosoft</span><span>myorbix.ai</span></div>
   </aside>
   <main class="sx-main">
     <div class="sx-box">
-      <h1>Super Admin Sign-in</h1>
+      <h1>Super admin sign-in</h1>
       <p class="sub">For the MPM software team only.</p>
       <form id="loginForm" novalidate>
         <div class="msg err" id="loginErr" role="alert"></div>
@@ -44,512 +37,361 @@
   </main>
 </section>
 
-<!-- Console (shown when signed in) -->
+<!-- Console (shown when signed in): same look as Administration in the MyOrbix app -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-add" viewBox="0 0 18 18"><path d="M9 3v12M3 9h12"/></symbol><symbol id="i-edit" viewBox="0 0 18 18"><path d="M3 15l.8-3.4L12 3.4l2.6 2.6-8.2 8.2z"/></symbol><symbol id="i-lock" viewBox="0 0 18 18"><path d="M3.5 8h11v7.5h-11zM6 8V5.4a3 3 0 0 1 6 0V8"/></symbol><symbol id="i-off" viewBox="0 0 18 18"><circle cx="9" cy="9" r="6.5"/><path d="m4.5 4.5 9 9"/></symbol><symbol id="i-mail" viewBox="0 0 18 18"><path d="M2.5 4.5h13v9.5h-13zM3 5l6 5 6-5"/></symbol><symbol id="i-acc" viewBox="0 0 18 18"><path d="M3 5h12M3 9h12M3 13h12"/><path d="M6 3.5v3M12 7.5v3M8 11.5v3"/></symbol><symbol id="i-unlock" viewBox="0 0 18 18"><path d="M3.5 8h11v7.5h-11zM6 8V5.4a3 3 0 0 1 5.8-1"/></symbol><symbol id="i-on" viewBox="0 0 18 18"><circle cx="9" cy="9" r="6.5"/><path d="m6 9.2 2.2 2.2L12.2 7"/></symbol><symbol id="i-x" viewBox="0 0 18 18"><path d="m4.5 4.5 9 9M13.5 4.5l-9 9"/></symbol><symbol id="i-users" viewBox="0 0 18 18"><circle cx="7" cy="6" r="2.6"/><path d="M2.2 15c.3-2.900 2.200-4.300 4.800-4.300s4.500 1.400 4.800 4.300M11.800 3.700a2.500 2.500 0 0 1 0 4.700M13.400 11c1.500.6 2.300 2 2.500 4"/></symbol><symbol id="i-key" viewBox="0 0 18 18"><circle cx="6" cy="12" r="3"/><path d="M8.200 9.800L15 3M12.200 5.800l2 2M10.300 7.700l1.500 1.500"/></symbol><symbol id="i-copy" viewBox="0 0 18 18"><path d="M6.500 6.500h8.500v8.500h-8.500zM11.500 6.500V3H3v8.500h3.500"/></symbol><symbol id="i-del" viewBox="0 0 18 18"><path d="M3 5h12M7 5V3h4v2M4.500 5l.7 10h7.600l.7-10M7.500 8v4.500M10.500 8v4.500"/></symbol><symbol id="i-ref" viewBox="0 0 18 18"><path d="M15 9a6 6 0 1 1-1.800-4.300M15 2.500v3.200h-3.200"/></symbol><symbol id="i-imp" viewBox="0 0 18 18"><path d="M9 2.500v8M5.800 7.500L9 10.700l3.200-3.200M3 12.500V15h12v-2.500"/></symbol><symbol id="i-exp" viewBox="0 0 18 18"><path d="M9 10.500v-8M5.800 5.500L9 2.300l3.200 3.200M3 12.500V15h12v-2.500"/></symbol><symbol id="i-dash" viewBox="0 0 18 18"><path d="M2.500 15.500h13M4.500 13V9M9 13V4M13.500 13V7"/></symbol><symbol id="i-cust" viewBox="0 0 18 18"><path d="M3 15.500V6l5-3v12.500M8 7h7v8.500M2 15.500h14M10.500 9.800h2M10.500 12.300h2M5 8h1M5 10.500h1"/></symbol><symbol id="i-req" viewBox="0 0 18 18"><path d="M2.500 4h13v10h-13zM2.500 4.500L9 9.800l6.500-5.300"/></symbol><symbol id="i-mod" viewBox="0 0 18 18"><path d="M3 3h5v5H3zM10 3h5v5h-5zM3 10h5v5H3zM10 10h5v5h-5z"/></symbol><symbol id="i-eq" viewBox="0 0 18 18"><circle cx="9" cy="9" r="2.500"/><path d="M9 2v2.300M9 13.700V16M2 9h2.300M13.700 9H16M4 4l1.700 1.700M12.300 12.300L14 14M14 4l-1.700 1.700M5.700 12.300L4 14"/></symbol><symbol id="i-vid" viewBox="0 0 18 18"><path d="M2.500 3.500h13v11h-13zM7.500 6.500v5l4-2.500z"/></symbol></svg>
 <div id="console" hidden>
-  <!-- Header as SandMan's sa_header: dark bar, coloured line under it, upper-case menu, user menu on the right -->
-  <header class="top">
-    <a class="brand" href="/mosa/admin/dashboard" id="brandLink"><img class="mk" src="/assets/ox-inf.svg" alt=""><img class="wd" src="/assets/myorbix-word-dark.png" alt="MyOrbix"></a>
+  <aside class="rail">
+    <a class="brand" href="/mosa/admin/dashboard" id="brandLink"><img src="/assets/ox-inf.svg" alt="" class="mk"><img src="/assets/myorbix-word-light.png" alt="MyOrbix" class="wd"></a>
     <nav class="menu" aria-label="Console">
-      <button type="button" id="dashBtn" data-view="dashView">Dashboard</button>
-      <button type="button" id="custBtn" data-view="listView">Customers</button>
-      <button type="button" id="reqBtn" data-view="reqView">Requests <span class="badge" id="reqBadge" hidden></span></button>
-      <div class="dd">
-        <button type="button" class="dd-t" id="othersBtn" aria-haspopup="true" aria-expanded="false" data-group="liteView eqView vlibView">Others <span class="caret" aria-hidden="true"></span></button>
-        <div class="dd-m" role="menu" hidden>
-          <button type="button" role="menuitem" id="liteBtn" data-view="liteView">Lite Modules</button>
-          <button type="button" role="menuitem" id="eqBtn" data-view="eqView">Equipment</button>
-          <button type="button" role="menuitem" id="vlibBtn" data-view="vlibView">Video Library</button>
-        </div>
-      </div>
+      <button type="button" id="dashBtn" data-view="dashView"><svg aria-hidden="true"><use href="#i-dash"/></svg>Dashboard</button>
+      <button type="button" id="custBtn" data-view="listView"><svg aria-hidden="true"><use href="#i-cust"/></svg>Customers</button>
+      <button type="button" id="reqBtn" data-view="reqView"><svg aria-hidden="true"><use href="#i-req"/></svg>Requests<span class="new" id="reqBadge" hidden></span></button>
+      <h2>For all customers</h2>
+      <button type="button" id="liteBtn" data-view="liteView"><svg aria-hidden="true"><use href="#i-mod"/></svg>Modules</button>
+      <button type="button" id="eqBtn" data-view="eqView"><svg aria-hidden="true"><use href="#i-eq"/></svg>Equipment</button>
+      <button type="button" id="vlibBtn" data-view="vlibView"><svg aria-hidden="true"><use href="#i-vid"/></svg>Videos</button>
     </nav>
-    <div class="dd user">
-      <button type="button" class="dd-t" id="userBtn" aria-haspopup="true" aria-expanded="false"><span id="who"></span> <span class="caret" aria-hidden="true"></span></button>
-      <div class="dd-m right" role="menu" hidden>
-        <span class="dd-who" id="whoFull"></span>
-        <button type="button" role="menuitem" id="logout">Sign out</button>
-      </div>
-    </div>
-  </header>
+    <div class="me"><div><b id="who"></b><span id="whoFull"></span></div><button type="button" class="link" id="logout">Sign out</button></div>
+  </aside>
 
-  <main>
+  <main class="wrap">
     <div class="msg ok" id="okMsg" role="status"></div>
     <div class="msg err" id="pageErr" role="alert"></div>
 
-    <!-- Dashboard (as SandMan's new_dashboard): is every customer's data arriving? -->
+    <!-- Dashboard: is every customer's data arriving? -->
     <section id="dashView" hidden>
-      <div class="head">
-        <h2>Dashboard</h2><span class="count" id="dashWhen"></span>
-        <button class="btn ghost" id="dashRefresh" type="button">Refresh</button>
-      </div>
-      <div class="msg err" data-err></div>
+      <div class="ph"><h1>Dashboard</h1><span class="na" id="dashWhen"></span></div>
+      <div class="cmd"><button id="dashRefresh" type="button"><svg aria-hidden="true"><use href="#i-ref"/></svg><span>Refresh</span></button></div>
+      <div class="msg err" data-err role="alert"></div>
       <div class="tiles" id="dashTiles"></div>
-      <div class="panel attn">
-        <h3>Needs attention</h3>
-        <ul id="dashAttn"><li class="empty">Loading…</li></ul>
-      </div>
-      <div class="head" style="margin-top:22px"><h2>Lines</h2><span class="count" id="dashLineCount"></span></div>
-      <div class="panel scroll">
-        <table class="sgrid">
-          <thead>
-            <tr><th rowspan="2">Customer</th><th rowspan="2">Line</th><th rowspan="2">Created On</th><th colspan="2">Digital Loop</th>
-              <th colspan="2">Data</th><th rowspan="2">Plan</th><th rowspan="2">Open Alerts</th><th rowspan="2">Actions</th></tr>
-            <tr><th>Version</th><th>Published</th><th>Last Reading</th><th>Connections</th></tr>
-          </thead>
-          <tbody id="dashRows"><tr><td colspan="10" class="empty">Loading…</td></tr></tbody>
+      <h2 class="h">Needs attention</h2>
+      <ul class="attn" id="dashAttn"><li class="na">Loading…</li></ul>
+      <h2 class="h">Lines</h2>
+      <p class="cnt" id="dashLineCount"></p>
+      <table class="grid stack ">
+          <thead><tr><th>Customer</th><th>Line</th><th>Created</th><th>Last reading</th><th>Connections</th><th>Digital Loop</th><th>Plan ends</th><th>Open alerts</th></tr></thead>
+          <tbody id="dashRows"><tr><td colspan="8" class="empty">Loading…</td></tr></tbody>
         </table>
-      </div>
+        <div class="pager" id="dashRowsP" hidden></div>
     </section>
 
     <!-- Customer list -->
     <section id="listView" hidden>
-      <div class="head">
-        <h2>Customers</h2><span class="count" id="count"></span>
-        <button class="btn" id="addBtn" type="button">Add customer</button>
+      <div class="ph"><h1>Customers</h1></div>
+      <div class="cmd"><button class="main" id="addBtn" type="button"><svg aria-hidden="true"><use href="#i-add"/></svg>Add customer</button></div>
+      <div class="fx">
+        <div class="f"><label for="cFind">Search</label><input id="cFind" type="search" placeholder="Name, director, phone or e-mail"></div>
+        <div class="f"><label for="cVer">Version</label><select id="cVer"><option value="">All</option><option value="1">Full</option><option value="0">Lite</option></select></div>
+        <div class="f"><label for="cSt">Status</label><select id="cSt"><option value="">All</option><option value="1">Active</option><option value="0">Inactive</option></select></div>
       </div>
-
-      <form class="form" id="addForm" novalidate hidden>
-        <h3>Add customer</h3>
-        <p class="sub">Creates the customer in orbix_dev, its own database with all MyOrbix tables, and its first line. This can take a few seconds.</p>
-        <div class="msg err" id="addErr" role="alert"></div>
-        <div class="grid">
-          <div class="f"><label for="nName">Customer name</label><input id="nName" autocomplete="off" required></div>
-          <div class="f"><label for="nWeb">Website</label><input id="nWeb" autocomplete="off" placeholder="Optional"></div>
-          <div class="f"><label for="nDb">Database name</label><input id="nDb" autocomplete="off" autocapitalize="none" spellcheck="false"><div class="hint">Will be created as <b id="nDbOut">—</b></div></div>
-          <div class="f"><label for="nLine">First line name</label><input id="nLine" autocomplete="off" value="Line 1" required></div>
-          <div class="f"><label for="nVer">Version</label><select id="nVer"><option value="0">Lite</option><option value="1">Full</option></select></div>
-        </div>
-        <div class="actions">
-          <button class="btn ghost" id="addCancel" type="button">Cancel</button>
-          <button class="btn" id="addSave" type="submit">Create customer and database</button>
-        </div>
-      </form>
-
-      <div class="panel scroll">
-        <table class="sgrid">
-          <thead>
-            <tr><th rowspan="2">Customer Name</th><th rowspan="2">Director Name</th><th rowspan="2">Address</th><th rowspan="2">Phone Number</th>
-              <th rowspan="2">Email</th><th colspan="2">Subscription</th><th rowspan="2">Actions</th></tr>
-            <tr><th>Start Date</th><th>End Date</th></tr>
-          </thead>
+      <p class="cnt" id="count"></p>
+      <table class="grid stack people">
+          <thead><tr><th>Customer</th><th>Version</th><th>Director</th><th>Phone</th><th>E-mail</th><th>Plan ends</th><th>Status</th><th>Actions</th></tr></thead>
           <tbody id="rows"><tr><td colspan="8" class="empty">Loading…</td></tr></tbody>
         </table>
-      </div>
+        <div class="pager" id="rowsP" hidden></div>
+      <dialog class="side " aria-labelledby="addFormT"><form id="addForm" novalidate autocomplete="off">
+        <h2 id="addFormT">Add customer</h2>
+        <div class="body"><div class="msg err" data-err role="alert"></div>
+          <p class="note">This makes the customer, its own empty database and its first line. It can take a few seconds.</p><div class="f"><label for="nName">Customer name</label><input id="nName" required></div><div class="f"><label for="nWeb">Website (optional)</label><input id="nWeb"></div><div class="f"><label for="nLine">First line name</label><input id="nLine" value="Line 1" required></div><div class="f"><label for="nVer">Version</label><select id="nVer"><option value="0">Lite</option><option value="1">Full</option></select></div><div class="f"><label for="nDb">Database name (optional)</label><input id="nDb" autocapitalize="none" spellcheck="false"><div class="hint">It will be called <b id="nDbOut">—</b></div></div>
+        </div>
+        <div class="acts"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="submit" id="addSave">Create customer</button></div>
+      </form></dialog>
     </section>
 
     <!-- Requests from the website (invite, demo, updates sign-up) -->
     <section id="reqView" hidden>
-      <div class="head">
-        <h2>Requests</h2><span class="count" id="reqCount"></span>
-        <div class="filters">
-          <label class="sr" for="reqType">Type</label>
-          <select id="reqType"><option value="">All types</option><option value="invite">Invite</option><option value="demo">Demo</option><option value="updates">Updates sign-up</option></select>
-          <label class="sr" for="reqStatus">Status</label>
-          <select id="reqStatus"><option value="">Any status</option></select>
-        </div>
+      <div class="ph"><h1>Requests</h1></div>
+      <div class="cmd"></div>
+      <div class="msg err" data-err role="alert"></div>
+      <div class="fx">
+        <div class="f"><label for="reqFind">Search</label><input id="reqFind" type="search" placeholder="Company, name, e-mail or reference"></div>
+        <div class="f"><label for="reqType">Type</label><select id="reqType"><option value="">All</option><option value="invite">Invite</option><option value="demo">Demo</option><option value="updates">Updates sign-up</option></select></div>
+        <div class="f"><label for="reqStatus">Status</label><select id="reqStatus"><option value="">All</option></select></div>
       </div>
-      <p class="hint" id="reqMail" style="margin:-6px 0 14px"></p>
-      <div class="msg err" data-err></div>
-      <form class="form" id="reqOne" novalidate hidden>
-        <h3 id="reqTitle"></h3>
-        <p class="sub" id="reqSub"></p>
-        <dl class="kv" id="reqData"></dl>
-        <div class="grid">
+      <p class="cnt"><span id="reqCount"></span> <span id="reqMail"></span></p>
+      <table class="grid stack ">
+          <thead><tr><th>From</th><th>Type</th><th>Industry</th><th>Received</th><th>Reference</th><th>Status</th></tr></thead>
+          <tbody id="reqRows"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody>
+        </table>
+        <div class="pager" id="reqRowsP" hidden></div>
+      <dialog class="side wide" aria-labelledby="reqTitle"><form id="reqOne" novalidate autocomplete="off">
+        <header><div><h2 id="reqTitle"></h2><p class="note" id="reqSub"></p></div><button class="x" type="button" data-close aria-label="Close"><svg aria-hidden="true"><use href="#i-x"/></svg></button></header>
+        <div class="body"><div class="msg err" data-err role="alert"></div>
           <div class="f"><label for="reqSet">Status</label><select id="reqSet"></select></div>
-          <div class="f full meet" id="reqMeet" hidden>
-            <p class="sub">Demo meeting, India time (IST). Saving e-mails these details to <b id="reqMeetTo"></b>, and again only if they change.</p>
-            <div class="grid">
+          <div class="meet" id="reqMeet" hidden>
+            <h3>Demo meeting</h3><p class="note">India time (IST). Saving sends these details by e-mail to <b id="reqMeetTo"></b>.</p>
+            <div class="f2">
               <div class="f"><label for="reqMeetDate">Meeting date</label><input id="reqMeetDate" type="date"></div>
               <div class="f"><label for="reqMeetTime">Start time (IST)</label><input id="reqMeetTime" type="time" step="300"></div>
               <div class="f"><label for="reqMeetMin">Duration</label><select id="reqMeetMin"><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60" selected>1 hour</option><option value="90">1 hour 30 minutes</option><option value="120">2 hours</option><option value="180">3 hours</option></select></div>
               <div class="f"><label for="reqMeetKind">Meeting on</label><select id="reqMeetKind"><option value="google_meet">Google Meet</option><option value="teams">Microsoft Teams</option><option value="zoom">Zoom</option><option value="link">Other online link</option><option value="place">In person</option></select></div>
-              <div class="f full"><label for="reqMeetWhere" id="reqMeetWhereLab">Meeting link</label><textarea id="reqMeetWhere" rows="2" maxlength="4000" placeholder="Paste the meeting link, or the whole invite from Google Calendar / Teams / Zoom"></textarea><small class="hint" id="reqMeetHint"></small></div>
+              <div class="f full"><label for="reqMeetWhere" id="reqMeetWhereLab">Meeting link</label><textarea id="reqMeetWhere" rows="2" maxlength="4000" placeholder="Paste the meeting link, or the whole invite from Google Calendar / Teams / Zoom"></textarea><div class="hint" id="reqMeetHint"></div></div>
               <div class="f full" id="reqMeetDialBox"><label for="reqMeetDial">Dial-in (optional)</label><input id="reqMeetDial" maxlength="200" placeholder="(US) +1 505-585-4076, PIN: 678 386 613#"></div>
             </div>
           </div>
-          <div class="f full"><label for="reqNote">Note for the team</label><textarea id="reqNote" maxlength="1000" rows="3" placeholder="Who called, what was agreed, the demo date…"></textarea></div>
+
+          <div class="f"><label for="reqNote">Note for the team</label><textarea id="reqNote" maxlength="1000" rows="3" placeholder="Who called, what was agreed"></textarea></div>
+          <h3>What they sent</h3>
+          <dl id="reqData"></dl>
         </div>
-        <div class="msg err" data-err></div>
-        <div class="actions">
-          <button class="btn ghost" id="reqMakeCust" type="button" hidden>Create customer from this request</button>
-          <button class="btn ghost" id="reqClose" type="button">Close</button>
-          <button class="btn" id="reqSave" type="submit">Save</button>
-        </div>
-      </form>
-      <div class="panel scroll">
-        <table>
-          <thead><tr><th>Received</th><th>Reference</th><th>Type</th><th>From</th><th>Industry</th><th>Status</th></tr></thead>
-          <tbody id="reqRows"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody>
-        </table>
-      </div>
+        <div class="acts"><button class="btn ghost" id="reqMakeCust" type="button" hidden>Create customer</button><span class="sp"></span><button class="btn ghost" type="button" data-close>Close</button><button class="btn" id="reqSave" type="submit">Save</button></div>
+      </form></dialog>
     </section>
 
-    <!-- Which modules Lite customers get (SandMan "SandMan LITE Modules") -->
+    <!-- Which modules Lite customers get -->
     <section id="liteView" hidden>
-      <div class="form">
-        <h3>Modules in Lite</h3>
-        <p class="sub">Full customers get every module. Lite customers get the modules marked here. A single customer can still be switched on or off on its <b>Modules</b> page.</p>
-        <div class="msg err" data-err></div>
-        <div class="panel scroll">
-          <table>
-            <thead><tr><th>Module</th><th>What it covers</th><th>In Lite</th><th></th></tr></thead>
-            <tbody id="liteRows"></tbody>
-          </table>
-        </div>
-      </div>
+      <div class="ph"><h1>Modules</h1></div>
+      <div class="cmd"></div>
+      <div class="msg err" data-err role="alert"></div>
+      <p class="note">Full customers get every module. Choose here what Lite customers get.</p>
+      <table class="grid stack ">
+          <thead><tr><th>Module</th><th>What it covers</th><th>In Lite</th></tr></thead>
+          <tbody id="liteRows"><tr><td colspan="3" class="empty">Loading…</td></tr></tbody>
+        </table>
+        <div class="pager" id="liteRowsP" hidden></div>
     </section>
 
-    <!-- 24 Dec: the Digital Twin equipment library, for every customer (central orbix.equipment_symbol) -->
+    <!-- The Digital Twin equipment library, for every customer -->
     <section id="eqView" hidden>
       <div class="form">
         <div class="eq-head"><div><h3>Equipment library</h3>
           </div>
-          <div class="eq-acts"><button type="button" class="btn ghost" id="eqNewProc">+ New process</button><button type="button" class="btn" id="eqNew">+ New equipment</button><button type="button" class="btn ghost" id="eqImport">Import</button><button type="button" class="btn ghost" id="eqExport">Export</button><input type="file" id="eqFile" accept=".json,application/json" hidden></div></div>
+          <div class="eq-acts" id="eqActs"><button type="button" class="btn ghost" id="eqNewProc">+ New process</button><button type="button" class="btn ghost" id="eqNewCat" hidden>+ New category</button><button type="button" class="btn" id="eqNew" hidden>+ New equipment</button><!-- 24 Dec: + New equipment, Bulk upload and Export show inside a category only --><button type="button" class="btn ghost" id="eqImport" hidden title="Upload a Studio equipment file (.json) with many items into this category">Bulk upload</button><button type="button" class="btn ghost" id="eqExport" hidden title="Download this category's equipment (.json) with drawings, animations and pictures">Export</button><input type="file" id="eqFile" accept=".json,application/json" hidden><button type="button" class="btn ghost" id="eqHistory" title="Who added, changed or deleted processes, categories and equipment">History</button></div></div>
         <div class="msg err" data-err></div>
-        <div class="eq-crumb" id="eqCrumb" hidden></div><form class="eq-pform" id="eqPForm" hidden autocomplete="off"><label for="eqPName">New foundry process</label><input id="eqPName" maxlength="60" placeholder="e.g. Heat Treatment" required><button type="submit" class="btn small" id="eqPAdd">Add process</button><button type="button" class="btn ghost small" id="eqPCancel">Cancel</button></form><div id="eqProcWrap"><div class="panel scroll"><table class="sgrid eq-ptbl"><thead><tr><th>Process</th><th>Customers</th><th>Actions</th></tr></thead><tbody id="eqPRows"></tbody></table></div></div><div id="eqCatWrap" hidden><div class="panel scroll"><table class="sgrid eq-ptbl"><thead><tr><th>Category</th><th>Equipment</th><th>Actions</th></tr></thead><tbody id="eqCRows"></tbody></table></div></div><div id="eqItemWrap" hidden><div class="eq-filters"><input type="search" id="eqQ" placeholder="Search name, type or category" aria-label="Search equipment"><select id="eqPr" aria-label="Process"></select><select id="eqProc" aria-label="Customer"></select><select id="eqCat" aria-label="Category"></select><select id="eqShow" aria-label="Shown or hidden"><option value="">Shown and hidden</option><option value="on">Shown only</option><option value="off">Hidden only</option><option value="custom">Made here</option></select><span class="hint" id="eqCount"></span></div>
-        <div class="panel scroll"><table class="eq-tbl"><thead><tr><th></th><th>Equipment</th><th>Process</th><th>Customers</th><th>Category</th><th>Shown</th><th>Action</th></tr></thead><tbody id="eqRows"></tbody></table></div></div>
+        <div class="eq-crumb" id="eqCrumb" hidden></div><form class="eq-pform" id="eqPForm" hidden autocomplete="off"><label for="eqPName" id="eqPLabel">New process</label><input id="eqPName" maxlength="60" placeholder="e.g. Cement Process" required><button type="submit" class="btn small" id="eqPAdd">Add</button><button type="button" class="btn ghost small" id="eqPCancel">Cancel</button></form><div id="eqProcWrap"><div class="panel scroll"><table class="grid sgrid eq-ptbl"><thead><tr><th>Process</th><th>Customers</th><th>Actions</th></tr></thead><tbody id="eqPRows"></tbody></table></div></div><div id="eqCatWrap" hidden><div class="panel scroll"><table class="grid sgrid eq-ptbl"><thead><tr><th>Category</th><th>Equipment</th><th>Actions</th></tr></thead><tbody id="eqCRows"></tbody></table></div></div><div id="eqItemWrap" hidden><div class="eq-filters"><input type="search" id="eqQ" placeholder="Search name or type" aria-label="Search equipment"><select id="eqPr" aria-label="Category"></select><select id="eqProc" aria-label="Customer" hidden></select><select id="eqCat" aria-label="Type"></select><select id="eqShow" aria-label="Shown or hidden"><option value="">Shown and hidden</option><option value="on">Shown only</option><option value="off">Hidden only</option></select><span class="hint" id="eqCount"></span></div>
+        <div class="panel scroll"><table class="grid sgrid eq-itbl"><thead><tr><th>Equipment</th><th>Type</th><th>Shown</th><th>Actions</th></tr></thead><tbody id="eqRows"></tbody></table></div></div><div id="eqDesignWrap" class="eq-design parked"><iframe id="eqEdF" title="Equipment designer" allowtransparency="true"></iframe></div>
       </div>
-      <div class="eq-ed" id="eqEd" hidden><div class="eq-ed-wait" role="status"><b id="eqEdTitle">Equipment designer</b><span>Opening the designer…</span><button type="button" class="btn ghost small" id="eqEdClose">Cancel</button></div><iframe id="eqEdF" title="Equipment designer" allowtransparency="true"></iframe></div>
+      <dialog class="eq-dlg" id="eqCatDlg" aria-labelledby="eqCdTitle"><form id="eqCdForm" autocomplete="off" novalidate>
+          <h3 id="eqCdTitle">Edit category</h3>
+          <label for="eqCdName">Name</label><input id="eqCdName" maxlength="60" required>
+          <div class="eq-cd-bar"><input type="search" id="eqCdQ" placeholder="Search equipment" aria-label="Search equipment"><select id="eqCdShow" aria-label="Show"><option value="in">In this category</option><option value="out">Not in this category</option></select><span class="hint" id="eqCdCount" role="status"></span></div>
+          <div class="eq-cd-list" id="eqCdList" role="group" aria-label="Equipment in this category"></div>
+          <div class="msg err" id="eqCdErr"></div>
+          <div class="eq-cd-acts"><button type="submit" class="btn" id="eqCdSave">Save</button><button type="button" class="btn ghost" id="eqCdCancel">Cancel</button></div>
+        </form></dialog><div class="eq-toast" id="eqToast" role="status" hidden></div>
+      <!-- 24 Dec: Equipment library changes, from Activity -->
+      <dialog class="side wide" aria-labelledby="eqHistT"><form id="eqHist" novalidate autocomplete="off">
+        <header><div><h2 id="eqHistT">Equipment library history</h2><p class="note">Processes, categories and equipment added, changed or deleted, newest first.</p></div><button class="x" type="button" data-close aria-label="Close"><svg aria-hidden="true"><use href="#i-x"/></svg></button></header>
+        <div class="body"><div class="msg err" data-err role="alert"></div>
+          <div class="f"><label for="eqHistFind">Search</label><input id="eqHistFind" type="search" placeholder="e.g. Test, deleted, Cement"></div>
+          <table class="grid"><thead><tr><th>When</th><th>Who</th><th>What</th></tr></thead><tbody id="eqHistRows"></tbody></table>
+          <p class="note" id="eqHistNote"></p>
+        </div>
+        <div class="acts"><button class="btn ghost" type="button" data-close>Close</button></div>
+      </form></dialog>
     </section>
 
-    <!-- 24 Dec: training videos every customer sees in Administration › Library -->
+    <!-- 24 Dec: training videos customers see in Library › Videos (admin and users, or the company admin only) -->
     <section id="vlibView" hidden>
       <div class="form">
         <h3>Video library</h3>
-        <p class="sub">Videos every customer sees in <b>Administration › Library</b>. Add a YouTube link, or upload a video file to the MyOrbix server. Only the super admin can add, change or remove them.</p>
+        <p class="sub">Videos customers see in <b>Library › Videos</b>, in a section per module. Videos in the <b>Administration</b> section are shown to the company admin only; every other section is shown to the admin and users. Add a YouTube link, or upload a video file to the MyOrbix server. Only the super admin can add, change or remove them.</p>
         <div class="msg err" data-err></div>
         <div class="vl-cols">
           <div class="vl-col"><h4>Sections</h4><div id="vlSections"></div>
-            <form id="vlSecForm" class="vl-inline" novalidate><input id="vlSecTitle" placeholder="New section, e.g. Green sand testing" maxlength="200" aria-label="New section title"><button class="btn small" type="submit">Add</button></form></div>
-          <div class="vl-col wide"><div class="vl-vhead"><h4>Videos</h4><button type="button" class="btn small" id="vlAdd">+ Add video</button></div><div class="panel scroll"><table><thead><tr><th>Video</th><th>Section</th><th>Source</th><th>Order</th><th></th></tr></thead><tbody id="vlRows"></tbody></table></div></div>
+            <form id="vlSecForm" class="vl-inline" novalidate><input id="vlSecTitle" placeholder="New section, e.g. Green sand testing" maxlength="200" aria-label="New section title"><button class="btn small" type="submit">Add</button></form>
+            <button type="button" class="btn ghost small" id="vlModules" style="margin-top:8px" title="Adds a section for each MyOrbix module that has none yet">+ A section for each module</button></div>
+          <div class="vl-col wide"><div class="vl-vhead"><h4>Videos</h4><button type="button" class="btn small" id="vlAdd">+ Add video</button></div><div class="panel scroll"><table class="grid"><thead><tr><th>Video</th><th>Section</th><th>Who sees it</th><th>Source</th><th>Order</th><th></th></tr></thead><tbody id="vlRows"></tbody></table></div></div>
         </div>
       </div>
-      <form class="form" id="vlForm" hidden novalidate>
-        <h3 id="vlFormTitle">Add video</h3>
-        <div class="msg err" data-err></div>
-        <div class="grid">
-          <div><label for="vlTitle">Title</label><input id="vlTitle" maxlength="200" required></div>
-          <div><label for="vlSection">Section</label><select id="vlSection"></select></div>
-          <div class="full"><label for="vlCaption">Caption</label><textarea id="vlCaption" rows="2" maxlength="2000"></textarea></div>
-          <div><label for="vlSource">Source</label><select id="vlSource"><option value="youtube">YouTube link</option><option value="file">Uploaded file</option></select></div>
-          <div><label for="vlOrder">Order</label><input id="vlOrder" type="number" step="1" value="0"></div>
-          <div class="full" id="vlYtRow"><label for="vlYt">YouTube link</label><input id="vlYt" placeholder="https://www.youtube.com/watch?v=… or https://youtu.be/…"></div>
-          <div class="full" id="vlFileRow" hidden><label for="vlFile">Video file</label><input id="vlFile" type="file" accept="video/mp4,video/webm,video/ogg,video/quicktime"><p class="hint" id="vlFileHint"></p><progress id="vlProg" max="100" value="0" hidden></progress></div>
+      <dialog class="side " aria-labelledby="vlFormTitle"><form id="vlForm" novalidate autocomplete="off">
+        <h2 id="vlFormTitle">Add video</h2>
+        <div class="body"><div class="msg err" data-err role="alert"></div>
+          <div class="f"><label for="vlTitle">Title</label><input id="vlTitle" maxlength="200" required></div><div class="f"><label for="vlSection">Section</label><select id="vlSection"></select></div><div class="f"><label for="vlCaption">Short description (optional)</label><textarea id="vlCaption" rows="2" maxlength="2000"></textarea></div><div class="f"><label for="vlSource">Source</label><select id="vlSource"><option value="youtube">YouTube link</option><option value="file">Uploaded file</option></select></div><div class="f" id="vlYtRow"><label for="vlYt">YouTube link</label><input id="vlYt" placeholder="https://www.youtube.com/watch?v=…"></div><div class="f" id="vlFileRow" hidden><label for="vlFile">Video file</label><input id="vlFile" type="file" accept="video/mp4,video/webm,video/ogg,video/quicktime"><p class="hint" id="vlFileHint"></p><progress id="vlProg" max="100" value="0" hidden></progress></div><div class="f"><label for="vlOrder">Place in the list</label><input id="vlOrder" type="number" step="1" value="0"></div>
         </div>
-        <div class="vl-fbtns"><button class="btn" type="submit" id="vlSave">Save</button><button class="btn ghost" type="button" id="vlCancel">Cancel</button></div>
-      </form>
+        <div class="acts"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="submit" id="vlSave">Save</button></div>
+      </form></dialog>
     </section>
 
-    <!-- One customer -->
+    <!-- One customer: every setting is a tab -->
     <section id="detailView" hidden>
-      <!-- each setting is its own page, as SandMan: title row, the customer, a Back button -->
-      <div class="head page-h">
-        <h2 id="secTitle"></h2>
-        <button class="btn ghost" id="backBtn" type="button">Back</button>
-      </div>
-      <div class="cust-head">
-        <img id="cLogo" class="cust-logo" alt="" hidden><b class="cust-label">Customer</b><h2 id="cName"></h2><span id="cStatus"></span>
-        <div class="acts"><button class="btn small" id="activeBtn" type="button"></button></div>
-        <p class="meta" id="cMeta"></p>
-        <div class="tabs" role="tablist" aria-label="Customer settings" hidden>
-          <button role="tab" data-tab="details" aria-selected="true">Details</button>
-          <button role="tab" data-tab="database" aria-selected="false">Database</button>
-          <button role="tab" data-tab="lines" aria-selected="false">Lines</button>
-          <button role="tab" data-tab="modules" aria-selected="false">Modules</button>
-          <button role="tab" data-tab="subscription" aria-selected="false">Subscription</button>
-          <button role="tab" data-tab="admin" aria-selected="false">Customer admin</button>
-          <button role="tab" data-tab="users" aria-selected="false">Users</button>
-          <button role="tab" data-tab="activity" aria-selected="false">Activity</button>
-        </div>
+      <button class="back" id="backBtn" type="button">Customers</button>
+      <div class="ph"><img id="cLogo" class="cust-logo" alt="" hidden><h1 id="cName"></h1><span id="cStatus"></span><span class="sp"></span><button class="btn ghost" id="activeBtn" type="button"></button></div>
+      <p class="meta" id="cMeta"></p>
+      <div class="tabs" role="tablist" aria-label="Customer settings">
+        <button role="tab" type="button" data-tab="details" id="t-details" aria-controls="tab-details">Details</button><button role="tab" type="button" data-tab="lines" id="t-lines" aria-controls="tab-lines">Lines</button><button role="tab" type="button" data-tab="modules" id="t-modules" aria-controls="tab-modules">Modules</button><button role="tab" type="button" data-tab="subscription" id="t-subscription" aria-controls="tab-subscription">Subscription</button><button role="tab" type="button" data-tab="admin" id="t-admin" aria-controls="tab-admin">Admin</button><button role="tab" type="button" data-tab="users" id="t-users" aria-controls="tab-users">Users</button><button role="tab" type="button" data-tab="activity" id="t-activity" aria-controls="tab-activity">Activity</button><button role="tab" type="button" data-tab="database" id="t-database" aria-controls="tab-database">Database</button>
       </div>
 
-      <!-- Details -->
-      <form class="tabpanel" id="tab-details" role="tabpanel" novalidate>
-        <div class="msg err" data-err></div>
-        <!-- as SandMan Customer Information: read first, Edit opens the form -->
-        <div class="det-show" id="detShow">
-          <div class="det-bar"><button class="btn small" type="button" id="detEditBtn">Edit</button></div>
-          <div class="det-top" id="detTop"></div>
-          <h3 class="det-h">Contact</h3>
-          <div class="det-contact" id="detContact"></div>
+      <form class="tabpanel" id="tab-details" role="tabpanel" aria-labelledby="t-details" novalidate>
+        <div class="msg err" data-err role="alert"></div>
+        <div id="detShow">
+          <div class="bar"><button class="btn" type="button" id="detEditBtn">Edit details</button></div>
+          <div class="cgrid"><section><h3>Company</h3><dl id="detTop"></dl></section><section><h3>Contact</h3><dl id="detContact"></dl></section></div>
+          <div class="logo-row" id="logoBox">
+            <div class="logo-prev" id="logoPrev"></div>
+            <div><h3>Company logo</h3><p class="hint" id="logoInfo"></p>
+              <input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp,image/svg+xml,.png,.jpg,.jpeg,.webp,.svg" hidden>
+              <div class="bar"><button class="btn ghost" type="button" id="logoPick">Upload logo</button><button class="btn danger" type="button" id="logoDel">Remove</button></div></div>
+          </div>
         </div>
         <div id="detForm" hidden>
-          <div class="hform">
-            <label for="i_managingDir">Managing director</label><input id="i_managingDir">
-            <label for="dWeb">Website</label><input id="dWeb">
-            <label for="dName">Customer name</label><input id="dName" required>
-            <label for="i_shortName">Short name</label><input id="i_shortName">
-            <label for="i_address1">Address line 1</label><input id="i_address1">
-            <label for="i_phone1">Phone</label><input id="i_phone1">
-            <label for="i_address2">Address line 2</label><input id="i_address2">
-            <label for="i_phone2">Second phone</label><input id="i_phone2">
-            <label for="i_city">City</label><input id="i_city">
-            <label for="i_email1">E-mail</label><input id="i_email1" type="email">
-            <label for="i_state">State</label><input id="i_state">
-            <label for="i_email2">Second e-mail</label><input id="i_email2" type="email">
-            <label for="i_country">Country</label><input id="i_country">
-            <label for="i_zip">PIN / ZIP</label><input id="i_zip">
-            <label for="i_timezone">Time zone</label><input id="i_timezone" placeholder="e.g. Asia/Kolkata">
-            <label for="i_currency">Currency</label><input id="i_currency" placeholder="e.g. INR">
-            <label for="dVer">Version</label><select id="dVer"><option value="0">Lite</option><option value="1">Full</option></select>
+          <div class="cif">
+            <h2>Company</h2>
+            <div class="f"><label for="dName">Customer name</label><input id="dName" required></div><div class="f"><label for="i_shortName">Short name</label><input id="i_shortName"></div><div class="f"><label for="i_managingDir">Managing director</label><input id="i_managingDir"></div><div class="f"><label for="dWeb">Website</label><input id="dWeb"></div>
+            <div class="f"><label for="dVer">Version</label><select id="dVer"><option value="0">Lite</option><option value="1">Full</option></select></div>
+            <div class="f"><label for="i_timezone">Time zone</label><input id="i_timezone" placeholder="Asia/Kolkata"></div><div class="f"><label for="i_currency">Currency</label><input id="i_currency" placeholder="INR"></div>
+            <h2>Contact</h2>
+            <div class="f"><label for="i_address1">Address line 1</label><input id="i_address1"></div><div class="f"><label for="i_address2">Address line 2</label><input id="i_address2"></div><div class="f"><label for="i_city">City</label><input id="i_city"></div><div class="f"><label for="i_state">State</label><input id="i_state"></div><div class="f"><label for="i_country">Country</label><input id="i_country"></div><div class="f"><label for="i_zip">PIN / ZIP</label><input id="i_zip"></div><div class="f"><label for="i_phone1">Phone</label><input id="i_phone1"></div><div class="f"><label for="i_phone2">Second phone</label><input id="i_phone2"></div><div class="f"><label for="i_email1">E-mail</label><input id="i_email1" type="email"></div><div class="f"><label for="i_email2">Second e-mail</label><input id="i_email2" type="email"></div>
           </div>
-  <div class="logo-row" id="logoBox">
-            <div class="logo-prev" id="logoPrev"></div>
-            <div class="logo-txt">
-              <b>Company logo</b>
-              <p class="hint" id="logoInfo">PNG, JPG, WebP or SVG, up to 1 MB. Shown in the customer's app and in this console. The customer admin can also change it.</p>
-              <input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp,image/svg+xml,.png,.jpg,.jpeg,.webp,.svg" hidden>
-              <div class="logo-btns"><button class="btn small" type="button" id="logoPick">Upload logo</button><button class="btn ghost small" type="button" id="logoDel">Remove logo</button></div>
-            </div>
-          </div>
-          <div class="actions"><button class="btn ghost" type="button" id="detCancel">Cancel</button><button class="btn" type="submit">Save</button></div>
+          <div class="savebar"><button class="btn" type="submit">Save</button><button class="btn ghost" type="button" id="detCancel">Cancel</button></div>
         </div>
       </form>
 
-      <!-- Database -->
-      <form class="tabpanel" id="tab-database" role="tabpanel" novalidate hidden>
-        <div class="msg err" data-err></div>
-        <div class="msg ok" data-ok></div>
-        <p class="hint" style="margin:0 0 16px">The connection MyOrbix uses for this customer's own database (saved in orbix_dev, as SandMan's DB settings). The database must already hold the MyOrbix tables; new databases are made by <b>Add customer</b>. Database names end in <b>_orbix</b>; only the demo account uses <b>orbix_dev</b> itself.</p>
-        <div class="grid">
-          <div class="f"><label for="bHost">Host</label><input id="bHost" autocapitalize="none" spellcheck="false" placeholder="localhost"></div>
-          <div class="f"><label for="bPort">Port</label><input id="bPort" inputmode="numeric" placeholder="3306"></div>
-          <div class="f"><label for="bName">Database name</label><input id="bName" autocapitalize="none" spellcheck="false"></div>
-          <div class="f"><label for="bUser">Database user</label><input id="bUser" autocapitalize="none" spellcheck="false" autocomplete="off"></div>
-          <div class="f"><label for="bPass">Database password</label><input id="bPass" type="password" autocomplete="new-password"><div class="hint" id="bPassHint"></div></div>
+      <div class="tabpanel" id="tab-lines" role="tabpanel" aria-labelledby="t-lines" hidden>
+        <div class="msg err" data-err role="alert"></div>
+        <div class="bar"><button class="btn" type="button" id="lineAdd">Add line</button></div>
+        <table class="grid stack people">
+          <thead><tr><th>Line</th><th>Description</th><th>Start date</th><th>End date</th><th>Time left</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="lineRows"><tr><td colspan="7" class="empty">Loading…</td></tr></tbody>
+        </table>
+        <div class="pager" id="lineRowsP" hidden></div>
+        <dialog class="side " aria-labelledby="lTitle"><form id="lineForm" novalidate autocomplete="off">
+        <h2 id="lTitle">Add line</h2>
+        <div class="body"><div class="msg err" data-err role="alert"></div>
+          <div class="f"><label for="lName">Line name</label><input id="lName" maxlength="160" required></div><div class="f"><label for="lDesc">Description (optional)</label><input id="lDesc" maxlength="500"></div><div class="f2" id="lDates"><div class="f"><label for="lStart">Start date</label><input id="lStart" type="date"></div><div class="f"><label for="lEnd">End date</label><input id="lEnd" type="date"></div></div><p class="hint" id="lHint">Leave both dates empty if the line has no end.</p>
         </div>
-        <div class="actions">
-          <button class="btn ghost" id="bTest" type="button">Test connection</button>
-          <button class="btn" type="submit">Save database settings</button>
-        </div>
-      </form>
-
-      <!-- Lines -->
-      <div class="tabpanel" id="tab-lines" role="tabpanel" hidden>
-        <div class="msg err" data-err></div>
-        <div class="section">
-          <h3>Lines</h3>
-          <p class="sub">Each line lives in the customer's database (production_line, in its plant) with a copy in orbix_dev (customer_line), linked by customer pkey and line pkey.</p>
-          <div class="panel scroll">
-            <table>
-              <thead><tr><th>Line pkey</th><th>Name</th><th>Description</th><th>Start date</th><th>End date</th><th>Days left</th><th>Status</th><th></th></tr></thead>
-              <tbody id="lineRows"></tbody>
-            </table>
-          </div>
-        </div>
-        <form class="section" id="lineForm" novalidate>
-          <h3>Add line</h3>
-          <div class="grid">
-            <div class="f"><label for="lName">Line name</label><input id="lName" required></div>
-            <div class="f"><label for="lDesc">Description</label><input id="lDesc" placeholder="Optional"></div>
-          </div>
-          <div class="actions"><button class="btn" type="submit">Add line</button></div>
-        </form>
+        <div class="acts"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="submit" id="lSave">Save</button></div>
+      </form></dialog>
       </div>
 
-      <!-- Modules -->
-      <div class="tabpanel" id="tab-modules" role="tabpanel" hidden>
-        <div class="msg err" data-err></div>
-        <p class="hint" id="modIntro" style="margin:0 0 14px"></p>
-        <div class="panel scroll">
-          <table>
-            <thead><tr><th>Module</th><th>By plan</th><th>This customer</th><th>Result</th></tr></thead>
-            <tbody id="modRows"></tbody>
-          </table>
-        </div>
-        <p class="hint" style="margin-top:12px">A module that is off disappears from the customer's app, and the server refuses its pages. Signed-in users see the change on their next page load.</p>
-        <div class="section" id="procBox"><h4 style="margin:22px 0 4px">Foundry processes</h4>
-          <p class="hint" style="margin:0 0 10px">The processes this customer runs. Its Studio library offers equipment of these processes only (with Others › Equipment). None ticked = every process.</p>
-          <div class="proc-list" id="procList"></div><button type="button" class="btn small" id="procSave" style="margin-top:10px">Save processes</button></div>
+      <div class="tabpanel" id="tab-modules" role="tabpanel" aria-labelledby="t-modules" hidden>
+        <div class="msg err" data-err role="alert"></div>
+        <p class="note" id="modIntro"></p>
+        <table class="grid stack ">
+          <thead><tr><th>Module</th><th>In the plan</th><th>For this customer</th><th>Result</th></tr></thead>
+          <tbody id="modRows"><tr><td colspan="4" class="empty">Loading…</td></tr></tbody>
+        </table>
+        <div class="pager" id="modRowsP" hidden></div>
+        <div id="procBox"><h2 class="h">Foundry Process categories</h2>
+          <p class="note">The categories this customer gets (Material Handling, Core Making, …). Its Studio library offers equipment of these categories only. None ticked = every category.</p>
+          <div class="checks" id="procList"></div><div class="bar"><button type="button" class="btn" id="procSave">Save categories</button></div></div>
       </div>
 
-      <!-- Subscription -->
-      <div class="tabpanel" id="tab-subscription" role="tabpanel" hidden>
-        <div class="msg err" data-err></div>
-        <div class="facts" id="subFacts"></div>
-        <div class="section">
-          <h3>Subscriptions</h3>
-          <p class="sub">History of this customer's subscriptions. One can be active. When it is 30 days from the end (or past it), the customer's users see a warning; nobody is blocked, as in SandMan.</p>
-          <div class="panel scroll">
-            <table>
-              <thead><tr><th>Plan</th><th>Start</th><th>End</th><th>Total</th><th>Paid</th><th>Balance</th><th>Status</th><th></th></tr></thead>
-              <tbody id="subRows"></tbody>
-            </table>
-          </div>
-          <div class="actions" style="justify-content:flex-start;margin-top:12px"><button class="btn ghost" id="subNew" type="button">Add subscription</button></div>
+      <div class="tabpanel" id="tab-subscription" role="tabpanel" aria-labelledby="t-subscription" hidden>
+        <div class="msg err" data-err role="alert"></div>
+        <div class="bar"><button class="btn" id="subNew" type="button">Add subscription</button></div>
+        <div class="tiles four" id="subFacts"></div>
+        <table class="grid stack people">
+          <thead><tr><th>Plan</th><th>Start</th><th>End</th><th>Total</th><th>Paid</th><th>Balance</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="subRows"><tr><td colspan="8" class="empty">Loading…</td></tr></tbody>
+        </table>
+        <div class="pager" id="subRowsP" hidden></div>
+        <p class="note give">From 30 days before the end, the customer's users see a warning. Nobody is blocked.</p>
+        <dialog class="side " aria-labelledby="subFormTitle"><form id="subForm" novalidate autocomplete="off">
+        <h2 id="subFormTitle">Add subscription</h2>
+        <div class="body"><div class="msg err" data-err role="alert"></div>
+          <p class="note" id="subFormSub"></p><div class="f"><label for="sPlan">Plan</label><input id="sPlan" placeholder="Annual" required></div><div class="f2"><div class="f"><label for="sStart">Start date</label><input id="sStart" type="date" required></div><div class="f"><label for="sEnd">End date</label><input id="sEnd" type="date" required></div><div class="f"><label for="sTotal">Total amount</label><input id="sTotal" inputmode="decimal"></div><div class="f"><label for="sPaid">Paid so far</label><input id="sPaid" inputmode="decimal"><div class="hint">Balance: <b id="sBal">—</b></div></div><div class="f"><label for="sPay">Latest payment</label><input id="sPay" inputmode="decimal"></div><div class="f"><label for="sCur">Currency</label><input id="sCur" maxlength="3" placeholder="INR"></div></div><div class="f"><label for="sDet">Payment details</label><input id="sDet" placeholder="Invoice number, mode, date"></div>
         </div>
-
-        <form class="section" id="subForm" novalidate hidden>
-          <h3 id="subFormTitle">Add subscription</h3>
-          <p class="sub" id="subFormSub">A new subscription becomes the active one; the previous one stays in the history.</p>
-          <div class="grid three">
-            <div class="f"><label for="sPlan">Plan</label><input id="sPlan" required placeholder="e.g. Annual"></div>
-            <div class="f"><label for="sStart">Start date</label><input id="sStart" type="date" required></div>
-            <div class="f"><label for="sEnd">End date</label><input id="sEnd" type="date" required></div>
-            <div class="f"><label for="sCur">Currency</label><input id="sCur" maxlength="3" placeholder="INR"></div>
-            <div class="f"><label for="sTotal">Payment total</label><input id="sTotal" inputmode="decimal"></div>
-            <div class="f"><label for="sPaid">Paid amount</label><input id="sPaid" inputmode="decimal"><div class="hint">Balance: <b id="sBal">—</b></div></div>
-            <div class="f"><label for="sPay">Latest payment</label><input id="sPay" inputmode="decimal"></div>
-            <div class="f span2"><label for="sDet">Payment details</label><input id="sDet" placeholder="e.g. invoice number, mode, date"></div>
-          </div>
-          <div class="actions">
-            <button class="btn ghost" id="subCancel" type="button">Cancel</button>
-            <button class="btn" id="subSave" type="submit">Save subscription</button>
-          </div>
-        </form>
-
-        <div class="section">
-          <h3>Line dates</h3>
-          <p class="sub">Start and end per line (SandMan subscription details). Lines ending within 30 days are named in the customer's warning.</p>
-          <div class="panel scroll">
-            <table>
-              <thead><tr><th>Line</th><th>Start</th><th>End</th><th>Left</th><th></th></tr></thead>
-              <tbody id="lineDateRows"></tbody>
-            </table>
-          </div>
-        </div>
+        <div class="acts"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="submit" id="subSave">Save</button></div>
+      </form></dialog>
       </div>
 
-      <!-- Customer admin -->
-      <div class="tabpanel" id="tab-admin" role="tabpanel" hidden>
-        <div class="msg err" data-err></div>
-
-        <form id="adminCreate" novalidate hidden>
-          <div class="section">
-            <h3>Create customer admin</h3>
-            <p class="sub">One admin per customer. The admin signs in at <b>/login</b> and manages the customer's users inside MyOrbix.</p>
-            <div class="grid">
-              <div class="f"><label for="au">User name</label><input id="au" autocomplete="off" autocapitalize="none" spellcheck="false" required><div class="hint">3–100 characters: letters, digits, . _ - (cannot be changed later)</div></div>
-              <div class="f"><label for="ae">E-mail</label><input id="ae" type="email" autocomplete="off" required></div>
-              <div class="f"><label for="af">First name</label><input id="af" autocomplete="off" required></div>
-              <div class="f"><label for="al">Last name</label><input id="al" autocomplete="off"></div>
-              <div class="f"><label for="ap">Password</label><input id="ap" type="password" autocomplete="new-password" required><div class="hint">At least 10 characters</div></div>
-              <div class="f"><label for="ac">Password again</label><input id="ac" type="password" autocomplete="new-password" required></div>
-            </div>
-            <div class="actions"><button class="btn" type="submit">Create admin</button></div>
-          </div>
-        </form>
-
+      <div class="tabpanel" id="tab-admin" role="tabpanel" aria-labelledby="t-admin" hidden>
+        <div class="msg err" data-err role="alert"></div>
+        <p class="note">The admin adds and manages the other users of this customer. Each customer has one admin.</p>
+        <div id="adminNone" hidden><p class="empty">This customer has no admin yet.</p><div class="bar mid"><button class="btn" type="button" id="adminNew">Create admin</button></div></div>
         <div id="adminEdit" hidden>
-          <div class="facts" id="adminFacts"></div>
-          <form class="section" id="adminDetails" novalidate>
-            <h3>Admin details</h3>
-            <div class="grid">
-              <div class="f"><label for="xu">User name</label><input id="xu" readonly><div class="hint">The user name cannot change (the password is tied to it, as in SandMan).</div></div>
-              <div class="f"><label for="xe">E-mail</label><input id="xe" type="email" required></div>
-              <div class="f"><label for="xf">First name</label><input id="xf" required></div>
-              <div class="f"><label for="xl">Last name</label><input id="xl"></div>
-              <div class="f"><label for="xc">Contact number</label><input id="xc" inputmode="tel"></div>
-            </div>
-            <div class="actions"><button class="btn" type="submit">Save admin details</button></div>
-          </form>
-          <form class="section" id="adminPassword" novalidate>
-            <h3>Reset admin password</h3>
-            <p class="sub">Sets a new password. The admin is signed out and must choose their own password at the next sign-in.</p>
-            <div class="grid">
-              <div class="f"><label for="rp">New password</label><input id="rp" type="password" autocomplete="new-password" required><div class="hint">At least 10 characters</div></div>
-              <div class="f"><label for="rc">New password again</label><input id="rc" type="password" autocomplete="new-password" required></div>
-            </div>
-            <div class="actions"><button class="btn" type="submit">Reset password</button></div>
-          </form>
-          <div class="section">
-            <h3>Lock admin</h3>
-            <p class="sub" id="lockText"></p>
-            <div class="actions" style="justify-content:flex-start"><button class="btn" id="lockBtn" type="button"></button></div>
-          </div>
+          <div class="bar"><button class="btn" type="button" id="adminChange">Edit</button><button class="btn ghost" type="button" id="adminPw">Set new password</button><button class="btn" id="lockBtn" type="button"></button></div>
+          <dl class="narrow" id="adminFacts"></dl>
         </div>
+        <dialog class="side " aria-labelledby="adminCreateT"><form id="adminCreate" novalidate autocomplete="off">
+        <h2 id="adminCreateT">Create admin</h2>
+        <div class="body"><div class="msg err" data-err role="alert"></div>
+          <div class="f2"><div class="f"><label for="af">First name</label><input id="af" required></div><div class="f"><label for="al">Last name</label><input id="al"></div></div><div class="f"><label for="ae">E-mail</label><input id="ae" type="email" required></div><div class="f"><label for="au">User name</label><input id="au" autocapitalize="none" spellcheck="false" required><div class="hint">3 to 100 letters, digits, dot, dash or underscore. It cannot be changed later.</div></div><div class="f"><label for="ap">Password</label><input id="ap" type="password" autocomplete="new-password" required><div class="hint">At least 10 characters</div></div><div class="f"><label for="ac">Password again</label><input id="ac" type="password" autocomplete="new-password" required></div>
+        </div>
+        <div class="acts"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="submit">Create admin</button></div>
+      </form></dialog>
+        <dialog class="side " aria-labelledby="adminDetailsT"><form id="adminDetails" novalidate autocomplete="off">
+        <h2 id="adminDetailsT">Edit admin</h2>
+        <div class="body"><div class="msg err" data-err role="alert"></div>
+          <div class="f2"><div class="f"><label for="xf">First name</label><input id="xf" required></div><div class="f"><label for="xl">Last name</label><input id="xl"></div></div><div class="f"><label for="xe">E-mail</label><input id="xe" type="email" required></div><div class="f"><label for="xc">Phone</label><input id="xc" inputmode="tel"></div><div class="f"><label for="xu">User name</label><input id="xu" readonly><div class="hint">The user name cannot be changed.</div></div>
+        </div>
+        <div class="acts"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="submit">Save</button></div>
+      </form></dialog>
+        <dialog class="side " aria-labelledby="adminPasswordT"><form id="adminPassword" novalidate autocomplete="off">
+        <h2 id="adminPasswordT">Set new password</h2>
+        <div class="body"><div class="msg err" data-err role="alert"></div>
+          <p class="note">The admin is signed out and must choose their own password at the next sign-in. No e-mail is sent, so give them the password yourself.</p><div class="f"><label for="rp">New password</label><input id="rp" type="password" autocomplete="new-password" required><div class="hint">At least 10 characters</div></div><div class="f"><label for="rc">New password again</label><input id="rc" type="password" autocomplete="new-password" required></div>
+        </div>
+        <div class="acts"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="submit">Set password</button></div>
+      </form></dialog>
       </div>
 
-      <!-- Users of the customer (not the admin): same rules as the customer admin's User Management -->
-      <div class="tabpanel" id="tab-users" role="tabpanel" hidden>
-        <div class="msg err" data-err></div>
-        <div class="section">
-          <h3>Users</h3>
-          <p class="sub">The customer's people. New users get an e-mail link and choose their own user name and password. A password reset also goes by e-mail link: nobody at MPM sees the password.</p>
-          <div class="actions" style="justify-content:flex-start"><button class="btn" id="uAddBtn" type="button">Add user</button></div>
-          <div class="panel scroll">
-            <table>
-              <thead><tr><th>Name</th><th>Designation</th><th>Department</th><th>Role</th><th>Contact</th><th>E-mail</th><th>Status</th><th></th></tr></thead>
-              <tbody id="uRows"></tbody>
-            </table>
-          </div>
+      <div class="tabpanel" id="tab-users" role="tabpanel" aria-labelledby="t-users" hidden>
+        <div class="msg err" data-err role="alert"></div>
+        <div class="bar"><button class="btn" id="uAddBtn" type="button">Add user</button><span class="na" id="uNoRole" hidden>The customer admin must add a role first.</span></div>
+        <div class="fx">
+          <div class="f"><label for="uFind">Search</label><input id="uFind" type="search" placeholder="Name, e-mail or phone"></div>
+          <div class="f"><label for="uStat">Status</label><select id="uStat"><option value="">All</option><option>Active</option><option>Invited</option><option>Invite expired</option><option>Locked</option><option>Disabled</option></select></div>
         </div>
-        <form class="section" id="uForm" novalidate hidden>
-          <h3 id="uFormTitle">Add user</h3>
-          <div class="grid">
-            <div class="f"><label for="uf">First name</label><input id="uf" maxlength="100" autocomplete="off" required></div>
-            <div class="f"><label for="ul">Last name</label><input id="ul" maxlength="100" autocomplete="off"></div>
-            <div class="f"><label for="ue">E-mail</label><input id="ue" type="email" maxlength="255" autocomplete="off" required></div>
-            <div class="f"><label for="uc">Contact number</label><input id="uc" maxlength="40" inputmode="tel" autocomplete="off"></div>
-            <div class="f"><label for="ug">Designation</label><input id="ug" maxlength="120" autocomplete="off" required></div>
-            <div class="f"><label for="ud">Department</label><input id="ud" maxlength="120" autocomplete="off" required></div>
-            <div class="f"><label for="ur">Role</label><select id="ur" required></select></div>
-            <div class="f"><label>User name</label><input id="uu" readonly><div class="hint">Chosen by the person from the invite e-mail.</div></div>
-          </div>
-          <h3 style="margin-top:18px">Access Rules</h3>
-          <p class="sub">Pages this person can open. Ticks start from the role; a change here is for this person only.</p>
-          <div id="uPages" class="upages"></div>
-          <div class="actions"><button class="btn ghost" id="uCancel" type="button">Cancel</button><button class="btn" id="uSave" type="submit">Save</button></div>
-        </form>
+        <p class="cnt" id="uCount"></p>
+        <table class="grid stack people">
+          <thead><tr><th>Name</th><th>Role</th><th>Department</th><th>E-mail</th><th>Phone</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="uRows"><tr><td colspan="7" class="empty">Loading…</td></tr></tbody>
+        </table>
+        <div class="pager" id="uRowsP" hidden></div>
+        <dialog class="side " aria-labelledby="uFormTitle"><form id="uForm" novalidate autocomplete="off">
+        <h2 id="uFormTitle">Add user</h2>
+        <div class="body"><div class="msg err" data-err role="alert"></div>
+          <div class="f2"><div class="f"><label for="uf">First name</label><input id="uf" maxlength="100" required></div><div class="f"><label for="ul">Last name</label><input id="ul" maxlength="100"></div></div><div class="f"><label for="ue">E-mail</label><input id="ue" type="email" maxlength="255" required></div><div class="f"><label for="uc">Phone</label><input id="uc" maxlength="40" inputmode="tel"></div><div class="f2"><div class="f"><label for="ug">Designation</label><input id="ug" maxlength="120" required></div><div class="f"><label for="ud">Department</label><input id="ud" maxlength="120" required></div></div><div class="f"><label for="ur">Role</label><select id="ur" required></select></div><div class="f" id="uuBox"><label for="uu">User name</label><input id="uu" readonly></div><h3 class="nx">Access</h3><p class="note">The ticks come from the role. A change here is for this person only.</p><div id="uPages"></div>
+        </div>
+        <div class="acts"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn" type="submit" id="uSave">Save</button></div>
+      </form></dialog>
       </div>
 
-      <!-- User activity, as SandMan masters Customer Login Details: sign-ins, modules opened, changes -->
-      <div class="tabpanel" id="tab-activity" role="tabpanel" hidden>
-        <div class="msg err" data-err></div>
-        <form class="section" id="actForm" novalidate>
-          <h3>User Activity</h3>
-          <p class="sub">Who signed in and out, which modules they opened and what was changed. Only what happened between the start and end date is shown.</p>
-          <div class="grid">
-            <div class="f"><label for="actUser">User</label><select id="actUser"><option value="">All users</option></select></div>
-            <div class="f"><label for="actFrom">Start date</label><input id="actFrom" type="date" required></div>
-            <div class="f"><label for="actTo">End date</label><input id="actTo" type="date" required></div>
-            <div class="f"><label class="chk"><input id="actNonAdmin" type="checkbox"> Non admin users only</label></div>
-          </div>
-          <div class="actions" style="justify-content:flex-start"><button class="btn" id="actShow" type="submit">Show</button></div>
+      <div class="tabpanel" id="tab-activity" role="tabpanel" aria-labelledby="t-activity" hidden>
+        <div class="msg err" data-err role="alert"></div>
+        <form id="actForm" novalidate class="fx">
+          <div class="f"><label for="actFind">Search</label><input id="actFind" type="search" maxlength="100" autocomplete="off" placeholder="Name, page or result"></div>
+          <div class="f"><label for="actUser">User</label><select id="actUser"><option value="">All</option></select></div>
+          <div class="f"><label for="actFrom">From</label><input id="actFrom" type="date" required></div>
+          <div class="f"><label for="actTo">To</label><input id="actTo" type="date" required></div>
+          <label class="tick"><input id="actNonAdmin" type="checkbox"><span>Leave out the admin</span></label>
+          <button class="btn" id="actShow" type="submit">Show</button>
         </form>
-        <div class="asearch"><label for="actFind">Search</label><input id="actFind" type="search" maxlength="100" autocomplete="off" placeholder="Name, date, IP address, module, page, browser or result"><span class="hint" id="actFindN" aria-live="polite"></span></div>
-        <div class="section">
-          <h3>Login Details <span class="hint" id="actLoginsN"></span></h3>
-          <div class="panel scroll">
-            <table>
-              <thead><tr><th>User</th><th>Signed in</th><th>Signed out</th><th>Result</th><th>IP address</th><th>Browser</th></tr></thead>
-              <tbody id="actLogins"></tbody>
-            </table>
-          </div>
-          <div class="pager" id="actLoginsP" hidden></div>
-        </div>
-        <div class="section">
-          <h3>Modules Opened <span class="hint" id="actPagesN"></span></h3>
-          <div class="panel scroll">
-            <table>
-              <thead><tr><th>Date and time</th><th>User</th><th>Module</th><th>Page</th></tr></thead>
-              <tbody id="actPages"></tbody>
-            </table>
-          </div>
-          <div class="pager" id="actPagesP" hidden></div>
-        </div>
-        <div class="section">
-          <h3>Changes <span class="hint" id="actChangesN"></span></h3>
-          <div class="panel scroll">
-            <table>
-              <thead><tr><th>Date and time</th><th>Done by</th><th>What</th><th>IP address</th></tr></thead>
-              <tbody id="actChanges"></tbody>
-            </table>
-          </div>
-          <div class="pager" id="actChangesP" hidden></div>
-        </div>
+        <div class="seg" role="group" aria-label="What to show"><button type="button" data-act="actLogins" aria-pressed="true">Sign-ins</button><button type="button" data-act="actPages" aria-pressed="false">Pages opened</button><button type="button" data-act="actChanges" aria-pressed="false">Changes</button></div>
+        <p class="cnt" id="actFindN" aria-live="polite"></p>
+        <div id="actLoginsW"><table class="grid stack ">
+          <thead><tr><th>User</th><th>Signed in</th><th>Signed out</th><th>Result</th><th>Browser</th><th>IP address</th></tr></thead>
+          <tbody id="actLogins"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody>
+        </table>
+        <div class="pager" id="actLoginsP" hidden></div></div>
+        <div id="actPagesW" hidden><table class="grid stack ">
+          <thead><tr><th>User</th><th>Module</th><th>Page</th><th>Date and time</th></tr></thead>
+          <tbody id="actPages"><tr><td colspan="4" class="empty">Loading…</td></tr></tbody>
+        </table>
+        <div class="pager" id="actPagesP" hidden></div></div>
+        <div id="actChangesW" hidden><table class="grid stack ">
+          <thead><tr><th>What changed</th><th>Done by</th><th>Date and time</th><th>IP address</th></tr></thead>
+          <tbody id="actChanges"><tr><td colspan="4" class="empty">Loading…</td></tr></tbody>
+        </table>
+        <div class="pager" id="actChangesP" hidden></div></div>
       </div>
+
+      <form class="tabpanel" id="tab-database" role="tabpanel" aria-labelledby="t-database" novalidate hidden>
+        <div class="msg err" data-err role="alert"></div>
+        <div class="msg ok" data-ok role="status"></div>
+        <p class="note">Where this customer's data is stored. Change it only when the database moves. The new database must already have the MyOrbix tables.</p>
+        <div class="cif">
+          <div class="f"><label for="bHost">Server</label><input id="bHost" autocapitalize="none" spellcheck="false" placeholder="localhost"></div><div class="f"><label for="bPort">Port</label><input id="bPort" inputmode="numeric" placeholder="3306"></div><div class="f"><label for="bName">Database name</label><input id="bName" autocapitalize="none" spellcheck="false"></div><div class="f"><label for="bUser">Database user</label><input id="bUser" autocapitalize="none" spellcheck="false" autocomplete="off"></div><div class="f"><label for="bPass">Database password</label><input id="bPass" type="password" autocomplete="new-password"><div class="hint" id="bPassHint"></div></div>
+        </div>
+        <div class="savebar"><button class="btn" type="submit">Save</button><button class="btn ghost" id="bTest" type="button">Test connection</button></div>
+      </form>
     </section>
   </main>
+  <dialog id="askDlg" role="alertdialog" aria-labelledby="askT" aria-describedby="askP"><form method="dialog"><h2 id="askT"></h2><p id="askP"></p><div class="f" id="askBox" hidden><label for="askIn" id="askL"></label><input id="askIn" maxlength="200" autocomplete="off"></div><div class="acts"><span class="sp"></span><button class="btn ghost" type="button" id="askNo" data-close>Cancel</button><button class="btn" value="yes" id="askYes"></button></div></form></dialog>
 </div>
 
-<script src="/mosa/console.js?v=7"></script>
-<script src="/mosa/console-plan.js"></script>
-<script src="/mosa/console-logo.js"></script>
-<script src="/mosa/console-requests.js?v=5"></script>
-<script src="/mosa/console-dashboard.js"></script>
-<script src="/mosa/console-users.js?v=2"></script>
-<script src="/mosa/console-activity.js?v=4"></script>
-<script src="/mosa/console-equipment.js?v=1"></script>
-<script src="/mosa/console-library.js?v=1"></script>
+<script src="/mosa/console.js?v=9"></script>
+<script src="/mosa/console-plan.js?v=2"></script>
+<script src="/mosa/console-logo.js?v=2"></script>
+<script src="/mosa/console-requests.js?v=6"></script>
+<script src="/mosa/console-dashboard.js?v=2"></script>
+<script src="/mosa/console-users.js?v=3"></script>
+<script src="/mosa/console-activity.js?v=5"></script>
+<script src="/mosa/eq-thumbs.js?v=2"></script>
+<script src="/mosa/console-equipment.js?v=7"></script>
+<script src="/mosa/console-library.js?v=3"></script>
 </body>
 </html>
