@@ -59,7 +59,10 @@ export function buildConfig (beans, props) {
     password: get(ds, 'password'),
     centralDb: get(ds, 'centralDatabase'),
     dbSuffix: get(cdb, 'nameSuffix'),
-    schemaFile: get(cdb, 'schemaFile')
+    schemaFile: get(cdb, 'schemaFile'),
+    // optional: where the backups taken before database updates go, and the mysqldump program (lib/db-backup.js)
+    backupDir: props['orbix.db.backup_dir'] || null,
+    mysqldump: props['orbix.db.mysqldump'] || null
   })
 }
 

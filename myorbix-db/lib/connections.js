@@ -183,7 +183,7 @@ function duplicate (err) {
 }
 
 export async function createConnection (pool, customerPkey, linePkey, fields, by) {
-  const row = sealFields({ port: DEFAULT_PORT[fields.engine], use_tls: 1, ...fields }) // TLS on unless asked off
+  const row = sealFields({ port: DEFAULT_PORT[fields.engine], use_tls: 0, ...fields }) // 24 Dec: no TLS choice in the form; cloud engines that need it get it (validate)
   const cols = Object.keys(row).filter((c) => COLUMN[c])
   let id
   try {
@@ -216,7 +216,64 @@ export async function updateConnection (pool, existing, changes, by) {
 
 /** Removes the row itself (its table list goes with it), so the password does not stay behind. */
 export async function deleteConnection (pool, existing) {
+  await pool.query('DELETE FROM data_source_table WHERE data_source_id = ?', [existing.pkey]).catch(() => {}) // no table yet = nothing to remove
   await pool.query('DELETE FROM data_source WHERE id = ?', [existing.pkey])
+}
+
+/* ------------------------------------------------------------------ tables in use (24 Dec)
+   The company admin ticks the tables of a connection that MyOrbix should use (Data Connection › Tables).
+   Only those are offered in Process View › Data when linking readings. No ticked table = every table.
+   Kept in data_source_table (schema/customer-schema.sql); made here on first use for databases created before it. */
+export const SOURCE_TABLE_SQL = `CREATE TABLE IF NOT EXISTS data_source_table (
+  id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  data_source_id  BIGINT UNSIGNED NOT NULL,
+  table_name      VARCHAR(160)    NOT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_data_source_table (data_source_id, table_name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  COMMENT='Tables offered in "Add reading". No rows for a source = all its tables'`
+export const MAX_CHOSEN_TABLES = 2000
+const madeTable = new WeakSet()
+async function ensureSourceTable (pool) {
+  if (madeTable.has(pool)) return
+  await pool.query(SOURCE_TABLE_SQL)
+  madeTable.add(pool)
+}
+
+/** The ticked table names of a connection, sorted; [] = every table. */
+export async function chosenTables (pool, existing) {
+  await ensureSourceTable(pool)
+  const [rows] = await pool.query('SELECT table_name FROM data_source_table WHERE data_source_id = ? ORDER BY table_name', [existing.pkey])
+  return rows.map((r) => r.table_name)
+}
+
+/** Replaces the ticked tables of a connection. names: table names; [] = every table. Returns the saved list. */
+export async function saveChosenTables (pool, existing, names) {
+  if (!Array.isArray(names)) throw new AuthError('Send the list of tables to use.')
+  const clean = [...new Set(names.map((n) => text(n)).filter(Boolean))]
+  if (clean.length > MAX_CHOSEN_TABLES) throw new AuthError(`Choose at most ${MAX_CHOSEN_TABLES} tables.`)
+  if (clean.some((n) => n.length > 160)) throw new AuthError('A table name is longer than 160 characters.')
+  await ensureSourceTable(pool)
+  const conn = await pool.getConnection()
+  try {
+    await conn.beginTransaction()
+    await conn.query('DELETE FROM data_source_table WHERE data_source_id = ?', [existing.pkey])
+    if (clean.length) await conn.query('INSERT INTO data_source_table (data_source_id, table_name) VALUES ?', [clean.map((n) => [existing.pkey, n])])
+    await conn.commit()
+  } catch (err) {
+    await conn.rollback().catch(() => {})
+    throw err
+  } finally {
+    conn.release()
+  }
+  return clean.sort()
+}
+
+/** Keeps only the ticked tables of a list of { name } (or names); everything when nothing is ticked. */
+export function onlyChosen (tables, chosen) {
+  if (!chosen?.length) return tables
+  const keep = new Set(chosen.map((n) => n.toLowerCase()))
+  return tables.filter((t) => keep.has(String(typeof t === 'string' ? t : t.name).toLowerCase()))
 }
 
 export async function recordTest (pool, existing, result) {
@@ -259,7 +316,7 @@ export function rowForTest (fields, stored = null) {
     database_name: fields.database_name,
     username: fields.username,
     password: fields.password ?? null,
-    use_tls: fields.use_tls ?? 1,
+    use_tls: fields.use_tls ?? (stored ? stored.use_tls : 0),
     tunnel_host: fields.tunnel_host ?? null,
     tunnel_port: fields.tunnel_port ?? null,
     tunnel_user: fields.tunnel_user ?? null,

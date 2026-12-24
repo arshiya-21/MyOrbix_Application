@@ -2,17 +2,20 @@
 //   GET  /api/loops/<line>/<process>          the loop (draft for people who may edit; published for everyone)
 //   POST /api/loops/<line>/<process>/draft    autosave {layout}            (edit right)
 //   POST /api/loops/<line>/<process>/publish  publish the draft {note?}   (edit right)
+//   GET  /api/loops/<line>/<process>/versions             the kept versions, newest first (edit right)
+//   GET  /api/loops/<line>/<process>/versions/<n>         one version's drawing, to compare (edit right)
+//   POST /api/loops/<line>/<process>/versions/<n>/restore publish version n again as a new version (edit right)
 //   GET  /api/loops/<line>/<process>/checks   Process & SOP check records (view right)
 //   POST /api/loops/<line>/<process>/checks   record a check {key, value?, ok?, note?} as the signed-in user (view right)
 // View = the user may open the Studio (plan modules + own pages). Edit = company admin, or a role with
 // the "Manage master data" action. /api/studio-context.js hands the same answers to the Studio before it starts.
 import { readJson, sendJson } from './http-util.mjs'
 import { modulesForPage, userPagesForPage } from './access.mjs'
-import { listLines, lineOf, validProcess, validateLayout, getLoop, saveDraft, publishLoop, MAX_LAYOUT_BYTES } from '../../../myorbix-db/lib/loops.js'
+import { listLines, lineOf, validProcess, validateLayout, getLoop, saveDraft, publishLoop, listVersions, versionLayout, restoreVersion, KEEP_VERSIONS, MAX_LAYOUT_BYTES } from '../../../myorbix-db/lib/loops.js'
 import { plantDatabase } from '../../../myorbix-db/lib/data-sources.js'
 import { validateCheckInput, addCheckRecord, listCheckRecords } from '../../../myorbix-db/lib/check-records.js'
 
-const ROUTE_RE = /^\/api\/loops\/(\d{1,9})\/([A-Za-z0-9_-]{1,40})(?:\/(draft|publish|checks))?$/
+const ROUTE_RE = /^\/api\/loops\/(\d{1,9})\/([A-Za-z0-9_-]{1,40})(?:\/(draft|publish|checks|versions)(?:\/(\d{1,9})(\/restore)?)?)?$/
 const STUDIO = '/studio.html'
 const BODY_MAX = MAX_LAYOUT_BYTES + 64 * 1024
 
@@ -28,12 +31,13 @@ export function createLoopsApi ({ central, customerPools, access, log }) {
     return customerPools.get(customerPkey, c?.db_properties)
   }
 
-  const who = (user) => ({ userName: user.userName, userPkey: user.userPkey })
+  const who = (user) => ({ userName: user.userName, userPkey: user.userPkey, name: user.name || user.userName })
 
   /** Published version with the publisher's user name (versions keep users.pkey; users live in orbix_dev). */
   async function withPublisherName (published) {
     if (!published) return null
-    const { byUserPkey, ...rest } = published
+    const { byUserPkey, byName, ...rest } = published
+    if (byName) return { ...rest, by: byName }
     if (!byUserPkey) return { ...rest, by: null }
     const [[u]] = await central.query('SELECT user_name FROM users WHERE pkey = ?', [byUserPkey])
     return { ...rest, by: u?.user_name ?? null }
@@ -94,7 +98,8 @@ export function createLoopsApi ({ central, customerPools, access, log }) {
     const m = ROUTE_RE.exec(path)
     if (!m) return false
     if (!user) { sendJson(res, 401, { error: 'Sign in first.' }); return true }
-    const [, lineParam, processParam, action] = m
+    const [, lineParam, processParam, action, versionParam, restore] = m
+    if (versionParam && action !== 'versions') return false
     const r = await rights(user)
     if (!r.view) { sendJson(res, 403, { error: 'Your role cannot open the Digital Twin. Ask your company admin.' }); return true }
     const line = await lineOf(central, user.customerPkey, lineParam)
@@ -113,6 +118,27 @@ export function createLoopsApi ({ central, customerPools, access, log }) {
       const input = validateCheckInput(await readJson(req))
       const record = await addCheckRecord(pool, line.pkey, process, input, { name: user.name || user.userName, userPkey: user.userPkey })
       sendJson(res, 200, { ok: true, record })
+      return true
+    }
+    // Version history (as Grafana's): list, read one to compare, restore. People who may edit the loop only.
+    if (action === 'versions') {
+      if (!r.edit) { sendJson(res, 403, { error: 'Only your company admin, or a role with "Manage master data", can see the version history.' }); return true }
+      if (!versionParam) {
+        if (method !== 'GET') { sendJson(res, 405, { error: 'Not allowed.' }); return true }
+        sendJson(res, 200, { keep: KEEP_VERSIONS, versions: await listVersions(pool, line.pkey, process) })
+        return true
+      }
+      if (!restore) {
+        if (method !== 'GET') { sendJson(res, 405, { error: 'Not allowed.' }); return true }
+        const layout = await versionLayout(pool, line.pkey, process, versionParam)
+        if (!layout) sendJson(res, 404, { error: `Version ${versionParam} is no longer kept.` })
+        else sendJson(res, 200, { version: Number(versionParam), layout })
+        return true
+      }
+      if (method !== 'POST') { sendJson(res, 405, { error: 'Not allowed.' }); return true }
+      const out = await restoreVersion(pool, line.pkey, process, versionParam, who(user))
+      log(`customer ${user.customerPkey} line ${line.pkey} loop "${process}" version ${versionParam} restored as version ${out.version} by ${user.userName}`)
+      sendJson(res, 200, { ok: true, ...out })
       return true
     }
     if (method !== 'POST' || !action) { sendJson(res, 405, { error: 'Not allowed.' }); return true }

@@ -5,6 +5,7 @@
   "description": "MyOrbix databases: central orbix_dev, per-customer <customername>_orbix, and customer onboarding",
   "type": "module",
   "scripts": {
+    "db:update": "node tools/update-databases.js",
     "onboard": "node tools/onboard-customer.js",
     "test": "node --test test/*.test.js"
   },

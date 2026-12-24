@@ -14,8 +14,13 @@
     Object.keys(cur).forEach(function (p) { var js = JSON.stringify(cur[p]); if (LAST[p] === js) return; LAST[p] = js; var data = JSON.parse(js); WQ = WQ.then(function () { return DB.doc(p).set(data) }).catch(function (e) { syncErr(e) }) });
     Object.keys(LAST).forEach(function (p) { if (p in cur) return; delete LAST[p]; WQ = WQ.then(function () { return DB.doc(p).delete() }).catch(function (e) { syncErr(e) }) }) }
   function syncErr(e) { var c = e && e.code; toast(c === 'permission_denied' || c === 'not_granted' ? 'You can view but not change KPIs on this ORBIX.' : c === 'invalid_argument' ? 'Could not save: an equation picture is too large. Use a smaller picture.' : 'Could not save to the shared store (' + (c || 'offline') + '). Kept in this browser.') }
-  function syncLabel() { return SYNC === 'shared' ? '<span class="kd-sync ok">● Saved for everyone on this MyOrbix</span>' : SYNC === 'local' ? '<span class="kd-sync w">● Saved in this browser only. Open MyOrbix inside Claude to share with your team.</span>' : '<span class="kd-sync">● Connecting to the shared store…</span>' }
-  function startSync() { var c = claudeObj(), to = setTimeout(goLocal, 10000);
+  function syncLabel() { return SYNC === 'shared' ? '<span class="kd-sync ok">● Saved for everyone in your company</span>' : SYNC === 'local' ? '<span class="kd-sync w">● Saved in this browser only. Open MyOrbix inside Claude to share with your team.</span>' : '<span class="kd-sync">● Connecting to the shared store…</span>' }
+  /* MyOrbix 24 Dec: signed in to a company, this data is kept in its database by assets/orbix-db-store.js, and another
+     user's change arrives at once (a 'storage' event) */
+  function dbStore() { try { return window.ORBIX_DB_STORE || (window.top && window.top.ORBIX_DB_STORE) || null } catch (e) { return null } }
+  window.addEventListener('storage', function (e) { if (e.key !== KEY || !e.newValue || !dbStore()) return; load(); rerenderAll() });
+  function startSync() { if (!claudeObj() && dbStore()) { READY = true; SYNC = 'shared'; rerenderAll(); return }
+    var c = claudeObj(), to = setTimeout(goLocal, 10000);
     function goLocal() { if (READY) return; READY = true; SYNC = 'local'; rerenderAll() }
     if (!c) return goLocal(); c.use('db').then(function (db) { if (!db) return goLocal(); DB = db; var need = 8, done = function (k) { if (GOT[k]) return; GOT[k] = 1; if (--need === 0) { clearTimeout(to); firstLoad() } };
       var put = function (p, d) { LAST[p] = JSON.stringify(d) };

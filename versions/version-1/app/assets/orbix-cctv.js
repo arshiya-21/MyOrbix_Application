@@ -412,7 +412,7 @@
 <td><input data-k="name" value="${H(c.name)}" placeholder="CAM-1 · Moulding line 1"></td>
 <td><select data-k="area"><option value="">— choose area —</option>${zopt(c.area)}</select></td>
 <td><input data-k="stream" value="${H(c.stream)}" placeholder="relay stream name, e.g. moulding_1"></td>
-<td class="cc-st">${playerUrl(c) ? '<span class="cc-ok">relay</span>' : '<span class="cc-dm">demo</span>'}</td>
+<td class="cc-st">${playerUrl(c) ? '<span class="cc-ok">relay</span>' : typeof ORBIX_REAL === 'string' && ORBIX_REAL ? '<span class="cc-dm">no stream yet</span>' : '<span class="cc-dm">demo</span>'}</td>
 <td><button class="ib" data-del="${i}" title="Remove camera">✕</button></td></tr>`,
       )
       .join('');

@@ -73,5 +73,6 @@ export function accessScript (access, user, team, foundryLines = []) {
   return `<script>window.ORBIX_CUSTOMER=${json};</script>\n<script src="/assets/team-map.js"></script>\n<script src="/assets/customer-plan.js" defer></script>\n<script src="/assets/customer-logo.js" defer></script>
 <script src="/assets/line-switch.js" defer></script>
 <script src="/assets/plant-connections.js" defer></script>
+<script src="/assets/video-library.js" defer></script>
 <script src="/assets/rail-account.js" defer></script>`
 }

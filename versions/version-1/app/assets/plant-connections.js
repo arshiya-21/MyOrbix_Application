@@ -37,7 +37,7 @@
   function css() {
     var s = document.createElement('style');
     s.textContent =
-      '#v-conn .ph{max-width:1180px}#v-conn .cxh{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:14px}' +
+      '#v-conn .ph{max-width:none}#v-conn .cxh{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:14px}' +
       '#v-conn .cxh>div:first-child{flex:1;min-width:260px}#v-conn .cxh small{display:block;font:600 12px Inter,system-ui,sans-serif;color:#667085;text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}' +
       '#v-conn .cxh p{margin:4px 0 0;color:#5B6678}.cx-tabs{display:flex;border:1px solid #D0D5DD;border-radius:8px;overflow:hidden;background:#fff}' +
       '.cx-tabs button{font:600 13px Inter,system-ui,sans-serif;padding:8px 14px;border:0;background:#fff;color:#344054;cursor:pointer}.cx-tabs button+button{border-left:1px solid #D0D5DD}' +
@@ -66,7 +66,7 @@
       '.cx-sec{grid-column:1/-1;font:600 12px Inter,system-ui,sans-serif;color:#475467;text-transform:uppercase;letter-spacing:.04em;margin-top:8px;padding-top:12px;border-top:1px solid #EAECF0}' +
       '.cx-res{font-size:13px;line-height:1.45}.cx-res.ok{color:#067647}.cx-res.bad{color:#B42318}.cx-res .w{display:block;color:#B54708;margin-top:2px}' +
       '.cx-err{color:#B42318;font-size:13px;margin:0 0 10px}.cx-pub{font-family:"JetBrains Mono",Consolas,monospace;font-size:11px;background:#F2F4F7;border:1px solid #E4E7EC;border-radius:6px;padding:8px;word-break:break-all;margin:6px 0}' +
-      '.cx-tl{columns:3 180px;font-family:"JetBrains Mono",Consolas,monospace;font-size:12px;margin:8px 0 0;padding:0;list-style:none}.cx-tl li{padding:2px 0;break-inside:avoid}' +
+      '.cx-tl{columns:3 180px;font-family:"JetBrains Mono",Consolas,monospace;font-size:12px;margin:8px 0 0;padding:0;list-style:none}.cx-tl li{padding:2px 0;break-inside:avoid}.cx-tchk li label{display:flex;align-items:center;gap:7px;padding:3px 4px;border-radius:5px;cursor:pointer}.cx-tchk li label:hover{background:#F2F4F7}.cx-tchk input{accent-color:#5F7B17;width:15px;height:15px;margin:0;flex:none}.cx-tchk li label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
       '@media (max-width:760px){.cx-tbl thead{display:none}.cx-tbl tr{display:block;border-bottom:1px solid #E4E7EC;padding:8px 0}.cx-tbl td{display:block;border:0;padding:3px 12px}.cx-tbl .act{justify-content:flex-start}.cx-g{grid-template-columns:1fr}.cx-g .hp{grid-column:1}}';
     document.head.appendChild(s);
   }
@@ -79,7 +79,6 @@
     view.className = 'view'; view.id = 'v-conn';
     view.innerHTML = '<div class="ph"><div class="cxh"><div><small>Data Management</small><h2>Data Connection</h2>' +
       '<p>Plant databases MyOrbix reads live values from, for <b class="cx-line"></b>. Each one is offered in <b>Process View › Data › Data sources</b> for this line. Only the company admin sees this page.</p></div></div>' +
-      '<p class="cx-note"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span><b>Passwords and SSH keys are stored encrypted.</b> MyOrbix only reads plant data; use a read-only database account.</span></p>' +
       '<div class="cx-bar"><span class="cx-n" aria-live="polite"></span><button type="button" class="cxb pri" data-add>+ Add connection</button></div><div class="cx-body"></div></div>';
     var anchor = document.getElementById('v-admin');
     (anchor ? anchor.parentNode : document.body).insertBefore(view, anchor);
@@ -116,7 +115,7 @@
     body.innerHTML = '<table class="cx-tbl"><thead><tr><th>Name</th><th>Type</th><th>Host</th><th>Database</th><th>User</th><th>Last test</th><th><span class="sr" style="position:absolute;left:-9999px">Actions</span></th></tr></thead><tbody>' +
       LIST.map(function (c) {
         return '<tr data-id="' + esc(c.id) + '"><td><b>' + esc(c.label) + '</b>' + (c.tunnel ? '<br><small style="color:#667085">via SSH ' + esc(c.tunnel.host) + '</small>' : '') + '</td>' +
-          '<td>' + esc(engineLabel(c.engine)) + (c.useTls ? ' · TLS' : '') + '</td><td class="m">' + esc(c.host) + ':' + esc(c.port) + '</td><td class="m">' + esc(c.database) + '</td>' +
+          '<td>' + esc(engineLabel(c.engine)) + '</td><td class="m">' + esc(c.host) + ':' + esc(c.port) + '</td><td class="m">' + esc(c.database) + '</td>' +
           '<td class="m">' + esc(c.username) + '</td><td>' + status(c) + '</td><td><div class="act">' +
           '<button type="button" class="cxb sm" data-a="test">Test</button><button type="button" class="cxb sm" data-a="tables">Tables</button>' +
           '<button type="button" class="cxb sm" data-a="edit">Edit</button><button type="button" class="cxb sm dan" data-a="del">Delete</button></div></td></tr>';
@@ -132,6 +131,14 @@
       .catch(function (e) { v.querySelector('.cx-body').innerHTML = '<p class="cx-err">' + esc(e.message) + '</p>'; });
   }
 
+  // MyOrbix 24 Dec: a save by anyone in the company is announced at once (assets/orbix-db-store.js)
+  // (not while a connection is open for editing, so nothing typed is lost)
+  window.addEventListener('orbix-db-change', function (e) {
+    var p = e.detail && e.detail.path || '';
+    if (p.indexOf('/api/connections/') !== 0 || !document.querySelector('.cx-body') || document.querySelector('dialog.cx-dlg[open]')) return;
+    api('/' + line()).then(function (j) { LIST = j.connections || []; render(); }).catch(function () {});
+  });
+
   function byId(id) { return LIST.filter(function (c) { return c.id === id; })[0]; }
   function replace(c) { LIST = LIST.map(function (x) { return x.id === c.id ? c : x; }); }
 
@@ -145,7 +152,7 @@
     else if (a === 'test') {
       b.disabled = true; b.textContent = 'Testing…';
       api('/' + line() + '/' + c.id + '/test', { method: 'POST', body: {} })
-        .then(function (r) { replace(r.connection); render(); if (r.ok && r.canWrite === true) say('"' + c.label + '" connected, but this account can change data. Use one that can only read.'); })
+        .then(function (r) { replace(r.connection); render(); })   /* 24 Dec: no "this account can change data" warning: MyOrbix only reads (plant connections run read-only) */
         .catch(function (err) { say(err.message); render(); });
     }
   }
@@ -181,18 +188,50 @@
     };
   }
 
+  /* 24 Dec: tick the tables MyOrbix should use. Only ticked tables are offered in Process View › Data when linking
+     readings. Nothing ticked (or every table ticked) = every table, as before. */
   function showTables(c) {
-    var d = dialog('Tables in ' + c.label, '<p style="margin:0;color:#667085">Reading the table list…</p>', '<span class="sp"></span><button type="button" class="cxb pri" data-ok>Close</button>');
+    var d = dialog('Tables in ' + c.label, '<p style="margin:0;color:#667085">Reading the table list…</p>',
+      '<span class="cx-tsel" style="color:#667085;font-size:13px"></span><span class="sp"></span><button type="button" class="cxb" data-ok>Cancel</button><button type="button" class="cxb pri" data-save disabled>Save</button>');
     d.querySelector('[data-ok]').onclick = function () { d.close(); };
     api('/' + line() + '/' + c.id + '/tables').then(function (r) {
-      var bd = d.querySelector('.bd');
+      var bd = d.querySelector('.bd'), save = d.querySelector('[data-save]'), sel = d.querySelector('.cx-tsel');
       if (!r.tables.length) { bd.innerHTML = '<p style="margin:0">This account can see no tables in <b></b>.</p>'; bd.querySelector('b').textContent = c.database; return; }
-      bd.innerHTML = '<div class="cx-g" style="grid-template-columns:1fr"><input type="text" placeholder="Filter tables" aria-label="Filter tables"></div><p style="margin:8px 0 0;color:#667085;font-size:12px"></p><ul class="cx-tl"></ul>';
-      var ul = bd.querySelector('ul'), info = bd.querySelector('p'), q = bd.querySelector('input');
+      var all = r.tables.slice(), lower = {}, on = {};
+      all.forEach(function (t) { lower[t.toLowerCase()] = t; });
+      var saved = (r.chosen || []).filter(function (t) { return lower[t.toLowerCase()]; });
+      /* nothing saved = every table is in use, so every box starts ticked */
+      (saved.length ? saved.map(function (t) { return lower[t.toLowerCase()]; }) : all).forEach(function (t) { on[t] = true; });
+      var start = JSON.stringify(Object.keys(on).sort());
+      bd.innerHTML = '<p style="margin:0 0 10px;color:#475467">Tick the tables MyOrbix should use. Only these are offered in <b>Process View › Data</b> when you link readings.</p>' +
+        '<div class="cx-g" style="grid-template-columns:1fr"><input type="text" placeholder="Filter tables" aria-label="Filter tables"></div>' +
+        '<div style="display:flex;align-items:center;gap:8px;margin:8px 0 6px"><p class="cx-tinfo" style="margin:0;color:#667085;font-size:12px;flex:1"></p>' +
+        '<button type="button" class="cxb sm" data-all>Tick all shown</button><button type="button" class="cxb sm" data-none>Clear all shown</button></div>' +
+        '<ul class="cx-tl cx-tchk"></ul>';
+      var ul = bd.querySelector('ul'), info = bd.querySelector('.cx-tinfo'), q = bd.querySelector('input');
+      var shownList = function () { var f = q.value.trim().toLowerCase(); return all.filter(function (t) { return !f || t.toLowerCase().indexOf(f) >= 0; }); };
+      var count = function () {
+        var n = all.filter(function (t) { return on[t]; }).length;
+        sel.textContent = n === all.length ? 'All ' + all.length + ' tables in use' : n + ' of ' + all.length + ' tables in use';
+        save.disabled = !n || JSON.stringify(Object.keys(on).filter(function (t) { return on[t]; }).sort()) === start;
+        save.title = n ? '' : 'Tick at least one table';
+      };
       var draw = function () {
-        var f = q.value.trim().toLowerCase(), shown = r.tables.filter(function (t) { return !f || t.toLowerCase().indexOf(f) >= 0; });
-        info.textContent = shown.length + ' of ' + r.tables.length + ' tables' + (r.more ? ' (only the first ' + r.tables.length + ' are listed)' : '');
-        ul.innerHTML = shown.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('');
+        var shown = shownList();
+        info.textContent = shown.length + ' of ' + all.length + ' tables shown' + (r.more ? ' (only the first ' + all.length + ' are listed)' : '');
+        ul.innerHTML = shown.map(function (t) { return '<li><label><input type="checkbox" value="' + esc(t) + '"' + (on[t] ? ' checked' : '') + '> <span>' + esc(t) + '</span></label></li>'; }).join('');
+        count();
+      };
+      ul.onchange = function (e) { var b = e.target; if (b && b.type === 'checkbox') { on[b.value] = b.checked; count(); } };
+      bd.querySelector('[data-all]').onclick = function () { shownList().forEach(function (t) { on[t] = true; }); draw(); };
+      bd.querySelector('[data-none]').onclick = function () { shownList().forEach(function (t) { on[t] = false; }); draw(); };
+      save.onclick = function () {
+        var pick = all.filter(function (t) { return on[t]; });
+        save.disabled = true; save.textContent = 'Saving…';
+        /* every table ticked = keep no list, so tables added to the database later are offered too */
+        api('/' + line() + '/' + c.id + '/tables', { method: 'POST', body: { chosen: pick.length === all.length && !r.more ? [] : pick } })
+          .then(function () { d.close(); notifyStudio(); })
+          .catch(function (e) { save.textContent = 'Save'; count(); say(e.message); });
       };
       q.oninput = draw; draw(); q.focus();
     }).catch(function (e) { var bd = d.querySelector('.bd'); bd.innerHTML = '<p class="cx-err" style="margin:0"></p>'; bd.firstChild.textContent = e.message; });
@@ -210,13 +249,10 @@
       '<label for="cxU">User name</label><input type="text" id="cxU" autocomplete="off" spellcheck="false">' +
       '<label for="cxW">Password</label><input type="password" id="cxW" class="cx-secret" autocomplete="new-password" data-1p-ignore data-lpignore="true" data-form-type="other" placeholder="' + (c && c.hasPassword ? 'Password set: leave blank to keep it' : '') + '">' +
       (c && c.hasPassword ? '<span></span><label class="chk"><input type="checkbox" id="cxWc"> Remove the saved password</label>' : '') +
-      '<span></span><label class="chk"><input type="checkbox" id="cxT"> Encrypt the connection (TLS) <span style="color:#667085;font-weight:400">· recommended; turn off only if the plant server has no TLS</span></label>' +
       '<div class="cx-sec">SSH tunnel</div><span></span><label class="chk"><input type="checkbox" id="cxS"' + (t ? ' checked' : '') + '> Connect through an SSH jump box</label>' +
       '<div style="display:contents" id="cxSs"><label for="cxSh">SSH host</label><div class="row"><input type="text" id="cxSh" autocomplete="off" spellcheck="false"><label for="cxSp" style="flex:none">Port</label><input type="number" id="cxSp" min="1" max="65535" value="22" style="width:96px"></div>' +
       '<label for="cxSu">SSH user</label><input type="text" id="cxSu" autocomplete="off" spellcheck="false">' +
       '<label for="cxSk">Private key</label><textarea id="cxSk" spellcheck="false" placeholder="' + (t && t.hasKey ? 'Key saved: paste a new one only to replace it' : 'Paste the whole key file, with its BEGIN and END lines') + '"></textarea>' +
-      '<label for="cxSx">Key passphrase</label><input type="password" id="cxSx" class="cx-secret" autocomplete="new-password" data-1p-ignore data-lpignore="true" data-form-type="other" placeholder="' + (t && t.hasPassphrase ? 'Passphrase set: leave blank to keep it' : 'only if the key has one') + '">' +
-      (c && t ? '<span></span><div><button type="button" class="cxb sm" id="cxGen">Generate a new key pair</button><div id="cxPub">' + (t.publicKey ? '<div class="cx-pub"></div>' : '') + '</div></div>' : '') +
       '</div></div>';
   }
 
@@ -226,9 +262,8 @@
     var $ = function (id) { return d.querySelector('#' + id); };
     var err = d.querySelector('.cx-err'), res = d.querySelector('.cx-res');
     var eng = $('cxE');
-    if (!c) $('cxT').checked = true; // 23 Dec: new connections are encrypted unless turned off
     if (c) {
-      $('cxL').value = c.label; eng.value = c.engine; $('cxH').value = c.host; $('cxP').value = c.port; $('cxD').value = c.database; $('cxU').value = c.username; $('cxT').checked = c.useTls;
+      $('cxL').value = c.label; eng.value = c.engine; $('cxH').value = c.host; $('cxP').value = c.port; $('cxD').value = c.database; $('cxU').value = c.username;
       if (c.tunnel) { $('cxSh').value = c.tunnel.host; $('cxSp').value = c.tunnel.port || 22; $('cxSu').value = c.tunnel.user; }
       var pub = d.querySelector('.cx-pub'); if (pub) pub.textContent = c.tunnel.publicKey;
     }
@@ -237,8 +272,6 @@
       $('cxEh').textContent = e.hint || '';
       $('cxP').placeholder = String(e.port || '');
       if (!first && !c) $('cxP').value = '';
-      var forced = e.tls === 'required';
-      $('cxT').disabled = forced; if (forced) $('cxT').checked = true;
     }
     function tunnelShown() { $('cxSs').style.display = $('cxS').checked ? 'contents' : 'none'; }
     eng.onchange = function () { engineChanged(false); };
@@ -247,20 +280,19 @@
     // 23 Dec: the browser's password manager offered the user's MyOrbix sign-in here (and would save the plant
     // password as a MyOrbix login). A text box drawn with dots is not a login field to the browser.
     if (window.CSS && CSS.supports && CSS.supports('-webkit-text-security', 'disc')) {
-      ['cxW', 'cxSx'].forEach(function (id) { var el = $(id); if (el) { el.type = 'text'; el.autocomplete = 'off'; el.spellcheck = false; } });
+      ['cxW'].forEach(function (id) { var el = $(id); if (el) { el.type = 'text'; el.autocomplete = 'off'; el.spellcheck = false; } });
     }
     if ($('cxWc')) $('cxWc').onchange = function () { $('cxW').disabled = this.checked; if (this.checked) $('cxW').value = ''; };
 
     /** The form as the API reads it. Blank secrets are left out, so saved ones are kept. */
     function body() {
-      var b = { label: $('cxL').value, engine: eng.value, host: $('cxH').value, database: $('cxD').value, username: $('cxU').value, useTls: $('cxT').checked };
+      var b = { label: $('cxL').value, engine: eng.value, host: $('cxH').value, database: $('cxD').value, username: $('cxU').value }; // 24 Dec: no TLS choice; a saved connection keeps its own setting
       if ($('cxP').value) b.port = Number($('cxP').value);
       if ($('cxWc') && $('cxWc').checked) b.password = '';
       else if ($('cxW').value) b.password = $('cxW').value;
       if ($('cxS').checked) {
         b.tunnel = { host: $('cxSh').value, port: $('cxSp').value ? Number($('cxSp').value) : 22, user: $('cxSu').value };
         if ($('cxSk').value.trim()) b.tunnel.privateKey = $('cxSk').value;
-        if ($('cxSx').value) b.tunnel.passphrase = $('cxSx').value;
       } else if (c && c.tunnel) b.tunnel = null;
       return b;
     }
@@ -274,8 +306,9 @@
       api('/' + line() + '/test', { method: 'POST', body: b }).then(function (r) {
         if (r.ok) {
           res.className = 'cx-res sp ok';
-          res.innerHTML = '✓ Connected' + (r.version ? ' · ' + esc(r.version.slice(0, 60)) : '') + (r.tableCount != null ? ' · ' + r.tableCount + ' tables' : '') +
-            (r.canWrite === true ? '<span class="w">This account can change data. Use one that can only read.</span>' : r.canWrite === null ? '<span class="w">Could not check whether this account is read-only.</span>' : '');
+          res.innerHTML = '✓ Connected' + (r.version ? ' · ' + esc(r.version.slice(0, 60)) : '') + (r.tableCount != null ? ' · ' + r.tableCount + ' tables' : '');
+          // 24 Dec: a test uses what is typed; Process View reads only what is saved
+          if (b.password || (b.tunnel && (b.tunnel.privateKey || b.tunnel.passphrase))) res.innerHTML += '<span class="w">Not saved yet: click Save so Process View can read with this password and key.</span>';
         } else { res.className = 'cx-res sp bad'; res.textContent = '✕ ' + r.error; }
       }).catch(function (e) { res.className = 'cx-res sp bad'; res.textContent = ''; showErr(e.message); })
         .then(function () { btn.disabled = false; });

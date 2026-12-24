@@ -41,10 +41,10 @@ export async function sendPasswordReset (central, { userPkey, customerPkey, sent
   if (!u.email_id) throw new AuthError('This user has no e-mail address. Add one first.')
   const token = newToken(rand ?? randomBytes(32))
   await central.query(
-    `UPDATE user_token SET revoked_at = NOW(3)
-      WHERE user_type = 'customer_user' AND user_id = ? AND purpose = 'password_reset' AND used_at IS NULL AND revoked_at IS NULL`, [u.pkey])
+    `UPDATE user_token SET revoked_on = NOW(3)
+      WHERE user_type = 'customer_user' AND user_pkey = ? AND purpose = 'password_reset' AND used_on IS NULL AND revoked_on IS NULL`, [u.pkey])
   await central.query(
-    `INSERT INTO user_token (purpose, user_type, user_id, token_hash, created_by_type, created_by, expires_at)
+    `INSERT INTO user_token (purpose, user_type, user_pkey, token_hash, created_by_type, created_by_pkey, expires_on)
      VALUES ('password_reset', 'customer_user', ?, ?, 'super_admin', ?, DATE_ADD(NOW(3), INTERVAL ? HOUR))`,
     [u.pkey, inviteTokenHash(token), sentBy, RESET_HOURS])
   const mail = resetMail({ firstName: u.first_name, lastName: u.last_name, userName: u.user_name, company: u.customer_name },
@@ -58,10 +58,10 @@ export async function sendPasswordReset (central, { userPkey, customerPkey, sent
 export async function findPasswordReset (central, token) {
   if (!TOKEN_RE.test(String(token ?? ''))) throw new AuthError(NOT_VALID)
   const [[r]] = await central.query(
-    `SELECT t.id AS token_id, u.pkey AS user_pkey, u.customer_pkey, u.user_name, u.first_name, u.last_name, c.name AS customer_name
-       FROM user_token t JOIN users u ON u.pkey = t.user_id JOIN customers c ON c.pkey = u.customer_pkey
+    `SELECT t.pkey AS token_id, u.pkey AS user_pkey, u.customer_pkey, u.user_name, u.first_name, u.last_name, c.name AS customer_name
+       FROM user_token t JOIN users u ON u.pkey = t.user_pkey JOIN customers c ON c.pkey = u.customer_pkey
       WHERE t.token_hash = ? AND t.purpose = 'password_reset' AND t.user_type = 'customer_user'
-        AND t.used_at IS NULL AND t.revoked_at IS NULL AND t.expires_at > NOW(3)
+        AND t.used_on IS NULL AND t.revoked_on IS NULL AND t.expires_on > NOW(3)
         AND u.deleted = 0 AND u.user_name IS NOT NULL AND c.deleted = 0`, [inviteTokenHash(token)])
   if (!r) throw new AuthError(NOT_VALID)
   return Object.freeze({
@@ -75,7 +75,7 @@ export async function acceptPasswordReset (central, token, body) {
   const reset = await findPasswordReset(central, token)
   const password = validateNewPassword({ password: body?.password, confirm: body?.confirm })
   const [claim] = await central.query(
-    'UPDATE user_token SET used_at = NOW(3) WHERE id = ? AND used_at IS NULL AND revoked_at IS NULL AND expires_at > NOW(3)',
+    'UPDATE user_token SET used_on = NOW(3) WHERE pkey = ? AND used_on IS NULL AND revoked_on IS NULL AND expires_on > NOW(3)',
     [reset.tokenId])
   if (claim.affectedRows !== 1) throw new AuthError(NOT_VALID)
   await central.query(

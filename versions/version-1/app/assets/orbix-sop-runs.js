@@ -104,6 +104,8 @@
   load();
   send();
   setInterval(function () { if (!document.hidden) load(); }, REFRESH_MS);
+  // MyOrbix 24 Dec: a save by anyone in the company is announced at once (assets/orbix-db-store.js)
+  window.addEventListener('orbix-db-change', function (e) { if ((e.detail && e.detail.path || '').indexOf('/api/sop-runs/') === 0) load(); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { load(); send(); } });
   window.addEventListener('online', send);
 })();

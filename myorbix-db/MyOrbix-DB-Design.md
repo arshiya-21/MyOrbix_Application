@@ -10,7 +10,7 @@ The super admin, customer and user tables follow the SandMan master application,
 | `<name>_sandman` | `<customername>_orbix` |
 | `/smsa` | `/mosa` |
 
-Each customer's own tables come from the Digital Loop application and are listed in `customer_orbix_schema.sql`.
+Central tables are defined in `schema/central-extra.sql`; each customer's own tables in `schema/customer-schema.sql`. The server keeps every database the same as its file (section 8).
 
 The flowcharts are written in Mermaid. They display on GitHub, and in VS Code with a Mermaid preview extension.
 
@@ -129,7 +129,16 @@ The database enforces both "only one" rules with generated columns and unique ke
 | `line_subscription` | `subscription_detail` | Start and end dates for one line |
 | `site_request` | `invite_requests` | Website requests: invite, demo, updates. Reference, status, admin note. Invites carry SandMan's `invite_requests` columns (`first_name`, `last_name`, `job_title` = designation, `department`, `source_of_info`, `company_phone`, `address_1`, `address_2`, `city`, `state`, `zip`, `country`, `additional_info`, `personal_invite`) plus `company_size`, `plants`, `process_type`, `current_systems`, `timeline`; one invite per e-mail (`invite_email`, 23 Dec, migrations/2026-12-23-invite-columns.sql). Demo answers in `details` (JSON). `action_token` (SHA-256 of the e-mail link code), `approved_full` (Full / Lite) |
 | `mail_outbox` | - | Every e-mail: to, subject, text and HTML body; `queued`, `sending`, `sent` or `failed`, with tries and last error |
-| `asset` | Digital Loop `asset` | The equipment drawing catalogue, shared by every customer |
+| `user_session` | - | One signed-in browser (only the SHA-256 of the cookie), how and when it ended |
+| `user_token` | - | Single-use e-mail links: invitations and password resets |
+| `login_history` | `audit_login` | Every sign-in attempt, with result, IP and browser |
+| `module_usage` | `audit_pages` | Every page opened: module, page, user, time |
+| `user_activity` | - | Changes made by customer admins and the super admin (the Audit Log) |
+| `equipment_symbol` | Digital Loop `asset` | The equipment drawings every customer's Studio offers, with their foundry processes (created by the server) |
+| `customer_process` | - | The foundry processes a customer runs (filters the Studio library) |
+| `library_section`, `library_video` | mpulse Library | Training videos every customer sees in Administration › Library (YouTube link or uploaded file) |
+
+All central tables use the same naming: key `pkey`, links `<table>_pkey`, times `*_on`. Customer databases use their own rule: key `id`, links `<table>_id`, times `*_at`. No customer table is kept in the central database.
 
 ### How the Central Tables Link
 
@@ -148,7 +157,7 @@ erDiagram
   site_request ||--o{ mail_outbox : "notifies"
 ```
 
-`super_admin_user` and `asset` stand alone.
+`super_admin_user`, `equipment_symbol` and the video library stand alone; sessions, sign-ins, page use and activity point at `users` / `super_admin_user` through `user_type` + `user_pkey`.
 
 ### Which Modules a Customer Gets
 
@@ -201,7 +210,7 @@ flowchart LR
 
 ## 6. Each Customer's Own Database `<customername>_orbix`
 
-Created by the super admin from the console, or with `tools/onboard-customer.js`. Its 34 tables are in `customer_orbix_schema.sql`.
+Created by the super admin from the console, or with `tools/onboard-customer.js`. Its tables are in `schema/customer-schema.sql`.
 
 | Group | Tables |
 |---|---|
@@ -264,7 +273,7 @@ The super admin dashboard counts a line as **Live** if it has a reading in the l
 ```mermaid
 flowchart TD
   A[Super admin: Add customer<br/>name, database name, first line, Lite/Full] --> B[orbix_dev.customers + customer_info]
-  B --> C[CREATE DATABASE name_orbix<br/>load customer_orbix_schema.sql]
+  B --> C[CREATE DATABASE name_orbix<br/>load schema/customer-schema.sql]
   C --> D[foundry_line in the new database<br/>+ customer_line copy in orbix_dev]
   D --> E[Save customers.db_properties<br/>url, username, password]
   E --> F[Create the customer admin<br/>users.is_admin = 1, customers.admin_pkey]
@@ -280,16 +289,11 @@ flowchart TD
 
 ## 8. Changing the Database Later
 
-- **Central changes:** add a file to `migrations/` and add the same change to `orbix_dev_central.sql`.
-- **Customer database changes:** run the file on every customer database with `node tools/migrate-customer-dbs.js migrations/<file>.sql <table.column>`. The second argument names a column, so customer databases that already have the change are skipped.
-- **Migrations so far:**
-  - `2026-12-21-customer-line`
-  - `-company-logo`
-  - `-users-roles`
-  - `-modules-subscriptions`
-  - `2026-12-22-design-per-line` (customer databases)
-  - `-site-requests`
-  - `2026-12-23-holidays` (customer databases), `2026-12-23-weekly-holiday`, `2026-12-23-invite-links`
+- **Two files, nothing else:** `schema/central-extra.sql` (central) and `schema/customer-schema.sql` (every customer database).
+- **At every server start** (`lib/central-setup.js` → `lib/schema-sync.js`) each database is compared with its file. If anything differs, a full backup is saved first (`lib/db-backup.js`, folder `orbix.db.backup_dir`); without a backup nothing is changed. Then missing tables, columns, indexes and foreign keys are added, changed columns altered, and columns and tables no longer in the file dropped. Existing rows are not touched. `INSERT` default rows run only when their table is created; `INSERT IGNORE` rows at every start.
+- **Renames** are named updates in `lib/schema-updates.js`, run before the comparison and recorded in each database's `schema_update` table, so each runs once.
+- **Quick restarts:** a database whose file has not changed since its last good check is skipped.
+- **By hand:** `npm run db:update` (same as a restart) or `npm run db:update -- --dry-run` (only lists the changes).
 
 ## 9. Passwords
 

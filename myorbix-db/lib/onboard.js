@@ -5,6 +5,9 @@
 import mysql from 'mysql2/promise'
 import { secureOptions } from './db.js'
 import { ensurePlant, insertLine } from './lines.js'
+import { CUSTOMER_UPDATES } from './schema-updates.js'
+import { updateDatabase } from './schema-sync.js'
+import { makeBackup } from './db-backup.js'
 
 export const DB_NAME_RE = /^[A-Za-z0-9_]{1,64}$/
 const MAX_NAME = 200
@@ -55,13 +58,15 @@ async function findOrCreateCustomer (conn, central, req, actor, log) {
   return res.insertId
 }
 
-async function createCustomerDb (conn, dbId, schemaSql, log) {
+async function createCustomerDb (conn, dbId, schemaSql, log, cfg) {
   await conn.query(`CREATE DATABASE IF NOT EXISTS ${dbId} DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`)
   await conn.query(`USE ${dbId}`)
   const count = async () => (await conn.query(
     'SELECT COUNT(*) AS n FROM information_schema.tables WHERE table_schema = DATABASE()'))[0][0].n
-  // customer-schema.sql has ALTER TABLE steps, so it runs only on an empty database
-  if (await count() === 0) await conn.query(schemaSql)
+  // the same check the server runs at every start: builds an empty database, completes a half-made one
+  const res = await updateDatabase(conn, { kind: 'customer', sql: schemaSql, updates: CUSTOMER_UPDATES, log, force: true, backup: makeBackup(cfg) })
+  if (res.refused) throw new Error(`database ${dbId}: ${res.refused}`)
+  if (res.failed.length) throw new Error(`database ${dbId} could not be completed: ${res.failed[0]}`)
   log(`database ${dbId} ready (${await count()} tables)`)
 }
 
@@ -83,7 +88,7 @@ export async function onboardCustomer (cfg, req, schemaSql, { actor = 'onboard-c
     const central = mysql.escapeId(cfg.centralDb)
     const dbId = mysql.escapeId(req.dbName)
     const customerPkey = await findOrCreateCustomer(conn, central, req, actor, log)
-    await createCustomerDb(conn, dbId, schemaSql, log)
+    await createCustomerDb(conn, dbId, schemaSql, log, cfg)
     await addLines(conn, req.name, req.lines, log)
     await conn.query(
       `UPDATE ${central}.customers SET db_properties = ?, last_updated_by = ? WHERE pkey = ?`,

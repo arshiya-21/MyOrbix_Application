@@ -8,7 +8,7 @@
 // by every screen on the same loop for a few seconds, so ten open screens cost one read of the plant database.
 import { readJson, sendJson } from './http-util.mjs'
 import { lineOf, validProcess } from '../../../myorbix-db/lib/loops.js'
-import { listConnections, getConnection, publicShape, recordTest } from '../../../myorbix-db/lib/connections.js'
+import { listConnections, getConnection, publicShape, recordTest, chosenTables, onlyChosen } from '../../../myorbix-db/lib/connections.js'
 import { testConnection } from '../../../myorbix-db/lib/db-connect.js'
 import { schemaOf, studioTables } from '../../../myorbix-db/lib/plant-reader.js'
 import { createLiveCache, readAll, SOURCE_PREFIX } from '../../../myorbix-db/lib/live-readings.js'
@@ -70,7 +70,9 @@ export function createLiveSourcesApi ({ central, customerPools, loopsApi, connec
       if (method !== 'GET') { sendJson(res, 405, { error: 'Not allowed.' }); return }
       try {
         const schema = await schemaOf(row, { allowLocal: allowLocal() }, { fresh: new URL(req.url, 'http://x').searchParams.has('fresh') })
-        sendJson(res, 200, { database: row.database_name, tables: studioTables(schema), more: schema.more })
+        // 24 Dec: only the tables the company admin ticked in Data Connection › Tables (none ticked = all)
+        const chosen = await chosenTables(pool, row)
+        sendJson(res, 200, { database: row.database_name, tables: onlyChosen(studioTables(schema), chosen), more: schema.more && !chosen.length, chosen: chosen.length })
       } catch (err) {
         sendJson(res, 422, { error: String(err.message || 'The tables could not be read.').slice(0, 400) })
       }
@@ -122,6 +124,27 @@ export function createLiveSourcesApi ({ central, customerPools, loopsApi, connec
     sendJson(res, 200, { ...payload, readings: count }, { 'Cache-Control': 'no-store' })
   }
 
+  /**
+   * The published version's readings, for the server's alert check (alerts-api.mjs): the same shared read as
+   * Process View, so screens and alerts together cost one read of the plant database.
+   * loop: { line_id, process_key, published_version_id }; layoutText: that version's layout, when already loaded.
+   */
+  async function publishedValues (customerPkey, loop, layoutText = null) {
+    const pool = await poolOf(customerPkey)
+    const loopKey = `${customerPkey}:${loop.line_id}:${loop.process_key}:pub`
+    const stamp = `v${loop.published_version_id}`
+    const readings = await live.readingsFor(loopKey, stamp, async () => {
+      if (layoutText != null) return layoutText
+      const [[x]] = await pool.query('SELECT layout FROM process_loop_version WHERE id = ?', [loop.published_version_id])
+      return x?.layout ?? null
+    })
+    const count = [...readings.values()].reduce((n, list) => n + list.length, 0)
+    if (!count) return { values: {}, errors: {}, sources: {}, readings: 0 }
+    const rows = await rowsOf(pool, customerPkey, loop.line_id)
+    const signature = stamp + '|' + [...readings.keys()].map((uid) => uid + (rows.get(uid)?.last_updated_on?.getTime?.() ?? '')).join(',')
+    return { ...(await live.valuesFor(loopKey, signature, () => readAll(readings, rows, { allowLocal: allowLocal() }))), readings: count }
+  }
+
   /** Handles /api/live-sources/... and /api/live/...; returns true when handled. */
   async function handle (req, res, path, method, user) {
     const s = SOURCES_RE.exec(path)
@@ -134,5 +157,5 @@ export function createLiveSourcesApi ({ central, customerPools, loopsApi, connec
     return true
   }
 
-  return { handle, forgetRows, forgetLive: () => live.forget(), log }
+  return { handle, forgetRows, forgetLive: () => live.forget(), publishedValues, log }
 }

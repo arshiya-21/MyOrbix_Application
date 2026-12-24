@@ -8,7 +8,8 @@
 //                without a super admin session -> /mosa/home
 //   /change-password  a user whose password was reset by the super admin must change it first
 //   /user/dashboard  the app shell (index.html) after sign-in, as SandMan; /index.html -> /user/dashboard
-// App pages (/user/dashboard, studio, plant, trace, mnt/) need a user session.
+//   /user/<module>/<page>  the same shell at each side-bar page's own address (it opens that page)
+// App pages (/user/..., studio, plant, trace, mnt/) need a user session.
 // Super admin console API: server/mosa-api.mjs.
 //
 // Run from versions/version-1:   node server/myorbix-server.mjs [port]
@@ -21,9 +22,12 @@ import { fileURLToPath } from 'node:url'
 import { loadConfig, parseProperties } from '../../../myorbix-db/lib/config.js'
 import { createCors, parseOrigins } from './cors.mjs'
 import { createCentralPool, createCustomerPools } from '../../../myorbix-db/lib/db.js'
-import { setUpCentralDb, readCentralSchema } from '../../../myorbix-db/lib/central-setup.js'
+import { updateAllDatabases, readCentralSchema } from '../../../myorbix-db/lib/central-setup.js'
 import { ensureEquipmentSymbols } from '../../../myorbix-db/lib/equipment-symbols.js'
 import { createSymbolsApi } from './symbols-api.mjs'
+import { createEquipmentApi } from './equipment-api.mjs'
+import { createVideoLibraryApi } from './video-library-api.mjs'
+import { ensureLibraryTables } from '../../../myorbix-db/lib/video-library.js'
 import { createDataSourcesApi } from './data-sources-api.mjs'
 import {
   AuthError, signInUser, signInSuperAdmin, validateNewPassword, changeOwnPassword
@@ -34,7 +38,11 @@ import { createAccessCache, modulesForPage, userPagesForPage, accessScript } fro
 import { createTeamApi, teamFor } from './team-api.mjs'
 import { createLoopsApi } from './loops-api.mjs'
 import { createConnectionsApi } from './connections-api.mjs'
+import { createLiveReload, liveReloadEnabled } from './live-reload.mjs'
 import { createLiveSourcesApi } from './live-sources-api.mjs'
+import { createAlertsApi } from './alerts-api.mjs'
+import { createStoreApi } from './store-api.mjs'
+import { createMaintMailApi } from './maint-mail-api.mjs'
 import { createSopRunsApi } from './sop-runs-api.mjs'
 import { forgetConnection, closeAll as closePlantPools } from '../../../myorbix-db/lib/plant-reader.js'
 import { loadSecretKey, seal as sealSecret, open as openSecret } from '../../../myorbix-db/lib/secret-box.js'
@@ -63,11 +71,14 @@ const USER_COOKIE = 'orbix_sid'
 const SA_COOKIE = 'JSESSIONID' // as SandMan's servlet session cookie
 const SA_IDLE_MS = 59 * 60 * 1000 // SandMan web.xml session-timeout 59
 const MOSA_START = '/mosa/admin/dashboard'
-const MOSA_PAGE_RE = /^\/mosa\/admin\/(?:dashboard|customers|customers\/\d{1,9}(?:\/(?:details|database|lines|modules|subscription|admin|users|activity))?|requests|lite_modules)\/?$/
+const MOSA_PAGE_RE = /^\/mosa\/admin\/(?:dashboard|customers|customers\/\d{1,9}(?:\/(?:details|database|lines|modules|subscription|admin|users|activity))?|requests|lite_modules|equipment|video_library)\/?$/
 const IDLE_MS = 8 * 60 * 60 * 1000 // 8 hours without use
 const REMEMBER_SEC = 30 * 24 * 60 * 60 // "Keep me signed in": cookie kept 30 days (kept across server restarts since 23 Dec)
 const USER_HOME = '/user/dashboard' // as SandMan: after sign-in users land on /user/dashboard
-const PROTECTED = [/^\/user\/dashboard$/, /^\/admin\.html$/, /^\/index\.html$/, /^\/studio\.html$/, /^\/plant\.html$/, /^\/trace\.html$/, /^\/mnt(\/|$)/]
+// 24 Dec: every side-bar page has its own address under /user/ (e.g. /user/asset-performance/maintenance/command-centre);
+// each one is the same app shell, which opens the page the address names (app/index.html, "every entry has its own address").
+const USER_PAGE_RE = /^\/user\/[a-z0-9-]{1,60}(?:\/[a-z0-9-]{1,60}){0,3}\/?$/
+const PROTECTED = [USER_PAGE_RE, /^\/admin\.html$/, /^\/index\.html$/, /^\/studio\.html$/, /^\/plant\.html$/, /^\/trace\.html$/, /^\/mnt(\/|$)/]
 const AUTH_SCRIPT = '<script src="/assets/auth-client.js"></script>'
 
 const cfg = loadConfig(join(DB_DIR, 'orbix-context.xml'), join(DB_DIR, 'orbix.properties'))
@@ -75,11 +86,14 @@ const cfg = loadConfig(join(DB_DIR, 'orbix-context.xml'), join(DB_DIR, 'orbix.pr
 const CORS_ORIGINS = [...new Set([PUBLIC_URL, `http://localhost:${PORT}`, `http://127.0.0.1:${PORT}`,
   ...parseOrigins(parseProperties(readFileSync(join(DB_DIR, 'orbix.properties'), 'utf8'))['orbix.cors.allowed_origins'])].map((o) => o.toLowerCase()))]
 const cors = createCors({ allowed: CORS_ORIGINS })
-// The central database, its tables and the demo account's tables (customer-schema.sql) are created here when missing.
-// Other customer databases are created when a customer is added.
+// 24 Dec: every database follows its schema file at each start: schema/central-extra.sql (central, created when
+// missing) and schema/customer-schema.sql (every customer's <name>_orbix). Change the file, restart, done.
+const schemaSql = await readFile(join(DB_ROOT, cfg.schemaFile), 'utf8')
 try {
-  const setup = await setUpCentralDb(cfg, await readCentralSchema(DB_ROOT), await readFile(join(DB_ROOT, cfg.schemaFile), 'utf8'))
-  process.stdout.write(`${new Date().toISOString()} central database ${cfg.centralDb}: ${setup.created ? 'created' : 'ready'} (${setup.tables} tables${setup.demoTablesAdded ? ', demo account tables added' : ''})\n`)
+  await updateAllDatabases(cfg, {
+    centralSql: await readCentralSchema(DB_ROOT), customerSql: schemaSql,
+    log: (m) => process.stdout.write(`${new Date().toISOString()} ${m}\n`)
+  })
 } catch (err) {
   process.stdout.write(`${new Date().toISOString()} central database ${cfg.centralDb}: could not be checked or created - ${err.message}. Sign-in and the console will not work until MySQL and the login in orbix.properties are right.\n`)
 }
@@ -94,6 +108,7 @@ try {
   const seed = JSON.parse(await readFile(join(DB_ROOT, 'schema', 'equipment-symbols.json'), 'utf8'))
   const sym = await ensureEquipmentSymbols(central, seed)
   process.stdout.write(`${new Date().toISOString()} equipment symbols: ${sym.total} (${sym.added} added)\n`)
+  await ensureLibraryTables(central) // video library (Others › Video Library)
 } catch (err) {
   process.stdout.write(`${new Date().toISOString()} equipment symbols: could not be checked - ${err.message}. Equipment pictures will not show.\n`)
 }
@@ -112,14 +127,19 @@ const TOO_MANY = 'Too many wrong sign-ins from this network. Wait 15 minutes and
 async function guarded (key, signIn) {
   try { return await signIn() } catch (err) { if (err instanceof AuthError) loginFails.fail(key); throw err }
 }
-const schemaSql = await readFile(join(DB_ROOT, cfg.schemaFile), 'utf8')
-
 const log = (msg) => process.stdout.write(`${new Date().toISOString()} ${msg}\n`)
+// 24 Dec: development only (not with NODE_ENV=production): saved changes in app/ show in open tabs without refreshing
+const liveReload = liveReloadEnabled() ? createLiveReload({ root: APP, log }) : null
+/** A page's HTML with the live-reload listener added, when live reload is on. */
+const live = (html) => (liveReload ? liveReload.inject(html) : html)
 const access = createAccessCache(central)
 const logoApi = createLogoApi({ central, access, log })
 const teamApi = createTeamApi({ central, userSessions, access, log, baseUrl: PUBLIC_URL, activity })
 const loopsApi = createLoopsApi({ central, customerPools, access, log })
 const symbolsApi = createSymbolsApi({ central, log })
+const equipmentApi = createEquipmentApi({ central, log })
+// Library videos uploaded by the super admin: kept on this server (git-ignored .runtime folder), at most 1 GB each.
+const videoLibraryApi = createVideoLibraryApi({ central, dir: join(RUNTIME_DIR, 'library-videos'), maxBytes: 1024 * 1024 * 1024, log })
 log(`data source passwords: ${secretKey ? 'encryption key loaded' : secretKeyProblem || 'no orbix.secret.key - run node tools/make-secret-key.js in myorbix-db'}`)
 const dataSourcesApi = createDataSourcesApi({ central, customerPools, rights: loopsApi.rights, secretKey, log })
 // A connection added, changed or deleted on Data Management > Data Connection: Process View sees it at once,
@@ -129,7 +149,11 @@ const connectionsApi = createConnectionsApi({
   onChange: (customerPkey, id) => { liveSourcesApi.forgetRows(customerPkey); forgetConnection(id).catch(() => {}) }
 })
 const liveSourcesApi = createLiveSourcesApi({ central, customerPools, loopsApi, connectionsApi, log })
+// 24 Dec: alerts of published loops, checked on the server and e-mailed by the loop's Plant & Configuration (alerts-api.mjs)
+const alertsApi = createAlertsApi({ central, customerPools, loopsApi, liveSourcesApi, log })
 const sopRunsApi = createSopRunsApi({ central, customerPools, loopsApi, log })
+const storeApi = createStoreApi({ central, customerPools, log })
+const maintMailApi = createMaintMailApi({ central, customerPools, storeApi, log })
 const adminApi = createAdminApi({ central, customerPools, access, log })
 const captcha = loadCaptchaConfig(join(DB_DIR, 'orbix.properties'))
 const LEAD_SCRIPT = leadScript(captcha)
@@ -189,6 +213,13 @@ async function sendFile (res, file, extraHeaders = {}) {
   if (res.orbixAnswered) return
   res.orbixAnswered = true
   const type = MIME[extname(file).toLowerCase()] ?? 'application/octet-stream'
+  // live reload: a page opened in the tab itself gets the listener (frames reload with the tab around them)
+  if (liveReload && /^text\/html/.test(type) && liveReload.isTopPage(res.req)) {
+    const html = await readFile(file, 'utf8')
+    res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...extraHeaders })
+    res.end(res.req.method === 'HEAD' ? undefined : live(html))
+    return
+  }
   const etag = etagOf(info)
   const textual = COMPRESSIBLE.test(type)
   const headers = { 'Content-Type': type, 'Cache-Control': 'no-cache', ETag: etag, 'X-Content-Type-Options': 'nosniff', ...(textual ? { Vary: 'Accept-Encoding' } : {}), ...extraHeaders }
@@ -212,7 +243,7 @@ async function sendFile (res, file, extraHeaders = {}) {
 async function sendLogin (res) {
   const html = await readFile(join(APP, 'login.html'), 'utf8')
   // no-store: Back to /home after sign-in asks the server again, which sends a signed-in user to the dashboard
-  send(res, 200, html.replace('</head>', `${AUTH_SCRIPT}\n</head>`), {
+  send(res, 200, live(html.replace('</head>', `${AUTH_SCRIPT}\n</head>`)), {
     'Content-Type': 'text/html; charset=utf-8', 'X-Frame-Options': 'DENY', 'Cache-Control': 'no-store'
   })
 }
@@ -220,7 +251,7 @@ async function sendLogin (res) {
 /** Landing, about and request pages, told where their forms send requests (window.ORBIX_LEAD_URL). */
 async function sendLeadPage (res, name) {
   const html = await readFile(join(APP, name), 'utf8')
-  send(res, 200, html.replace('</head>', `${LEAD_SCRIPT}\n</head>`), {
+  send(res, 200, live(html.replace('</head>', `${LEAD_SCRIPT}\n</head>`)), {
     'Content-Type': 'text/html; charset=utf-8', 'X-Frame-Options': 'SAMEORIGIN'
   })
 }
@@ -251,12 +282,18 @@ const publicUser = (u) => ({
 
 /** The app shell, with the customer's modules and subscription warnings handed to it. */
 async function sendApp (res, user) {
-  const [html, acc, team, lines] = await Promise.all([
-    readFile(join(APP, 'index.html'), 'utf8'), access.get(user.customerPkey), teamFor(central, access, user), listLines(central, user.customerPkey)
+  const [html, acc, team, lines, stored] = await Promise.all([
+    readFile(join(APP, 'index.html'), 'utf8'), access.get(user.customerPkey), teamFor(central, access, user), listLines(central, user.customerPkey),
+    storeApi.dataFor(user.customerPkey).catch((e) => { log(`customer ${user.customerPkey}: stored page data not read: ${e.message}`); return null })
   ])
-  // <base href="/">: the shell's relative links (assets/, studio.html, mnt/...) keep working at /user/dashboard
-  const page = html.replace('<head>', '<head>\n<base href="/">').replace('</head>', `${accessScript(acc, user, team, lines)}\n</head>`)
-  send(res, 200, page, {
+  // <base href="/">: the shell's relative links (assets/, studio.html, mnt/...) keep working at /user/dashboard.
+  // ORBIX_STORE: the customer's saved page data (Maintenance, master data, KPI, ...) from the database; the first
+  // script of the page (assets/orbix-db-store.js) puts it where the screens read it, before any screen starts.
+  const storeJson = JSON.stringify({ c: user.customerPkey, ok: stored != null, data: stored || {} }).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, (c) => (c === '\u2028' ? '\\u2028' : '\\u2029'))
+  const page = html
+    .replace('<head>', () => `<head>\n<base href="/">\n<script>window.ORBIX_STORE=${storeJson}</script>\n<script src="/assets/orbix-db-store.js?v=20261224"></script>`)
+    .replace('</head>', `${accessScript(acc, user, team, lines)}\n</head>`)
+  send(res, 200, live(page), {
     'Content-Type': 'text/html; charset=utf-8', 'X-Frame-Options': 'SAMEORIGIN', 'Cache-Control': 'no-store'
   })
 }
@@ -298,7 +335,14 @@ async function route (req, res) {
   const url = new URL(req.url, 'http://localhost')
   const path = url.pathname
   const method = req.method
+  // live updates: any change a signed-in user saves through the API is announced to the company's open pages
+  // (/api/store/events), so the screens that show it reload it at once instead of on their next timer
+  if (method !== 'GET' && method !== 'HEAD' && path.startsWith('/api/') && !path.startsWith('/api/store') && !/^\/api\/(login|logout|change-password)$/.test(path)) {
+    const u = userOf(req).user
+    if (u) res.on('finish', () => { if (res.statusCode < 300) storeApi.broadcast(u.customerPkey, { t: 'api', path }) })
+  }
 
+  if (liveReload && method === 'GET' && liveReload.handle(req, res, path)) return
   if (path === '/' && method === 'GET') return sendLeadPage(res, 'landing.html')
   if (method === 'GET' && LEAD_PAGES.includes(path.slice(1)) && path !== '/landing.html') return sendLeadPage(res, path.slice(1))
   if (await requestsApi.handlePublic(req, res, path, method)) return
@@ -332,12 +376,28 @@ async function route (req, res) {
 
   if (path === '/api/studio-context.js' && method === 'GET') {
     // read by studio.html before its own scripts: customer, MPM Demo or not, lines, chosen line, edit right
-    return send(res, 200, await loopsApi.studioContext(userOf(req).user), { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' })
+    // 24 Dec: the super admin (no customer sign-in) opens the Studio only as the equipment designer (Others › Equipment)
+    const ctxUser = userOf(req).user
+    const editor = !ctxUser && adminOf(req).admin ? 'window.ORBIX_EQ_EDITOR=true;' : ''
+    return send(res, 200, (await loopsApi.studioContext(ctxUser)) + editor, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' })
   }
 
   if (path === '/mosa' || path === '/mosa/') return redirect(res, '/mosa/home')
   if (path === '/mosa/home' && method === 'GET') return adminOf(req).admin ? redirect(res, MOSA_START) : sendConsole(res)
   if (path === '/mosa/admin' || path === '/mosa/admin/') return redirect(res, adminOf(req).admin ? MOSA_START : '/mosa/home')
+  // 24 Dec: the equipment designer (Others › Equipment › New equipment / Make a copy / Edit) is the Studio served under
+  // /mosa/, where the super admin's sign-in cookie (path /mosa) is sent. At /studio.html the cookie was missing, so the
+  // frame was sent to the sign-in page, which refuses to be framed (Chrome showed a broken page).
+  if (method === 'GET' && path === '/mosa/studio.html') {
+    if (!adminOf(req).admin) return redirect(res, '/mosa/home')
+    const html = await readFile(join(APP, 'studio.html'), 'utf8')
+    const page = html.replace('<head>', '<head>\n<base href="/">').replace('src="/api/studio-context.js"', 'src="/mosa/studio-context.js"')
+    return send(res, 200, page, { 'Content-Type': 'text/html; charset=utf-8', 'X-Frame-Options': 'SAMEORIGIN', 'Cache-Control': 'no-store' })
+  }
+  if (method === 'GET' && path === '/mosa/studio-context.js') {
+    if (!adminOf(req).admin) return send(res, 401, '/* sign in as the super admin */', { 'Content-Type': 'text/javascript; charset=utf-8' })
+    return send(res, 200, (await loopsApi.studioContext(null)) + 'window.ORBIX_EQ_EDITOR=true;', { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' })
+  }
   if (method === 'GET' && MOSA_PAGE_RE.test(path)) return adminOf(req).admin ? sendConsole(res) : redirect(res, '/mosa/home')
   if (path === '/mosa/api/login' && method === 'POST') return adminLogin(req, res)
   if (path.startsWith('/mosa/api/')) {
@@ -349,6 +409,8 @@ async function route (req, res) {
     if (!admin) return json(res, 401, { error: 'Sign in as the super admin first.' })
     if (path === '/mosa/api/me' && method === 'GET') return json(res, 200, { admin: { userName: admin.userName, name: admin.name } })
     if (await requestsApi.handleConsole(req, res, path, method, url, admin)) return
+    if (await equipmentApi.forAdmin(req, res, path, method, admin)) return
+    if (await videoLibraryApi.forAdmin(req, res, path, method, admin)) return
     if (await mosaApi(req, res, path, method, admin)) return
     return json(res, 404, { error: 'Not found.' })
   }
@@ -359,12 +421,19 @@ async function route (req, res) {
   if (await dataSourcesApi(req, res, path, method, userOf(req).user)) return
   if (await connectionsApi.handle(req, res, path, method, userOf(req).user)) return
   if (await liveSourcesApi.handle(req, res, path, method, userOf(req).user)) return
+  if (await alertsApi.handle(req, res, path, method, userOf(req).user)) return
   if (await sopRunsApi.handle(req, res, path, method, userOf(req).user)) return
+  if (await storeApi.handle(req, res, path, method, userOf(req).user)) return
+  if (await maintMailApi.handle(req, res, path, method, userOf(req).user)) return
   if (await adminApi(req, res, path, method, url, userOf(req).user)) return
+  if (await equipmentApi.forUser(req, res, path, method, url, userOf(req).user)) return
+  if (await videoLibraryApi.forViewer(req, res, path, method, userOf(req).user || adminOf(req).admin)) return
   if (method !== 'GET' && method !== 'HEAD') return send(res, 405, 'Method not allowed')
   if (PROTECTED.some((re) => re.test(path))) {
     const { user } = userOf(req)
     const next = encodeURIComponent(path.replace(/^\//, ''))
+    // 24 Dec: the super admin may open the Studio itself, as the equipment designer (nothing of a customer in it)
+    if (!user && path === '/studio.html' && adminOf(req).admin) return sendFile(res, join(APP, 'studio.html'))
     if (!user) return redirect(res, `/home?next=${next}`)
     if (user.mustChangePassword) return redirect(res, `/change-password?next=${next}`)
     const need = modulesForPage(path)
@@ -379,7 +448,7 @@ async function route (req, res) {
       }
     }
     if (path === '/index.html') return redirect(res, USER_HOME + url.search)
-    if (path === USER_HOME) return sendApp(res, user)
+    if (USER_PAGE_RE.test(path)) return sendApp(res, user)
   }
   const file = safeFilePath(APP, path)
   if (!file) return send(res, 400, 'Bad path')
@@ -427,8 +496,11 @@ async function startMail () {
   mailWorker.kick()
 }
 startMail().catch((err) => log(`mail: not started - ${err.message}`))
+alertsApi.start()
+maintMailApi.start()
 
 const shutdown = () => { userSessions.flush(); saSessions.flush(); closeServer() }
-const closeServer = () => server.close(async () => { mailWorker?.stop(); await closePlantPools(); await central.end(); await customerPools.closeAll(); process.exit(0) })
+// open live-update streams are ended first, or server.close would wait for them
+const closeServer = () => { storeApi.stop(); server.close(async () => { mailWorker?.stop(); alertsApi.stop(); maintMailApi.stop(); await closePlantPools(); await central.end(); await customerPools.closeAll(); process.exit(0) }) }
 process.on('SIGINT', shutdown)
 process.on('SIGTERM', shutdown)

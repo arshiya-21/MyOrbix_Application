@@ -66,9 +66,16 @@ Each customer's own database (`<customername>_orbix`) has its own address and lo
    npm install
    ```
 
-2. **The central database is created automatically.** When the server starts and the database named in `orbix.db.central` does not exist (or has no tables), the server creates it with its 19 tables from `myorbix-db/orbix_dev_central.sql` and `myorbix-db/schema/central-extra.sql`, plus the 56 tables of `myorbix-db/schema/customer-schema.sql` for the demo account (75 in all, as SandMan's master database). If the central database is there but has none of the demo tables, they are added. A database that already has tables is left as it is. Each customer's own database (56 tables, from `myorbix-db/schema/customer-schema.sql`) is created automatically when the customer is added in the super admin console, with one plant and its first line. The server prints `central database <name>: created (...)` or `ready (...)` at start-up.
+2. **The databases create and update themselves.** Two files define every table:
 
-   Each customer's own tables are in `myorbix-db/schema/customer-schema.sql`.
+   | File | Database |
+   |---|---|
+   | `myorbix-db/schema/central-extra.sql` | the central database (`orbix.db.central`): super admin, customers, users, sign-ins, activity, equipment and video libraries (22 tables) |
+   | `myorbix-db/schema/customer-schema.sql` | every customer's own database `<name>_orbix`, the same for all (60 tables) |
+
+   At every start the server creates the central database if it is missing, then compares the central database and every customer database with its file. When something differs it **first saves a full backup** of that database (mysqldump, into `orbix.db.backup_dir`, default `db-backups/`; the newest 20 per database are kept) and only then brings it up to date: missing tables (with their default rows), columns, indexes and foreign keys are added, columns whose type, NULL, default or comment changed are altered, and columns and tables no longer in the file are dropped. If the backup fails, that database is not changed at all. Rows of existing tables are never changed. The log shows one line per database (`up to date`, `matches the schema file`, or the changes made); a step that fails is logged and tried again at the next start. A new customer's database is built from `customer-schema.sql` when the super admin creates it.
+
+   **To change the database:** edit the file and restart the server. To rename a table or column, also add a named update at the end of the list in `myorbix-db/lib/schema-updates.js`, so the data moves (from the file alone a rename is "drop the old column, add an empty new one"). To see what a change will do first: `cd myorbix-db` then `npm run db:update -- --dry-run`.
 
 3. **Give the MySQL user its rights** (once, as root). Replace the password:
 

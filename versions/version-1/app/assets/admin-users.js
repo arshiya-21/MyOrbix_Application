@@ -13,12 +13,17 @@
     ['Digital Twin', [['twin', 'Digital Twin', 'Factory View, Process View, Material Flow']]],
     ['Asset Performance · Maintenance', [['dash', 'Command Centre'], ['eq', 'Equipment'], ['wos', 'Work Orders'], ['plans', 'Maintenance Plan'], ['stock', 'Inventory']]],
     ['Data Management', [['io', 'Data Sources & Data Integration'], ['masters', 'Master Data']]],
-    ['Administration', [['admin', 'Administration', 'Users, roles, alerts, holidays, settings, audit log']]]
+    ['Administration', [['admin', 'Administration', 'Users, roles, alerts, holidays, settings, audit log'], ['library', 'Library', 'Training videos from MyOrbix']]]
   ];
 
   function load() {
     return A.api('GET', '/api/team').then(function (t) { team = t; return t; });
   }
+  // MyOrbix 24 Dec: a save by anyone in the company is announced at once (assets/orbix-db-store.js)
+  window.addEventListener('orbix-db-change', function (e) {
+    if ((e.detail && e.detail.path || '').indexOf('/api/team') !== 0 || editing || document.querySelector('dialog[open]')) return;
+    load().then(function () { try { drawUsers(); } catch (x) { /* page not drawn yet */ } }).catch(function () {});
+  });
   function userOf(pkey) { return (team.users || []).filter(function (u) { return u.pkey === pkey; })[0] || null; }
   function roleOf(pkey) { return (team.roles || []).filter(function (r) { return r.pkey === pkey; })[0] || null; }
 

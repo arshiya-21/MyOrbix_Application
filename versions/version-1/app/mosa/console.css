@@ -256,3 +256,50 @@ td.nowrap{white-space:nowrap}
 .asearch{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 16px}
 .asearch label{font-weight:600}
 .asearch input{flex:1 1 320px;max-width:560px}
+/* 24 Dec: Others › Equipment and Others › Video Library */
+.eq-head{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}.eq-head>div:first-child{flex:1;min-width:320px}
+.eq-acts{display:flex;gap:8px;flex-wrap:wrap}
+.eq-filters{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px}.eq-filters input{max-width:340px}.eq-filters select{width:auto;min-width:180px}
+.eq-tbl td{vertical-align:middle}.eq-tbl .eq-pic{width:64px;height:48px;object-fit:contain;display:block;background:#FAFAF7;border:1px solid #EEEEE8;border-radius:6px}
+.eq-tbl td.eq-name b{display:block}.eq-tbl td.eq-name small{color:var(--mu);font-family:var(--fm);font-size:12px}
+.eq-procs{display:flex;flex-wrap:wrap;gap:4px 10px;max-width:520px}.eq-procs label{display:inline-flex;align-items:center;gap:5px;font-weight:500;font-size:12.5px;margin:0;white-space:nowrap;cursor:pointer}
+.eq-procs input{width:auto;height:auto;margin:0}.eq-procs label.all{font-weight:700}
+.eq-tbl td.eq-act{white-space:nowrap;text-align:right}.eq-tbl td.eq-act .btn+.btn{margin-left:6px}
+.eq-tbl tr.off td:not(.eq-act){opacity:.55}
+.switch{display:inline-flex;align-items:center;gap:6px;font-weight:500;font-size:13px;margin:0;cursor:pointer}.switch input{width:auto;height:auto;margin:0}
+.eq-ed{position:fixed;inset:0;z-index:300;background:transparent}
+.eq-ed iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;color-scheme:light;visibility:hidden}
+.eq-ed.ready iframe{visibility:visible}
+/* 24 Dec: the designer is a popup over this page; until it is ready a small card says it is opening */
+.eq-ed:not(.ready){background:rgba(16,24,40,.45)}
+.eq-ed-wait{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:10px;padding:22px 28px;background:#fff;border-radius:12px;box-shadow:0 20px 50px rgba(16,24,40,.25);font-size:14px}
+.eq-ed.ready .eq-ed-wait{display:none}
+.vl-cols{display:grid;grid-template-columns:minmax(240px,1fr) minmax(0,3fr);gap:22px}.vl-col h4{margin:0 0 10px;font-size:14px}
+.vl-vhead{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px}.vl-vhead h4{margin:0}
+.vl-sec{display:flex;align-items:center;gap:6px;padding:8px 10px;border:1px solid #EEEEE8;border-radius:6px;margin:0 0 6px;background:#fff}
+.vl-sec b{flex:1;font-weight:600;font-size:14px}.vl-sec span{color:var(--mu);font-size:12px}
+.vl-inline{display:flex;gap:6px;margin-top:10px}.vl-inline input{height:32px}
+.vl-fbtns{display:flex;gap:8px;margin-top:16px}
+.proc-list{display:flex;flex-wrap:wrap;gap:8px 18px}.proc-list label{display:inline-flex;align-items:center;gap:6px;font-weight:500;margin:0;cursor:pointer}.proc-list input{width:auto;height:auto;margin:0}
+@media (max-width:900px){.vl-cols{grid-template-columns:1fr}}
+
+/* 24 Dec: Equipment library rows: Process and Customers dropdowns of tick boxes, Category dropdown */
+.ms-btn{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;min-width:170px;max-width:240px;height:36px;padding:0 10px;border:1px solid var(--ln);border-radius:8px;background:#fff;font:inherit;font-size:13px;color:inherit;cursor:pointer;text-align:left}
+.ms-btn:hover{border-color:#B9BDB0}.ms-btn[aria-expanded="true"]{border-color:#5F7B17;box-shadow:0 0 0 3px rgba(95,123,23,.15)}
+.ms-btn .ms-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ms-btn .ms-c{color:var(--mu);font-size:11px;flex:none}
+.ms-pop{position:fixed;z-index:400;min-width:220px;max-height:320px;overflow:auto;background:#fff;border:1px solid var(--ln);border-radius:10px;box-shadow:0 12px 32px rgba(16,24,40,.18);padding:6px}
+.ms-pop label{display:flex;align-items:center;gap:8px;padding:7px 8px;margin:0;border-radius:6px;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap}
+.ms-pop label:hover{background:#F6F7F2}.ms-pop label.all{font-weight:700;border-bottom:1px solid var(--ln);border-radius:6px 6px 0 0;margin-bottom:4px}
+.ms-pop input{width:16px;height:16px;margin:0;accent-color:#5F7B17}
+.eq-tbl select.eq-cat{width:auto;min-width:160px;max-width:220px;height:36px;font-size:13px}
+.eq-filters select#eqPr,.eq-filters select#eqCat{min-width:170px}
+
+/* 24 Dec: Equipment library levels: processes, a process's categories, the equipment list */
+.eq-crumb{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:14px}.eq-crumb .sep{color:var(--mu)}
+.eq-crumb .lnk{border:0;background:none;padding:0;font:inherit;color:#3F5410;font-weight:600;cursor:pointer;text-decoration:underline}
+.eq-ptbl td{padding-top:12px;padding-bottom:12px}.eq-ptbl td.eq-name small{font-family:inherit}
+.eq-ptbl td.eq-act .btn+.btn{margin-left:8px}
+.act svg{display:block;transition:transform .12s}.act:hover svg{transform:scale(1.15)}
+table.sgrid.eq-ptbl td.eq-name b{display:block}table.sgrid.eq-ptbl td.eq-name small{color:var(--mu);font-size:12px}
+.eq-pform{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:12px 14px;border:1px solid var(--ln);border-radius:8px;background:#FAFAF7}
+.eq-pform label{font-weight:700;margin:0}.eq-pform input{width:260px;max-width:100%;margin:0}

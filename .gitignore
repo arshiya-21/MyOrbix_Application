@@ -64,3 +64,6 @@ myorbix-db/test/
 
 # Sign-in sessions kept between server restarts (encrypted)
 versions/version-1/.runtime/
+
+# Database backups taken by the server before it changes a database
+db-backups/

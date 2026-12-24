@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script src="/assets/orbix-db-store.js?v=20261224"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MyOrbix Maintenance</title>
@@ -144,7 +145,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .wp{display:flex;flex-direction:column;gap:2px;flex:none}.wp>span{font-size:13px;font-weight:600;color:var(--mut);letter-spacing:.02em}.wp .i{width:170px}
 .jx-bar:has(.wp){align-items:flex-end;flex-wrap:wrap}.wp-c{display:flex;align-items:center;gap:6px;flex:none}.wp-c>.dp-w,.wp-c>.i{width:165px!important;flex:none!important}.wp-c>span{color:var(--mut)}
 </style>
-<style>.dnw{display:flex;align-items:center;gap:28px}.dnw .dn{flex:none}.dnw .dnt{flex:1}.dn-n{font:600 26px Inter,sans-serif;fill:#18212B}.dn-l{font:500 13px Inter,sans-serif;fill:#667085}.dnc{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid #EAECF0;color:#344054;font-size:14px}.dnc i{width:10px;height:10px;display:inline-block}.dnc b{margin-left:auto;font-weight:600}@media(max-width:700px){.dnw{flex-direction:column;align-items:stretch}.dnw .dn{align-self:center}}</style><link rel="stylesheet" href="../assets/frutiger.css">
+<style>.dnw{display:flex;align-items:center;gap:28px}.dnw .dn{flex:none}.dnw .dnt{flex:1}.dn-n{font:600 26px Inter,sans-serif;fill:#18212B}.dn-l{font:500 13px Inter,sans-serif;fill:#667085}.dnc{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid #EAECF0;color:#344054;font-size:14px}.dnc i{width:10px;height:10px;display:inline-block}.dnc b{margin-left:auto;font-weight:600}@media(max-width:700px){.dnw{flex-direction:column;align-items:stretch}.dnw .dn{align-self:center}}</style><link rel="stylesheet" href="../assets/frutiger.css"><link rel="stylesheet" href="../assets/scrollbar.css">
 <style id="dl-table-head">
 /* Digital Loop: Role & access — just the tick box and its name, no box or green background */
 .rc-o,.rc-o.on{border:0!important;background:none!important;padding:6px 2px!important;margin-bottom:2px!important}
@@ -1035,7 +1036,7 @@ if (!S.teams){ const byN = n => (S.users.find(u=>u.name===n)||{}).id; const lead
 const RC_GROUPS=[['Digital Twin',[['twin','Digital Twin · Factory View, Process View, Material Flow']]],
   ['Asset Performance · Maintenance',[['dash','Command Centre'],['eq','Equipment'],['wos','Work Orders'],['plans','Maintenance Plan'],['stock','Inventory']]],
   ['Data Management',[['io','Data Sources & Data Integration'],['masters','Master Data']]],
-  ['Administration',[['admin','Administration · users, roles, alerts, settings, audit log']]]];
+  ['Administration',[['admin','Administration · users, roles, alerts, settings, audit log'],['library','Library · training videos from MyOrbix']]]];
 const RC_MODS=RC_GROUPS.reduce((a,g)=>a.concat(g[1]),[]);
 const RC_TWIN=['Maintenance Manager','Maintenance Engineer','Plant Manager','Production Manager'];
 const RC_ACTS=[['eq','Register equipment & PM plans'],['stage0','Release work orders'],['stage1','Material check'],['stock','Update stock & materials'],['approve','Approve plans & work orders'],['assign','Assign technicians'],['close','Review & close'],['work','Work on assigned jobs'],['meter','Update running hours'],['admin','Manage master data']];
@@ -1055,9 +1056,13 @@ ROLES.splice(0, ROLES.length, ...S.roleCfg.map(r=>r.name));
 const OXT = window.OX_TEAM && window.OX_TEAM.on ? window.OX_TEAM : null;
 if (OXT){ OXT.apply(S); ROLES.splice(0, ROLES.length, ...S.roleCfg.map(r=>r.name)); save(); }
 if (S.events && !S.events.some(e=>e.k==='resched')) S.events.push({k:'resched',name:'Work order rescheduled',to:['Maintenance Manager','Supervisor'],mails:[]});
-if (S.events){ const old=S.events.find(e=>e.k==='npd'); S.events=S.events.filter(e=>e.k!=='npd');
+if (S.events){ const old=S.events.find(e=>e.k==='npd');
   if (S.comm && !S.comm.some(c=>c.k==='npd')) S.comm.push({k:'npd',name:'NPD announcement',txt:'No Production Day: date, area and reason',to:old?old.to:['Plant Manager','Production Manager','Maintenance Manager'],mails:old?old.mails||[]:[],dept:false,on:true},
     {k:'npdplan',name:'NPD maintenance plan',off:2,txt:'Machines under maintenance on the NPD, work and stop hours',to:old?old.to:['Plant Manager','Production Manager','Maintenance Manager'],mails:old?old.mails||[]:[],dept:false,on:true}); }
+/* MyOrbix 24 Dec, as Digital Loop: Initial notice and NPD announcement are Maintenance email alerts (Plant communication is not offered) */
+if (S.events){ const C=S.comm||[], mv=(k,name,to)=>{ if(S.events.some(e=>e.k===k)) return; const c=C.find(x=>x.k===k)||{};
+    S.events.push(Object.assign({k,name,to:(c.to||to).slice(),mails:(c.mails||[]).slice(),on:c.on!==false},c.off!=null?{off:+c.off}:{})) };
+  mv('d7','Initial notice',['Plant Manager','Production Manager']); mv('npd','NPD announcement',['Plant Manager','Production Manager','Maintenance Manager']); save(); }
 /* jobs already approved with a machine stop were agreed with production */
 S.wos.filter(w=>w.stop && ['assigned','progress','validation','closed'].includes(w.stage) && !w.stopOk).forEach(w=>{ w.stopOk = {by:'Production Manager', date:w.sched||w.due}; });
 /* stock used by earlier closed jobs is already posted in SAP */
@@ -1391,8 +1396,22 @@ $('#who').onchange = e => { ME = e.target.value; try { localStorage.setItem(KEY+
 /* 11 Dec: SOP files are kept in this browser (IndexedDB) for the demo. [backend] In MyOrbix they go to the document server. */
 const fsz = n => !n ? '' : n < 1024*1024 ? Math.max(1,Math.round(n/1024))+' KB' : (n/1024/1024).toFixed(1)+' MB';
 const idb = () => new Promise((ok,no)=>{ const r = indexedDB.open('orbix-mnt-files',1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
-const idbPut = (k,v) => idb().then(db=>new Promise((ok,no)=>{ const t = db.transaction('f','readwrite'); t.objectStore('f').put(v,k); t.oncomplete = () => ok(); t.onerror = () => no(t.error); }));
-const idbGet = k => idb().then(db=>new Promise((ok,no)=>{ const q = db.transaction('f').objectStore('f').get(k); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }));
+const idbPutLocal = (k,v) => idb().then(db=>new Promise((ok,no)=>{ const t = db.transaction('f','readwrite'); t.objectStore('f').put(v,k); t.oncomplete = () => ok(); t.onerror = () => no(t.error); }));
+const idbGetLocal = k => idb().then(db=>new Promise((ok,no)=>{ const q = db.transaction('f').objectStore('f').get(k); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }));
+/* MyOrbix 24 Dec: a signed-in company's files are kept in its database (/api/store-files, table app_file). A file this
+   browser kept before is sent up the first time it is opened. */
+const srvPut = (k,v) => fetch('/api/store-files/'+encodeURIComponent(k), { method:'POST', credentials:'same-origin',
+  headers:{ 'Content-Type':'application/octet-stream', 'X-File-Type':(v&&v.type)||'application/octet-stream', 'X-File-Name':encodeURIComponent((v&&v.name)||k) }, body:v })
+  .then(r => { if (!r.ok) return r.json().catch(()=>({})).then(j => { throw new Error(j.error || ('HTTP '+r.status)); }); });
+const idbPut = (k,v) => OXR ? srvPut(k,v) : idbPutLocal(k,v);
+const idbGet = async k => {
+  if (!OXR) return idbGetLocal(k);
+  const r = await fetch('/api/store-files/'+encodeURIComponent(k), { credentials:'same-origin' }).catch(()=>null);
+  if (r && r.ok) return r.blob();
+  const old = await idbGetLocal(k).catch(()=>null);
+  if (old) srvPut(k, old).catch(()=>{});
+  return old;
+};
 const findDoc = id => { for (const x of [...S.plans, ...S.wos, ...(typeof PF!=='undefined'&&PF?[PF]:[])]){ const d = x && x.sop && (x.sop.docs||[]).find(y=>y.id===id); if (d) return d; } return null; };
 const loadLib = (src, name) => window[name] ? Promise.resolve(window[name]) : new Promise((ok,no)=>{ const sc = document.createElement('script'); sc.src = src; sc.onload = () => ok(window[name]); sc.onerror = () => no(new Error('Could not load '+src)); document.head.appendChild(sc); });
 async function docView(d){
@@ -2798,7 +2817,7 @@ VIEWS.users = () => {
   const only = USR_ONLY[document.documentElement.dataset.onlyTab] ? document.documentElement.dataset.onlyTab : '';
   if (only) SUBT.usr = only;
   const tab = only || SUBT.usr || 'users';
-  const tabs = [['users','Users'],['roles','Role configuration'],['events','Event alerts'],['comm','Plant communication'],['log','Email log ('+S.log.length+')']];
+  const tabs = [['users','Users'],['roles','Role configuration'],['events','Event alerts'],['log','Email log ('+S.log.length+')']];
   if (only) return `<div class="ph"><div><h1>${USR_ONLY[only][0]}</h1><p>${USR_ONLY[only][1]}</p></div><div class="acts">${tab==='users'&&can('admin')?'<button class="btn p" id="uAdd">Add user</button>':''}</div></div>${UTV[tab]()}`;
   return `<div class="ph"><div><h1>Users & alerts</h1><p>One user list for maintenance. Each person's role decides what they can do and which emails they receive.</p></div><div class="acts">${tab==='users'&&can('admin')?'<button class="btn p" id="uAdd">Add user</button>':''}${can('admin')?'<button class="btn" id="uReset">Reset sample data</button>':''}</div></div>
   <div class="tabs">${tabs.map(([k,l])=>`<button data-ut="${k}" class="${tab===k?'on':''}">${l}</button>`).join('')}</div>${UTV[tab]()}`;

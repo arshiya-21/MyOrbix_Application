@@ -49,7 +49,7 @@
   ].join('\n');
 
   var dlg = null;
-  function changePassword() { location.href = '/change-password?change=1&next=user/dashboard'; }
+  function changePassword() { location.href = '/change-password?change=1&next=' + encodeURIComponent(/^\/user\//.test(location.pathname) ? location.pathname.slice(1) : 'user/dashboard'); }
   function openProfile() {
     if (!dlg) {
       dlg = el('dialog', 'ra-dlg');

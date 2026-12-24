@@ -726,7 +726,9 @@
   window.oxTraceResetDots = () => { POS = {}; savePos(); paint(); };
   document.addEventListener('pointerdown', e => { if (e.target.closest && (e.target.closest('#trcPop') || e.target.closest('#trcCfg') || e.target.closest('.trc-m') || e.target.closest('.trc-l'))) return; closePop(); const c = document.getElementById('trcCfg'); if (c) c.remove(); if (ADJ && !(e.target.closest && e.target.closest('.trc-l.adj'))) { ADJ = null; paint(); } });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { closePop(); const f = document.getElementById('trcFull'); if (f) f.remove(); } });
-  setInterval(() => { if (!document.hidden) paint(); }, 1000);
+  // MyOrbix 24 Dec: not while the shell rests the Studio (Factory View in front of it); the shell redraws on return
+  setInterval(() => { if (!document.hidden && !document.documentElement.classList.contains('ox-rest')) paint(); }, 1000);
+  window.oxTracePaint = () => { try { paint(); } catch (e) { /* not ready */ } };
   window.addEventListener('storage', e => { if (e.key === 'oxTraceVis') paint(); if (e.key === TKEY) { stT = 0; stRaw = null; paint(); } });
   setTimeout(paint, 800);
 })();

@@ -166,7 +166,8 @@
 
   /* ---------- 2. production booking -> records; run to "now" ---------- */
   var MIN = 60000;
-  var BK = window.ORBIX_BOOKING || null; // real plant booking + mixer cycle log, when loaded
+  // the bundled booking (assets/orbix-booking.js) is a sample: a signed-in company's loop never uses it (MyOrbix 24 Dec)
+  var BK = (typeof ORBIX_REAL === 'string' && ORBIX_REAL) ? null : (window.ORBIX_BOOKING || null);
   FL.booking = !!BK;
   if (BK) { FL.bkLast = Math.max.apply(null, BK.runs.map(function (r) { return r[3]; })); FL.bkFirst = Math.min.apply(null, BK.runs.map(function (r) { return r[2]; })); }
   function lineFor(name) { // "Disa2" -> the moulding machine whose name carries 2

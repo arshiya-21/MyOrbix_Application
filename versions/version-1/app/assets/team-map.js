@@ -86,6 +86,9 @@
     return api('GET', '').then(function (t) { C.team = t; C.me = t.me; return t; });
   }
 
+  // MyOrbix 24 Dec: a save by anyone in the company is announced at once (assets/orbix-db-store.js)
+  window.addEventListener('orbix-db-change', function (e) { if ((e.detail && e.detail.path || '').indexOf('/api/team') === 0) refresh().catch(function () {}); });
+
   window.OX_TEAM = {
     on: true, team: team, me: function () { return team().me; }, meId: function () { return idOf(team().me.pkey); },
     canManage: function () { return !!team().canManage; }, idOf: idOf, users: users, roleCfg: roleCfg, apply: apply,

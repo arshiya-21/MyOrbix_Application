@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="/assets/ox-inf.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/frutiger.css">
-<link rel="stylesheet" href="/mosa/console.css?v=6">
+<link rel="stylesheet" href="/mosa/console.css?v=7">
 <link rel="stylesheet" href="/mosa/signin.css?v=1">
 </head>
 <body>
@@ -54,9 +54,11 @@
       <button type="button" id="custBtn" data-view="listView">Customers</button>
       <button type="button" id="reqBtn" data-view="reqView">Requests <span class="badge" id="reqBadge" hidden></span></button>
       <div class="dd">
-        <button type="button" class="dd-t" id="othersBtn" aria-haspopup="true" aria-expanded="false" data-group="liteView">Others <span class="caret" aria-hidden="true"></span></button>
+        <button type="button" class="dd-t" id="othersBtn" aria-haspopup="true" aria-expanded="false" data-group="liteView eqView vlibView">Others <span class="caret" aria-hidden="true"></span></button>
         <div class="dd-m" role="menu" hidden>
           <button type="button" role="menuitem" id="liteBtn" data-view="liteView">Lite Modules</button>
+          <button type="button" role="menuitem" id="eqBtn" data-view="eqView">Equipment</button>
+          <button type="button" role="menuitem" id="vlibBtn" data-view="vlibView">Video Library</button>
         </div>
       </div>
     </nav>
@@ -185,6 +187,47 @@
       </div>
     </section>
 
+    <!-- 24 Dec: the Digital Twin equipment library, for every customer (central orbix.equipment_symbol) -->
+    <section id="eqView" hidden>
+      <div class="form">
+        <div class="eq-head"><div><h3>Equipment library</h3>
+          </div>
+          <div class="eq-acts"><button type="button" class="btn ghost" id="eqNewProc">+ New process</button><button type="button" class="btn" id="eqNew">+ New equipment</button><button type="button" class="btn ghost" id="eqImport">Import</button><button type="button" class="btn ghost" id="eqExport">Export</button><input type="file" id="eqFile" accept=".json,application/json" hidden></div></div>
+        <div class="msg err" data-err></div>
+        <div class="eq-crumb" id="eqCrumb" hidden></div><form class="eq-pform" id="eqPForm" hidden autocomplete="off"><label for="eqPName">New foundry process</label><input id="eqPName" maxlength="60" placeholder="e.g. Heat Treatment" required><button type="submit" class="btn small" id="eqPAdd">Add process</button><button type="button" class="btn ghost small" id="eqPCancel">Cancel</button></form><div id="eqProcWrap"><div class="panel scroll"><table class="sgrid eq-ptbl"><thead><tr><th>Process</th><th>Customers</th><th>Actions</th></tr></thead><tbody id="eqPRows"></tbody></table></div></div><div id="eqCatWrap" hidden><div class="panel scroll"><table class="sgrid eq-ptbl"><thead><tr><th>Category</th><th>Equipment</th><th>Actions</th></tr></thead><tbody id="eqCRows"></tbody></table></div></div><div id="eqItemWrap" hidden><div class="eq-filters"><input type="search" id="eqQ" placeholder="Search name, type or category" aria-label="Search equipment"><select id="eqPr" aria-label="Process"></select><select id="eqProc" aria-label="Customer"></select><select id="eqCat" aria-label="Category"></select><select id="eqShow" aria-label="Shown or hidden"><option value="">Shown and hidden</option><option value="on">Shown only</option><option value="off">Hidden only</option><option value="custom">Made here</option></select><span class="hint" id="eqCount"></span></div>
+        <div class="panel scroll"><table class="eq-tbl"><thead><tr><th></th><th>Equipment</th><th>Process</th><th>Customers</th><th>Category</th><th>Shown</th><th>Action</th></tr></thead><tbody id="eqRows"></tbody></table></div></div>
+      </div>
+      <div class="eq-ed" id="eqEd" hidden><div class="eq-ed-wait" role="status"><b id="eqEdTitle">Equipment designer</b><span>Opening the designer…</span><button type="button" class="btn ghost small" id="eqEdClose">Cancel</button></div><iframe id="eqEdF" title="Equipment designer" allowtransparency="true"></iframe></div>
+    </section>
+
+    <!-- 24 Dec: training videos every customer sees in Administration › Library -->
+    <section id="vlibView" hidden>
+      <div class="form">
+        <h3>Video library</h3>
+        <p class="sub">Videos every customer sees in <b>Administration › Library</b>. Add a YouTube link, or upload a video file to the MyOrbix server. Only the super admin can add, change or remove them.</p>
+        <div class="msg err" data-err></div>
+        <div class="vl-cols">
+          <div class="vl-col"><h4>Sections</h4><div id="vlSections"></div>
+            <form id="vlSecForm" class="vl-inline" novalidate><input id="vlSecTitle" placeholder="New section, e.g. Green sand testing" maxlength="200" aria-label="New section title"><button class="btn small" type="submit">Add</button></form></div>
+          <div class="vl-col wide"><div class="vl-vhead"><h4>Videos</h4><button type="button" class="btn small" id="vlAdd">+ Add video</button></div><div class="panel scroll"><table><thead><tr><th>Video</th><th>Section</th><th>Source</th><th>Order</th><th></th></tr></thead><tbody id="vlRows"></tbody></table></div></div>
+        </div>
+      </div>
+      <form class="form" id="vlForm" hidden novalidate>
+        <h3 id="vlFormTitle">Add video</h3>
+        <div class="msg err" data-err></div>
+        <div class="grid">
+          <div><label for="vlTitle">Title</label><input id="vlTitle" maxlength="200" required></div>
+          <div><label for="vlSection">Section</label><select id="vlSection"></select></div>
+          <div class="full"><label for="vlCaption">Caption</label><textarea id="vlCaption" rows="2" maxlength="2000"></textarea></div>
+          <div><label for="vlSource">Source</label><select id="vlSource"><option value="youtube">YouTube link</option><option value="file">Uploaded file</option></select></div>
+          <div><label for="vlOrder">Order</label><input id="vlOrder" type="number" step="1" value="0"></div>
+          <div class="full" id="vlYtRow"><label for="vlYt">YouTube link</label><input id="vlYt" placeholder="https://www.youtube.com/watch?v=… or https://youtu.be/…"></div>
+          <div class="full" id="vlFileRow" hidden><label for="vlFile">Video file</label><input id="vlFile" type="file" accept="video/mp4,video/webm,video/ogg,video/quicktime"><p class="hint" id="vlFileHint"></p><progress id="vlProg" max="100" value="0" hidden></progress></div>
+        </div>
+        <div class="vl-fbtns"><button class="btn" type="submit" id="vlSave">Save</button><button class="btn ghost" type="button" id="vlCancel">Cancel</button></div>
+      </form>
+    </section>
+
     <!-- One customer -->
     <section id="detailView" hidden>
       <!-- each setting is its own page, as SandMan: title row, the customer, a Back button -->
@@ -303,6 +346,9 @@
           </table>
         </div>
         <p class="hint" style="margin-top:12px">A module that is off disappears from the customer's app, and the server refuses its pages. Signed-in users see the change on their next page load.</p>
+        <div class="section" id="procBox"><h4 style="margin:22px 0 4px">Foundry processes</h4>
+          <p class="hint" style="margin:0 0 10px">The processes this customer runs. Its Studio library offers equipment of these processes only (with Others › Equipment). None ticked = every process.</p>
+          <div class="proc-list" id="procList"></div><button type="button" class="btn small" id="procSave" style="margin-top:10px">Save processes</button></div>
       </div>
 
       <!-- Subscription -->
@@ -485,12 +531,14 @@
   </main>
 </div>
 
-<script src="/mosa/console.js?v=4"></script>
+<script src="/mosa/console.js?v=5"></script>
 <script src="/mosa/console-plan.js"></script>
 <script src="/mosa/console-logo.js"></script>
 <script src="/mosa/console-requests.js"></script>
 <script src="/mosa/console-dashboard.js"></script>
 <script src="/mosa/console-users.js?v=2"></script>
 <script src="/mosa/console-activity.js?v=4"></script>
+<script src="/mosa/console-equipment.js?v=1"></script>
+<script src="/mosa/console-library.js?v=1"></script>
 </body>
 </html>

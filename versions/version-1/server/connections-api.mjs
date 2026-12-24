@@ -7,7 +7,8 @@
 //   POST   /api/connections/<line>/<id>                 change
 //   DELETE /api/connections/<line>/<id>                 delete
 //   POST   /api/connections/<line>/<id>/test            test a saved connection (result kept)
-//   GET    /api/connections/<line>/<id>/tables          table names
+//   GET    /api/connections/<line>/<id>/tables          table names, and the ones ticked for use (chosen; [] = all)
+//   POST   /api/connections/<line>/<id>/tables          save the ticked tables {chosen: [names]}; [] = use every table
 //   POST   /api/connections/<line>/<id>/keypair         new SSH key pair; returns the public half
 // Tests and table lists are limited per admin (TEST_LIMIT per TEST_WINDOW_MS, one at a time): each one dials out from the server.
 // Every POST must carry JSON (readJson refuses anything else), so a plain cross-site form cannot trigger one.
@@ -17,7 +18,7 @@ import { lineOf } from '../../../myorbix-db/lib/loops.js'
 import { ENGINE_CATALOGUE, testConnection, listTables } from '../../../myorbix-db/lib/db-connect.js'
 import {
   readBody, publicShape, listConnections, getConnection, createConnection, updateConnection,
-  deleteConnection, recordTest, saveKeyPair, rowForTest, audit
+  deleteConnection, recordTest, saveKeyPair, rowForTest, audit, chosenTables, saveChosenTables
 } from '../../../myorbix-db/lib/connections.js'
 import { generateTunnelKeyPair } from '../../../myorbix-db/lib/ssh-keys.js'
 
@@ -132,10 +133,19 @@ export function createConnectionsApi ({ central, customerPools, log, onChange = 
     }
 
     if (action === 'tables') {
+      if (method === 'POST') { // 24 Dec: the tables ticked for use; saving needs no connection to the plant database
+        const body = await readJson(req, 512 * 1024)
+        const chosen = await saveChosenTables(pool, existing, body?.chosen)
+        onChange(c, existing.uid)
+        await note('connection.tables', existing.uid, { chosen: chosen.length })
+        sendJson(res, 200, { chosen })
+        return true
+      }
       if (method !== 'GET') { sendJson(res, 405, { error: 'Not allowed.' }); return true }
+      const chosen = await chosenTables(pool, existing)
       await dialOut(user, res, async () => {
         try {
-          sendJson(res, 200, await listTables(existing, { allowLocal: allowLocal() }))
+          sendJson(res, 200, { ...(await listTables(existing, { allowLocal: allowLocal() })), chosen })
         } catch (err) {
           sendJson(res, 422, { error: String(err?.message || 'The tables could not be read.').slice(0, 400) })
         }

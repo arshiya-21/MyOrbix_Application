@@ -66,7 +66,7 @@
 
   // ---- sign-in / shell ---------------------------------------------------------------
   var HOME = '/mosa/home', BASE = '/mosa/admin/';
-  var PAGES = { dashView: 'dashboard', listView: 'customers', reqView: 'requests', liteView: 'lite_modules' };
+  var PAGES = { dashView: 'dashboard', listView: 'customers', reqView: 'requests', liteView: 'lite_modules', eqView: 'equipment', vlibView: 'video_library' };
   var following = false; // true while opening the screen named in the address (no new history entry)
   function showSignin() {
     // the screens live under /mosa/admin/; signed out (or session ended) -> the sign-in page, as SandMan
@@ -90,12 +90,14 @@
     if (page === 'customers') openList();
     else if (page === 'requests') $('reqBtn').click();
     else if (page === 'lite_modules') $('liteBtn').click();
+    else if (page === 'equipment') $('eqBtn').click();
+    else if (page === 'video_library') $('vlibBtn').click();
     else window.MOSA.openDashboard();
     done();
   }
   window.addEventListener('popstate', function () { if (!$('console').hidden) openFromAddress(); });
   /** Shows one screen and marks its item in the top menu (the customer screen belongs to Customers). */
-  var VIEWS = ['dashView', 'listView', 'detailView', 'reqView', 'liteView'];
+  var VIEWS = ['dashView', 'listView', 'detailView', 'reqView', 'liteView', 'eqView', 'vlibView'];
   function showOnly(id) {
     var was = VIEWS.filter(function (v) { return !$(v).hidden; })[0];
     if (id === 'detailView' && was && was !== 'detailView') backTo = was;
@@ -104,7 +106,7 @@
     if (location.pathname !== want) history[following ? 'replaceState' : 'pushState'](null, '', want);
     var menu = id === 'detailView' ? 'listView' : id;
     [].forEach.call(document.querySelectorAll('.menu [data-view], .menu [data-group]'), function (b) {
-      var on = (b.dataset.view || b.dataset.group) === menu;
+      var on = b.dataset.group ? b.dataset.group.split(' ').indexOf(menu) >= 0 : b.dataset.view === menu;
       if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
     closeMenus();

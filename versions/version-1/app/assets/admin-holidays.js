@@ -29,6 +29,11 @@
     return DEFAULT_SHIFTS;
   }
 
+  // MyOrbix 24 Dec: a save by anyone in the company is announced at once (assets/orbix-db-store.js)
+  window.addEventListener('orbix-db-change', function (e) {
+    if ((e.detail && e.detail.path || '').indexOf('/api/holidays') !== 0 || document.querySelector('dialog[open]') || !document.getElementById('cal')) return;
+    load();
+  });
   function load() {
     var cal = $('cal');
     cal.setAttribute('aria-busy', 'true');

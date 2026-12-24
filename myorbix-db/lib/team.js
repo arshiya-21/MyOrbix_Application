@@ -6,12 +6,12 @@ import { AuthError } from './auth.js'
 import { sandmanHash } from './password.js'
 
 /** Pages a role can tick (same keys and order as the Role & Access screen). */
-export const PAGES = Object.freeze(['twin', 'dash', 'eq', 'wos', 'plans', 'stock', 'io', 'masters', 'admin'])
+export const PAGES = Object.freeze(['twin', 'dash', 'eq', 'wos', 'plans', 'stock', 'io', 'masters', 'admin', 'library'])
 /** Maintenance actions a role can tick. */
 export const ACTIONS = Object.freeze(['eq', 'stage0', 'stage1', 'stock', 'approve', 'assign', 'close', 'work', 'meter', 'admin'])
 /** Which plan module each page belongs to (as the app shell's PLAN map). */
 export const PAGE_MODULE = Object.freeze({
-  twin: 'twin', dash: 'maint', eq: 'maint', wos: 'maint', plans: 'maint', stock: 'data', io: 'data', masters: 'data', admin: 'admin'
+  twin: 'twin', dash: 'maint', eq: 'maint', wos: 'maint', plans: 'maint', stock: 'data', io: 'data', masters: 'data', admin: 'admin', library: null // Library (training videos) is in every plan
 })
 export const ADMIN_ROLE = 'Admin'
 
@@ -29,7 +29,7 @@ function keyList (label, value, allowed, problems) {
 
 /** Pages a user can open: Admin = all; others role + extra - removed; never outside the plan's modules. */
 export function effectivePages ({ isAdmin, rolePages = [], extraPages = [], removedPages = [] }, planModules) {
-  const inPlan = (p) => !planModules || planModules.includes(PAGE_MODULE[p])
+  const inPlan = (p) => !planModules || !PAGE_MODULE[p] || planModules.includes(PAGE_MODULE[p])
   const base = isAdmin ? PAGES : PAGES.filter((p) => (rolePages.includes(p) || extraPages.includes(p)) && !removedPages.includes(p))
   return base.filter(inPlan)
 }
@@ -122,8 +122,8 @@ export function validateUser (body, { isNew }) {
 const USER_COLS = `u.pkey, u.user_name, u.first_name, u.last_name, u.email_id, u.contact_no, u.designation, u.department,
   u.is_admin, u.enabled, u.account_non_locked, u.pwd_reset_required, u.invalid_attempts, u.role_pkey,
   u.extra_pages, u.removed_pages, r.name AS role_name, r.pages AS role_pages, r.actions AS role_actions,
-  (SELECT MAX(t.expires_at) FROM user_token t WHERE t.user_type = 'customer_user' AND t.user_id = u.pkey AND t.purpose = 'invite'
-      AND t.used_at IS NULL AND t.revoked_at IS NULL) AS invite_expires`
+  (SELECT MAX(t.expires_on) FROM user_token t WHERE t.user_type = 'customer_user' AND t.user_pkey = u.pkey AND t.purpose = 'invite'
+      AND t.used_on IS NULL AND t.revoked_on IS NULL) AS invite_expires`
 
 const userView = (r) => ({
   pkey: r.pkey, userName: r.user_name, firstName: r.first_name, lastName: r.last_name ?? '',

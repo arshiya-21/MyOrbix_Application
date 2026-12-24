@@ -101,7 +101,7 @@ body.pub-on #fsPub{display:none}
 @media (max-width:1100px){.fsb{display:none}}
 :focus-visible{outline:2px solid #9CC22F;outline-offset:3px;border-radius:6px}
 #v-cockpit{position:relative}#mdOv{position:absolute;left:0;right:0;top:0;bottom:0;z-index:30;background:#F3F5F7;display:flex;flex-direction:column;border-top:1px solid #E3E8EF}#mdOv[hidden]{display:none}#mdOv .mdh{display:flex;align-items:center;gap:10px;padding:8px 18px;background:#fff;border-bottom:1px solid #E3E8EF;font:500 14px var(--f-body,Inter,sans-serif);color:#344054}#mdOv .mdh b{color:#0B1320;font-weight:600}#mdOv .mdh .sp{flex:1}#mdOv .mdh button{border:1px solid #E3E8EF;background:#fff;border-radius:999px;padding:6px 14px;font:inherit;color:#344054;cursor:pointer}#mdOv .mdh #mdX{width:34px;height:34px;padding:0;border-radius:50%}#mdF{flex:1;width:100%;border:0}</style>
-<link rel="stylesheet" href="assets/orbix-logo.css"><style id="inf-logo">/* 23 Dec: infinity mark (assets/ox-inf.svg) replaces the old orbit mark, as the website: side panel, loader, tab icon */.xh img,img[src$="ox-inf.svg"]{object-fit:contain}#ox-load img.oxspin{width:110px;height:auto;animation:infp 1.3s ease-in-out infinite!important}@keyframes infp{50%{opacity:.45;transform:scale(.94)}}@media (prefers-reduced-motion:reduce){#ox-load img.oxspin{animation:none!important}}</style><link rel="prefetch" href="studio.html"><link rel="icon" type="image/svg+xml" href="assets/ox-inf.svg"><style id="hdr-white">
+<link rel="stylesheet" href="assets/orbix-logo.css"><style id="inf-logo">/* 23 Dec: infinity mark (assets/ox-inf.svg) replaces the old orbit mark, as the website: side panel, loader, tab icon */.xh img,img[src$="ox-inf.svg"]{object-fit:contain}#ox-load img.oxspin{width:110px;height:auto;animation:infp 1.3s ease-in-out infinite!important}@keyframes infp{50%{opacity:.45;transform:scale(.94)}}@media (prefers-reduced-motion:reduce){#ox-load img.oxspin{animation:none!important}}</style><link rel="prefetch" href="studio.html?v=20261224"><link rel="icon" type="image/svg+xml" href="assets/ox-inf.svg"><style id="hdr-white">
 body .hb{background:#fff!important;color:#1F2937!important;border-bottom:1px solid #E3E8EF!important;box-shadow:0 1px 0 rgba(20,30,10,.02),0 6px 18px -14px rgba(20,30,10,.25)!important}
 body .hb .mod{color:#52525B!important;border-bottom:0!important;background:none!important;height:40px!important;align-self:center;border-radius:10px;padding:0 14px!important}
 body .hb .tabs{align-items:center}
@@ -122,7 +122,7 @@ body .hb{gap:18px!important}body .hb .r{gap:8px!important}body .hb .chip{padding
 body,body *{font-optical-sizing:auto}body{font-feature-settings:"cv11","tnum"}
 .oxlk{display:inline-flex;flex-direction:column;align-items:flex-start;gap:2px;line-height:1;text-decoration:none}.oxlk .co{font:700 9.5px Inter,system-ui,sans-serif;letter-spacing:.18em}.oxlk img{height:28px;width:auto;display:block}.oxlk .tg{font:600 8px Inter,system-ui,sans-serif;letter-spacing:.22em;white-space:nowrap}.oxlk.d .co{color:#fff}.oxlk.d .tg{color:#9CC22F}.oxlk.l .co{color:#111827}.oxlk.l .tg{color:#5F7B17}
 body .hb .oxlk img{height:24px}body .hb .oxlk span{display:block!important;color:inherit}body .hb .oxlk .co{color:#111827!important}body .hb .oxlk .tg{color:#5F7B17!important}
-</style><link rel="stylesheet" href="assets/frutiger.css">
+</style><link rel="stylesheet" href="assets/frutiger.css"><link rel="stylesheet" href="assets/scrollbar.css">
 <style id="phone-header">/* 21 Dec: on phones the top bar must fit the screen (it made the page 625 px wide) */
 @media (max-width:600px){
   header.hb{overflow:hidden;gap:6px}
@@ -147,7 +147,7 @@ body .hb .oxlk img{height:24px}body .hb .oxlk span{display:block!important;color
   <div class="r"><button class="chip fsb" id="fsBtn" type="button" title="Use the whole browser window">⛶ Full screen</button><a class="chip fsb" id="ntBtn" href="#" target="_blank" rel="noopener" title="Open MyOrbix in its own browser tab">↗ New tab</a><span class="chip pl">Plant 1 ▾</span><span class="live"><span class="dot"></span>LIVE · <span id="clk"></span></span><div class="av">AD</div></div>
 </header>
 <!-- Digital Twin: the existing application, untouched, runs inside -->
-  <section class="view on" id="v-cockpit" style="position:relative"><div id="adBar"><button id="adBack" type="button">‹ Administration</button><span class="sep">/</span><b id="adTitle"></b><button id="adX" type="button" aria-label="Close" title="Close">✕</button></div><div id="ckl" role="status" aria-live="polite"><div><img class="oxspin" src="assets/ox-inf.svg" alt=""><span id="cklT">Opening Digital Twin</span></div></div><style>#cklT{transition:opacity .3s}#cklT.out{opacity:0}#cklT::after{content:"";display:inline-block;width:1.2em;text-align:left;animation:ckd 1.2s steps(4) infinite}@keyframes ckd{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}@media (prefers-reduced-motion:reduce){#cklT::after{content:"...";animation:none}}</style><script>/* loading words: change every 1.6 s until the Digital Twin is open */(function(){var W=["Opening Digital Twin","Loading your lines","Loading equipment and tags","Getting the screens ready","Almost ready"],i=0,t=document.getElementById("cklT"),box=document.getElementById("ckl");var id=setInterval(function(){if(!t||box.classList.contains("done")){clearInterval(id);return}if(i>=W.length-1)return;t.classList.add("out");setTimeout(function(){i++;t.textContent=W[i];t.classList.remove("out")},300)},1600)})();</script><iframe id="app" title="MyOrbix Digital Twin" data-src="studio.html?v=20261217"></iframe></section>
+  <section class="view on" id="v-cockpit" style="position:relative"><div id="adBar"><button id="adBack" type="button">‹ Administration</button><span class="sep">/</span><b id="adTitle"></b><button id="adX" type="button" aria-label="Close" title="Close">✕</button></div><div id="ckl" role="status" aria-live="polite"><div><img class="oxspin" src="assets/ox-inf.svg" alt=""><span id="cklT">Opening Digital Twin</span></div></div><style>#cklT{transition:opacity .3s}#cklT.out{opacity:0}#cklT::after{content:"";display:inline-block;width:1.2em;text-align:left;animation:ckd 1.2s steps(4) infinite}@keyframes ckd{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}@media (prefers-reduced-motion:reduce){#cklT::after{content:"...";animation:none}}</style><script>/* loading words: change every 1.6 s until the Digital Twin is open */(function(){var W=["Opening Digital Twin","Loading your lines","Loading equipment and tags","Getting the screens ready","Almost ready"],i=0,t=document.getElementById("cklT"),box=document.getElementById("ckl");var id=setInterval(function(){if(!t||box.classList.contains("done")){clearInterval(id);return}if(i>=W.length-1)return;t.classList.add("out");setTimeout(function(){i++;t.textContent=W[i];t.classList.remove("out")},300)},1600)})();</script><iframe id="app" title="MyOrbix Digital Twin" data-src="studio.html?v=20261224"></iframe></section>
 
   <!-- Data Management: dev wires each card to the existing screen/route -->
   <section class="view" id="v-data"><div class="ph"><h2>Data Management</h2><p>Tags, manual entries and history for the plant.</p><div class="cards">
@@ -170,7 +170,7 @@ var AMAP = {
 var ADM = { dSrc:1, adShift:1, adCctv:1, adWho:1, adTeams:1, adTag:1, adEng:1, adLog:1, adRoute:1, adTkRules:1, adTkSet:1 };
 var BASE_CSS = '#cvbox{will-change:auto!important}html,body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}svg text{text-rendering:geometricPrecision}#bCalc,[data-ads="ctag"],#adCtNew,#adCtEdit,.ad-fxb{display:none!important}#adEng,[data-emt="rules"],.as-steps [data-ast="4"]{display:none!important}.as-h .note{display:none}.left .libbar #bNewEq{background:#1F6FEB!important;background-image:none!important;border-color:#1F6FEB!important;color:#fff!important;box-shadow:0 2px 6px rgba(31,111,235,.3)!important}.left .libbar #bNewEq:hover{background:#1A5FD0!important;border-color:#1A5FD0!important}.plh-att2 .sc span.bd{background:transparent!important}.rtabs [data-rt="admin"],.rpanel[data-rp="admin"]{display:none!important}body.present .pbar{box-sizing:border-box}';
 var BAR_CSS = `body.present #pbar.pbar{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;margin:0!important;padding:0 12px 10px!important;gap:12px!important;align-items:center;overflow:visible!important}body.present #pbar.pbar .ox-isl{display:flex;align-items:center;gap:4px;padding:6px;border-radius:16px;background:rgba(255,255,255,.96);border:1px solid #E3E8EF;box-shadow:0 10px 28px -8px rgba(20,30,10,.28);backdrop-filter:blur(8px);min-width:0}body.present #pbar.pbar .ox-left{flex:0 1 auto;overflow-x:auto;scrollbar-width:none}body.present #pbar.pbar .ox-left::-webkit-scrollbar{display:none}body.present #pbar.pbar .ox-right{margin-left:auto;flex:none}body.present #pbar.pbar .ox-seg{display:flex;align-items:center;gap:2px;padding:3px;border-radius:12px;background:#EEF2E7;margin-right:4px;flex:none}body.present #pbar.pbar button{height:36px!important;padding:0 12px!important;border-radius:9px!important;background:transparent!important;color:#3A4352!important;border:0!important;font:600 13px Inter,system-ui,sans-serif!important;letter-spacing:0!important;box-shadow:none!important;white-space:nowrap;margin:0!important;animation:none!important;flex:none;transition:background .15s}body.present #pbar.pbar button:hover{background:#F1F5EA!important}body.present #pbar.pbar .ox-i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px;margin-right:7px}body.present #pbar.pbar .p10t{margin:0!important;font:inherit!important;display:inline!important}body.present #pbar.pbar #pMain{background:#6C8A1D!important;color:#fff!important}body.present #pbar.pbar #pMain:hover{background:#5F7B17!important}body.present #pbar.pbar #pAlarm,body.present #pbar.pbar #pMon{background:#B42318!important;color:#fff!important}body.present #pbar.pbar #pAlarm:hover,body.present #pbar.pbar #pMon:hover{background:#9A1D14!important}body.present #pbar.pbar .ox-c,body.present #pbar.pbar .mnt-badge,body.present #pbar.pbar .tkp-n{display:inline-grid!important;place-items:center;min-width:20px;height:18px;padding:0 6px!important;border-radius:9px!important;font:700 11px Inter,sans-serif!important;font-style:normal!important;margin:0 0 0 7px!important;position:static!important;vertical-align:1px;line-height:18px!important;box-shadow:none!important;border:0!important}body.present #pbar.pbar .ox-c{background:#fff;color:#B42318}body.present #pbar.pbar .mnt-badge{background:#E8892B!important;color:#fff!important}body.present #pbar.pbar .tkp-n{background:#E5484D!important;color:#fff!important}body.present #pbar.pbar #pExit{background:#282830!important;color:#fff!important}body.present #pbar.pbar #pExit:hover{background:#000!important}body.present #pbar.pbar .ox-ib{width:36px;padding:0!important;background:#EEF1F5!important}body.present #pbar.pbar .ox-ib .ox-i{margin:0}body.present #pbar.pbar .pinfo{display:flex;align-items:center;gap:8px;margin:0 6px!important;padding:0!important;color:#5B6678!important;font:500 12.5px Inter,sans-serif!important;white-space:nowrap;background:none!important;border:0!important}body.present #pbar.pbar .pinfo #pState{display:inline-flex;align-items:center;gap:7px;max-width:180px;overflow:hidden;text-overflow:ellipsis}body.present #pbar.pbar .pinfo #pState i{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block;margin:0!important}body.present #pbar.pbar .pinfo #pClk{font:500 12.5px "IBM Plex Mono",monospace;color:#3A4352}body.present #pbar.pbar .p8.on{background:#E3F2E2!important;color:#2F7A33!important}@media (max-width:1560px){body.present #pbar.pbar .ox-left .p10t{display:none!important}body.present #pbar.pbar .ox-left .p10 .ox-i{margin-right:0}body.present #pbar.pbar .ox-left .p10{padding:0 10px!important}body.present #pbar.pbar .pinfo #pState{max-width:150px}}@media (max-width:1180px){body.present #pbar.pbar .pinfo #pState{display:none}body.present #pbar.pbar .ox-seg .ox-l{display:none}body.present #pbar.pbar .ox-seg .ox-i{margin-right:0}}`;
-var BAR_JS = "(function(){if(window.__oxBarH)return;window.__oxBarH=1;\nvar P='<svg class=\"ox-i\" viewBox=\"0 0 24 24\">',E='</svg>';\nvar IC={home:'<path d=\"M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z\"/>',fit:'<path d=\"M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5\"/>',trace:'<circle cx=\"6\" cy=\"6\" r=\"2.5\"/><circle cx=\"18\" cy=\"18\" r=\"2.5\"/><path d=\"M8.5 6H14a4 4 0 014 4v5.5\"/>',bell:'<path d=\"M6 16V11a6 6 0 0112 0v5l2 2H4z\"/><path d=\"M10 21h4\"/>',qr:'<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><path d=\"M14 14h3v3M21 14v7h-7\"/>',wr:'<path d=\"M14.7 6.3a4 4 0 005 5L21 13l-8 8-3-3 8-8M14.7 6.3L13 4.6a4 4 0 00-5.6 5.6L3 14.6 6.4 18\"/>',tk:'<path d=\"M3 8a2 2 0 002-2h14a2 2 0 002 2v8a2 2 0 00-2 2H5a2 2 0 00-2-2z\"/><path d=\"M13 6v12\" stroke-dasharray=\"2 2\"/>',par:'<path d=\"M3 12h4l3-7 4 14 3-7h4\"/>',rep:'<path d=\"M4 20V10M10 20V4M16 20v-7M22 20H2\"/>',exit:'<path d=\"M15 4h4a1 1 0 011 1v14a1 1 0 01-1 1h-4M10 17l-5-5 5-5M5 12h11\"/>',fs:'<path d=\"M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5\"/>',hd:'<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 9h18\"/>',area:'<rect x=\"3\" y=\"3\" width=\"8\" height=\"8\" rx=\"1\"/><rect x=\"13\" y=\"3\" width=\"8\" height=\"8\" rx=\"1\"/><rect x=\"3\" y=\"13\" width=\"8\" height=\"8\" rx=\"1\"/><rect x=\"13\" y=\"13\" width=\"8\" height=\"8\" rx=\"1\"/>'};\nvar M={pMain:['home','Main screen'],pFit:['fit','Fit view'],pAreas:['area','Areas'],pTrace:['trace','Traceability'],pAlarm:['bell','Fault alarm',1],pMon:['bell','Fault alarm',1],pQR:['qr','QR cards'],pMnt:['wr','Maintenance'],pTk:['tk','Tickets'],pLoop:['par','Parameters'],pRpt:['rep','Reports'],pExit:['exit','Exit']};\nvar mo,busy=0;\nfunction deco(b){var m=M[b.id];if(!m)return;var first=b.firstElementChild;\n  var raw=[].some.call(b.childNodes,function(n){return n.nodeType===3&&/[^\\s]/.test(n.textContent)});\n  if(first&&first.classList.contains('ox-i')&&!raw)return;\n  var txt=b.textContent,cnt=m[2]?(txt.match(/\\((\\d+)\\)/)||[])[1]:null;\n  [].slice.call(b.childNodes).forEach(function(n){if(n.nodeType===3||(n.nodeName.toLowerCase()==='svg'))b.removeChild(n)});\n  var t=b.querySelector('.p10t');\n  if(t)t.textContent=m[1];else{var s=document.createElement('span');s.className='ox-l';s.textContent=m[1];b.insertBefore(s,b.firstChild);if(cnt!=null){var c=document.createElement('i');c.className='ox-c';c.textContent=cnt;b.appendChild(c)}}\n  b.insertAdjacentHTML('afterbegin',P+IC[m[0]]+E);}\nfunction build(){var bar=document.getElementById('pbar');if(!bar)return;busy=1;\n  if(!bar.querySelector('.ox-left')){\n    var L=document.createElement('div');L.className='ox-isl ox-left';var S=document.createElement('div');S.className='ox-seg';\n    var R=document.createElement('div');R.className='ox-isl ox-right';\n    var kids=[].slice.call(bar.children);bar.appendChild(L);bar.appendChild(R);\n    kids.forEach(function(k){if(k.id==='pExit'||k.classList.contains('pinfo'))return;if(['pMain','pFit','pAreas','pTrace','pSHI','pPlcLog'].indexOf(k.id)>=0)S.appendChild(k);else L.appendChild(k)});\n    L.insertBefore(S,L.firstChild);\n    var inf=bar.querySelector(':scope > .pinfo');if(inf)R.appendChild(inf);\n    R.insertAdjacentHTML('beforeend','<button type=\"button\" class=\"ox-ib\" id=\"oxFs\" title=\"Full screen\">'+P+IC.fs+E+'</button><button type=\"button\" class=\"ox-ib\" id=\"oxHd\" title=\"Show side bar and header\" aria-label=\"Show side bar and header\">'+P+IC.hd+E+'</button>');\n    var x=document.getElementById('pExit');if(x)R.appendChild(x);\n    document.getElementById('oxFs').onclick=function(){parent.postMessage({ox:'fs'},'*')};\n    document.getElementById('oxHd').onclick=function(){parent.postMessage({ox:'hd'},'*')};\n  }\n  bar.querySelectorAll('button').forEach(deco);busy=0;}\nfunction watch(){var bar=document.getElementById('pbar');if(!bar)return;build();if(mo)return;\n  mo=new MutationObserver(function(){if(busy)return;mo.disconnect();try{bar.querySelectorAll('button').forEach(deco)}catch(e){}mo.observe(bar,{subtree:true,childList:true,characterData:true})});\n  mo.observe(bar,{subtree:true,childList:true,characterData:true});}\nwatch();\n})();\n";
+var BAR_JS = "(function(){if(window.__oxBarH)return;window.__oxBarH=1;\nvar P='<svg class=\"ox-i\" viewBox=\"0 0 24 24\">',E='</svg>';\nvar IC={home:'<path d=\"M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z\"/>',fit:'<path d=\"M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5\"/>',trace:'<circle cx=\"6\" cy=\"6\" r=\"2.5\"/><circle cx=\"18\" cy=\"18\" r=\"2.5\"/><path d=\"M8.5 6H14a4 4 0 014 4v5.5\"/>',bell:'<path d=\"M6 16V11a6 6 0 0112 0v5l2 2H4z\"/><path d=\"M10 21h4\"/>',qr:'<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><path d=\"M14 14h3v3M21 14v7h-7\"/>',wr:'<path d=\"M14.7 6.3a4 4 0 005 5L21 13l-8 8-3-3 8-8M14.7 6.3L13 4.6a4 4 0 00-5.6 5.6L3 14.6 6.4 18\"/>',tk:'<path d=\"M3 8a2 2 0 002-2h14a2 2 0 002 2v8a2 2 0 00-2 2H5a2 2 0 00-2-2z\"/><path d=\"M13 6v12\" stroke-dasharray=\"2 2\"/>',par:'<path d=\"M3 12h4l3-7 4 14 3-7h4\"/>',rep:'<path d=\"M4 20V10M10 20V4M16 20v-7M22 20H2\"/>',exit:'<path d=\"M15 4h4a1 1 0 011 1v14a1 1 0 01-1 1h-4M10 17l-5-5 5-5M5 12h11\"/>',fs:'<path d=\"M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5\"/>',hd:'<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M9 4v16\"/><path d=\"M5.5 8h1.5M5.5 11h1.5M5.5 14h1.5\"/>',area:'<rect x=\"3\" y=\"3\" width=\"8\" height=\"8\" rx=\"1\"/><rect x=\"13\" y=\"3\" width=\"8\" height=\"8\" rx=\"1\"/><rect x=\"3\" y=\"13\" width=\"8\" height=\"8\" rx=\"1\"/><rect x=\"13\" y=\"13\" width=\"8\" height=\"8\" rx=\"1\"/>'};\nvar M={pMain:['home','Main screen'],pFit:['fit','Fit view'],pAreas:['area','Areas'],pTrace:['trace','Traceability'],pAlarm:['bell','Fault alarm',1],pMon:['bell','Fault alarm',1],pQR:['qr','QR cards'],pMnt:['wr','Maintenance'],pTk:['tk','Tickets'],pLoop:['par','Parameters'],pRpt:['rep','Reports'],pExit:['exit','Exit']};\nvar mo,busy=0;\nfunction deco(b){var m=M[b.id];if(!m)return;var first=b.firstElementChild;\n  var raw=[].some.call(b.childNodes,function(n){return n.nodeType===3&&/[^\\s]/.test(n.textContent)});\n  if(first&&first.classList.contains('ox-i')&&!raw)return;\n  var txt=b.textContent,cnt=m[2]?(txt.match(/\\((\\d+)\\)/)||[])[1]:null;\n  [].slice.call(b.childNodes).forEach(function(n){if(n.nodeType===3||(n.nodeName.toLowerCase()==='svg'))b.removeChild(n)});\n  var t=b.querySelector('.p10t');\n  if(t)t.textContent=m[1];else{var s=document.createElement('span');s.className='ox-l';s.textContent=m[1];b.insertBefore(s,b.firstChild);if(cnt!=null){var c=document.createElement('i');c.className='ox-c';c.textContent=cnt;b.appendChild(c)}}\n  b.insertAdjacentHTML('afterbegin',P+IC[m[0]]+E);}\nfunction build(){var bar=document.getElementById('pbar');if(!bar)return;busy=1;\n  if(!bar.querySelector('.ox-left')){\n    var L=document.createElement('div');L.className='ox-isl ox-left';var S=document.createElement('div');S.className='ox-seg';\n    var R=document.createElement('div');R.className='ox-isl ox-right';\n    var kids=[].slice.call(bar.children);bar.appendChild(L);bar.appendChild(R);\n    kids.forEach(function(k){if(k.id==='pExit'||k.classList.contains('pinfo'))return;if(['pMain','pFit','pAreas','pTrace','pSHI','pPlcLog'].indexOf(k.id)>=0)S.appendChild(k);else L.appendChild(k)});\n    L.insertBefore(S,L.firstChild);\n    var inf=bar.querySelector(':scope > .pinfo');if(inf)R.appendChild(inf);\n    R.insertAdjacentHTML('beforeend','<button type=\"button\" class=\"ox-ib\" id=\"oxFs\" title=\"Full screen\">'+P+IC.fs+E+'</button><button type=\"button\" class=\"ox-ib\" id=\"oxHd\" title=\"Show or hide the side bar\" aria-label=\"Show or hide the side bar\">'+P+IC.hd+E+'</button>');\n    var x=document.getElementById('pExit');if(x)R.appendChild(x);\n    document.getElementById('oxFs').onclick=function(){parent.postMessage({ox:'fs'},'*')};\n    document.getElementById('oxHd').onclick=function(){parent.postMessage({ox:'hd'},'*')};\n  }\n  bar.querySelectorAll('button').forEach(deco);busy=0;}\nfunction watch(){var bar=document.getElementById('pbar');if(!bar)return;build();if(mo)return;\n  mo=new MutationObserver(function(){if(busy)return;mo.disconnect();try{bar.querySelectorAll('button').forEach(deco)}catch(e){}mo.observe(bar,{subtree:true,childList:true,characterData:true})});\n  mo.observe(bar,{subtree:true,childList:true,characterData:true});}\nwatch();\n})();\n";
 var ADM_CSS  = 'html,body{background:#F3F6F9!important}body>*{visibility:hidden!important}#mbox>.mclose,#mClose{display:none!important}#modal,#modal *,#toast,#toast *,.toast,.toast *{visibility:visible!important}#modal{background:#F3F6F9!important;padding:0!important;align-items:stretch!important;justify-content:stretch!important;backdrop-filter:none!important}#mbox,.mbox{width:100%!important;max-width:none!important;height:100%!important;max-height:none!important;border-radius:0!important;box-shadow:none!important;margin:0!important;padding:24px 40px!important;overflow:auto!important;border:0!important}';
 function studio(cb, n) { n = n || 0; var f = document.getElementById('app');
   try { var w = f.contentWindow, d = w.document;
@@ -220,7 +220,7 @@ window.ORBIX_PROCESS_LOOP=function(id,name){ if(!/^[A-Za-z0-9_-]{1,40}$/.test(id
 function plBack(){ var v=document.getElementById('v-cockpit'); show('cockpit'); if(v) v.classList.add('plant-on'); try{ var pf=document.getElementById('plF'); pf.contentWindow.postMessage({orbix:'loops-changed'},'*') }catch(e){} }
 document.getElementById('plBack').onclick=document.getElementById('plX').onclick=plBack;
 /* 17 Dec: Users & roles (Teams) and the maintenance alert cards (Alerts) open the same page on their own tab */
-var USR_T={users:'User management',roles:'Role & access',events:'Maintenance email alerts',comm:'Plant communication',log:'Alert email log'};
+var USR_T={users:'User management',roles:'Role & access',events:'Maintenance email alerts',log:'Alert email log'};
 window.openUsersTab=function(tab){ tab=USR_T[tab]?tab:'users'; openUsers(); var b=document.querySelector('#v-adusr .trbar b'); if(b) b.textContent=USR_T[tab];
   var f=document.getElementById('auF'), n=0; (function set(){ try{ var w=f.contentWindow, d=f.contentDocument; if(d&&d.readyState==='complete'&&typeof w.render==='function'&&d.querySelector('#main')){ d.documentElement.dataset.onlyTab=tab; w.render(); return } }catch(e){} if(++n<60) setTimeout(set,150) })() };
 function usrTabOf(c){ var g=c.getAttribute('data-go'); return g==='adUsers'?'users':g.split(':')[1] }
@@ -228,7 +228,7 @@ document.addEventListener('click',function(e){ var c=e.target.closest&&e.target.
 document.addEventListener('keydown',function(e){ var c=(e.key==='Enter'||e.key===' ')&&e.target.closest&&e.target.closest('[data-go="adUsers"],[data-go^="adUsr:"]'); if(c){ e.preventDefault(); e.stopPropagation(); openUsersTab(usrTabOf(c)); } },true);
 /* the Alerts group is rebuilt after load, so its maintenance cards are added (again) whenever they are missing */
 (function(){ var I={bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/>',mega:'<path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/>',list:'<path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>'};
-  var C=[['adUsr:events','Maintenance email alerts','Which work-order events send an email, and to whom','bell'],['adUsr:comm','Plant communication','Notices to production before and after maintenance','mega'],['adUsr:log','Alert email log','Every alert email MyOrbix has sent','list']];
+  var C=[['adUsr:events','Maintenance email alerts','Which work-order events send an email, and to whom','bell'],['adUsr:log','Alert email log','Every alert email MyOrbix has sent','list']];
   function ensure(){ var g=[].filter.call(document.querySelectorAll('#v-admin .adg'),function(x){ var h=x.querySelector('h3'); return h&&h.textContent.trim()==='Alerts' })[0]; if(!g) return;
     var box=g.querySelector('.cards')||g; C.forEach(function(c){ if(box.querySelector('[data-go="'+c[0]+'"]')) return; var d=document.createElement('div'); d.className='card ac'; d.setAttribute('data-go',c[0]); d.setAttribute('data-t',c[1]); d.tabIndex=0; d.setAttribute('role','button');
       d.innerHTML='<i><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+I[c[3]]+'</svg></i><div><b>'+c[1]+'</b><span>'+c[2]+'</span></div><u>›</u>'; box.appendChild(d) }) }
@@ -300,13 +300,20 @@ window.ORBIX_MNT_GO=function(v,arg){ mntDash(false); var f=document.getElementBy
   var VQ='?v='+(window.ORBIX_V||'20261217'); f.dataset.src=file+VQ; var cur=f.getAttribute('src')||''; if(cur && cur.split('?')[0].split('#')[0]!==file) f.src=file+VQ;
   /* 16 Dec: one pending switch at a time, sent only to the page that is really loaded in the frame (not the one being replaced),
      and asked again if the module still opens on its default Dashboard (fixes menu clicks landing on the wrong page) */
-  openMnt(); clearInterval(window.__mntIv); var t=0, sent=0, iv=window.__mntIv=setInterval(function(){ try{ var w=f.contentWindow;
+  /* 24 Dec: the frame stays hidden until it shows the page asked for (no Dashboard flash first); shown after 5 s whatever happens */
+  var show1=function(){ clearTimeout(window.__mntVis); f.style.visibility='' }, onIt=false;
+  try{ var w0=f.contentWindow; onIt=!!(w0 && w0.location.pathname.slice(-file.length)===file && w0.location.hash==='#'+v) }catch(e){}
+  clearTimeout(window.__mntVis); if(onIt) f.style.visibility=''; else { f.style.visibility='hidden'; window.__mntVis=setTimeout(show1,5000) }
+  /* 24 Dec: instant switch: the first check runs at once, and the page is shown as soon as it reports the new address
+     (it used to wait for two 200 ms ticks, so every menu click showed a blank area for up to 0.4 s) */
+  openMnt(); clearInterval(window.__mntIv); var t=0, sent=0, iv, tick=function(){ try{ var w=f.contentWindow;
       var here=w && w.location && w.location.pathname.slice(-file.length)===file;
       if(here && w.go && w.document.readyState==='complete'){
-        if(!sent){ sent=1; w.go(v,arg); return }
+        if(!sent){ sent=1; w.go(v,arg); if(file!=='mnt/index.html') setTimeout(show1,80); else if(w.location.hash==='#'+v) show1(); return }
+        if(file==='mnt/index.html' && w.location.hash==='#'+v) show1();
         if(file==='mnt/index.html' && v!=='dash' && w.location.hash==='#dash' && sent<4){ sent++; w.go(v,arg); return }
-        if(++sent>6){ clearInterval(iv); return } }
-    }catch(e){} if(++t>80) clearInterval(iv) },200) };
+        if(++sent>6){ clearInterval(iv); show1(); return } }
+    }catch(e){} if(++t>80){ clearInterval(iv); show1() } }; iv=window.__mntIv=setInterval(tick,200); tick() };
 studio(function(w,d){
   function add(){ var t=d.getElementById('pTrace'); if(!t || d.getElementById('pMntD')) return;
     var b=d.createElement('button'); b.id='pMntD'; b.className='p8'; b.title='Maintenance overview';
@@ -584,7 +591,8 @@ body.rc .rail .rbot{flex-direction:column;gap:6px;padding:10px 0!important}body.
   var hb=document.querySelector('header.hb .hbt'), pm=document.createElement('span'); pm.className='pvmode'; if(hb) hb.after(pm);
   setInterval(function(){try{var d=document.getElementById('app').contentDocument; if(!d) return;
     if(!d.getElementById('pvSt')){var s=d.createElement('style');s.id='pvSt';s.textContent='.brandA{display:none!important}html body .left .libbar #bNewEq,html body .left .libbar #bNewEq:hover{background:#5F7B17!important;background-image:none!important;border-color:#5F7B17!important;box-shadow:0 1px 2px rgba(16,24,40,.12)!important}.rtabs button.on{color:#3F5410!important;border-bottom-color:#5F7B17!important}';d.head.appendChild(s)}
-    var m=d.getElementById('brandMode'); pm.textContent=m&&document.body.querySelector('.mod.on[data-v="cockpit"]')?m.textContent.trim():'';}catch(e){}},700);
+    var m=d.getElementById('brandMode'); var vc=document.getElementById('v-cockpit'); /* 24 Dec: the Studio mode (Design, Simulating, Publish) belongs to Process View only; Factory View sits over the same screen, so it is left out */ pm.textContent=m&&document.body.querySelector('.mod.on[data-v="cockpit"]')&&!(vc&&vc.classList.contains('plant-on'))?m.textContent.trim():'';}catch(e){}},700);
+  (function(){ var vc=document.getElementById('v-cockpit'); if(vc) new MutationObserver(function(){ if(vc.classList.contains('plant-on')) pm.textContent='' }).observe(vc,{attributes:true,attributeFilter:['class']}) })();
 })();
 </script>
 <!-- ============ 11 Dec · Side navigation, rugged industrial redesign (final layer) ============
@@ -925,7 +933,7 @@ html body.rc aside.rail .xr .xgrp .xsub{margin:0!important;padding:6px!important
 (function(){
   var v=document.getElementById('v-cockpit'); if(!v) return;
   var ov=document.createElement('div'); ov.id='plantOv';
-  ov.innerHTML='<iframe id="plF" title="Factory overview" src="plant.html?v=20261217"></iframe>';
+  ov.innerHTML='<iframe id="plF" title="Factory overview" src="plant.html?v=20261224"></iframe>';
   v.appendChild(ov);
   var back=document.createElement('button'); back.id='plantBack'; back.type='button';
   back.innerHTML='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/><rect x="3.5" y="13.5" width="7" height="7" rx="1"/><rect x="13.5" y="13.5" width="7" height="7" rx="1"/></svg>Factory overview';
@@ -934,9 +942,9 @@ html body.rc aside.rail .xr .xgrp .xsub{margin:0!important;padding:6px!important
   /* called by plant.html: 'loop' = whole plant; a process key will zoom the Studio to its area once areas are mapped */
   window.ORBIX_PLANT=function(where){ set(false); };
   back.onclick=function(){ set(true); };
-  set(true);
+  set(!/\/process-view\/?$/i.test(location.pathname));   /* 24 Dec: a Process View address (reload, new tab) never shows Factory View first */
   /* clicking Digital Twin (top tab or side menu) shows the overview first */
-  [].forEach.call(document.querySelectorAll('nav.tabs .mod[data-v="cockpit"]'),function(b){ b.addEventListener('click',function(){ set(true); }); });
+  [].forEach.call(document.querySelectorAll('nav.tabs .mod[data-v="cockpit"]'),function(b){ b.addEventListener('click',function(){ set(window.__dtWant!=='loop'); }); }); /* 24 Dec: Process View opens straight away, without Factory View first */
   /* screens opened inside the Studio from Data Management / Administration skip the overview */
   var o=window.ORBIX_OPEN;
   if(typeof o==='function'){ window.ORBIX_OPEN=function(){ set(false); var r=o.apply(this,arguments); set(false); setTimeout(function(){ set(false); },60); return r; }; }
@@ -966,6 +974,78 @@ body.dt-on .dt-tabs{display:inline-flex}
     if(b.dataset.dt==='factory') v.classList.add('plant-on'); else if(window.ORBIX_PLANT) window.ORBIX_PLANT('loop'); else v.classList.remove('plant-on'); sync() });
   t.addEventListener('keydown',function(e){ if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight') return; var bs=t.querySelectorAll('button'), i=[].indexOf.call(bs,document.activeElement); if(i<0) return; var n=bs[(i+(e.key==='ArrowRight'?1:bs.length-1))%bs.length]; n.focus(); n.click() });
   new MutationObserver(sync).observe(v,{attributes:true,attributeFilter:['class']}); sync();
+})();
+</script>
+<style id="dt-rest">
+/* 24 Dec · smooth Factory View ⇄ Process View: the overview fades in and out (compositor only, so it stays smooth while the Studio works) */
+#plantOv{display:block!important;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .16s ease,visibility 0s linear .16s;will-change:opacity}
+#v-cockpit.plant-on #plantOv{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .16s ease,visibility 0s}
+/* the loaders' moving parts stop once they have faded out (a faded loader kept animating, on every page, for ever) */
+#ckl.done .oxspin,#ckl.done #cklT::after,#ox-load.done img.oxspin,#ox-load.done .oxspin{animation:none!important}
+@media (prefers-reduced-motion:reduce){#plantOv,#v-cockpit.plant-on #plantOv{transition:none!important}}
+</style>
+<script id="dt-rest-js">
+/* 24 Dec · the Studio rests while it is not on screen (Factory View in front of it, or another page open).
+   Measured before: with Factory View showing, the hidden Studio kept the browser busy 85-95 % of the time (moving flow lines,
+   blinking lamps and 55 animated equipment drawings, all unseen), so every click in the app waited 0.2-0.8 s.
+   Resting uses the Studio's own pause (fxPause: canvas motion paused, equipment drawings shown still) plus a pause of every
+   other animation; the canvas and traceability marks are not redrawn. The frame stays painted (hiding it made the way back
+   cost a full repaint). Data is NOT paused: live readings, simulation and alerts keep running, so Process View shows current
+   values the moment it opens. Measured after: Factory View ~38 fps instead of ~3, a Process View click shows in 30-60 ms. */
+(function(){
+  var CSS='html.ox-rest *,html.ox-rest *::before,html.ox-rest *::after{animation-play-state:paused!important}';
+  var REST_AFTER=200; /* ms: wait for the Factory View fade to finish before the Studio stops moving */
+  function onScreen(id){ var e=document.getElementById(id); return !!(e&&e.classList.contains('on')) }
+  var FRAMES=[
+    { id:'app', shown:function(){ var v=document.getElementById('v-cockpit'); return !!(v&&v.classList.contains('on')&&!v.classList.contains('plant-on')) } },
+    { id:'plS', shown:function(){ return onScreen('v-ploop') } }   /* process loops (Melting, ...) have a Studio of their own */
+  ];
+  function win(f){ try{ var w=f.contentWindow; return w&&w.document&&w.document.documentElement?w:null }catch(e){ return null } }
+  function put(f,on){
+    f.classList.toggle('ox-rest',on);
+    var w=win(f); if(!w) return;
+    var d=w.document, de=d.documentElement;
+    /* the pause rule is in the page only while resting: kept there, it is checked against every element on every style
+       update of the moving drawings, which made a running Process View about 25 % busier */
+    var s=d.getElementById('ox-rest-css');
+    if(on&&!s){ s=d.createElement('style'); s.id='ox-rest-css'; s.textContent=CSS; (d.head||de).appendChild(s) }
+    if(!on&&s) s.remove();
+    de.classList.toggle('ox-rest',on);
+    try{ if(typeof w.fxPause==='function') w.fxPause('ox-rest',on) }catch(e){}
+    /* the canvas and the traceability marks are not redrawn while resting: redraw them now, with the current values */
+    if(!on) try{ if(typeof w.liveCanvas==='function') w.liveCanvas(); if(typeof w.oxTracePaint==='function') w.oxTracePaint() }catch(e){}
+  }
+  /* rest state wanted for each frame; applied at once when it must show, after the fade when it may rest */
+  function sync(){
+    FRAMES.forEach(function(x){
+      var f=document.getElementById(x.id); if(!f) return;
+      var rest=!x.shown();
+      /* waking takes a moment (the moving drawings start again): the click paints first (tab, fade), then the Studio wakes
+         under the fading overview, so the switch answers at once */
+      if(!rest){ clearTimeout(x.t); x.t=0; if(x.rest!==false&&!x.w){ x.w=1; requestAnimationFrame(function(){ setTimeout(function(){ x.w=0; if(x.shown()&&x.rest!==false){ x.rest=false; put(f,false) } },0) }) } return }
+      if(x.rest===true||x.t) return;
+      x.t=setTimeout(function(){ x.t=0; if(!x.shown()){ x.rest=true; put(f,true) } },REST_AFTER);
+    });
+  }
+  /* a newly loaded Studio page starts awake: put the rest back on it if it should rest */
+  function recheck(){
+    FRAMES.forEach(function(x){
+      var f=document.getElementById(x.id); if(!f||x.rest!==true) return;
+      var w=win(f); if(!w) return;
+      var paused=false; try{ paused=!w.FXPAUSE||w.FXPAUSE.has('ox-rest') }catch(e){}
+      if(!w.document.documentElement.classList.contains('ox-rest')||!paused) put(f,true);
+    });
+  }
+  function start(){
+    FRAMES.forEach(function(x){ var f=document.getElementById(x.id); if(f) f.addEventListener('load',function(){ recheck(); sync() }) });
+    var mo=new MutationObserver(sync);
+    ['v-cockpit','v-ploop'].forEach(function(id){ var e=document.getElementById(id); if(e) mo.observe(e,{attributes:true,attributeFilter:['class']}) });
+    /* other pages switch views by class on their own section: watch them all, plus a slow safety check */
+    [].forEach.call(document.querySelectorAll('section.view'),function(e){ mo.observe(e,{attributes:true,attributeFilter:['class']}) });
+    setInterval(function(){ sync(); recheck() },1500);
+    sync();
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start); else start();
 })();
 </script>
 
@@ -1434,9 +1514,9 @@ body.ox-noview .ox-none{display:flex}
       var meId=T.meId(), fromK=K+'-viewas-from', fr=localStorage.getItem(fromK), cur0=localStorage.getItem(WHO);
       var keep=T.me().isAdmin&&fr===meId&&T.users().some(function(u){ return u.id===cur0&&u.active });
       if(!keep){ localStorage.setItem(WHO,meId); localStorage.removeItem(fromK) } }catch(e){} }
-  var ALL=['twin','dash','eq','plans','wos','stock','pa','masters','io','admin'];
+  var ALL=['twin','dash','eq','plans','wos','stock','pa','masters','io','admin','library'];
   var TWIN=['Maintenance Manager','Maintenance Engineer','Plant Manager','Production Manager'];
-  var PAGE={dash:'dash',overview:'dash',eq:'eq',eqd:'eq',eqf:'eq',plans:'plans',pf:'plans',pm:'plans',wos:'wos',wo:'wos',cwo:'wos',my:'wos',load:'wos',cal:'wos',short:'wos',
+  var PAGE={library:'library',dash:'dash',overview:'dash',eq:'eq',eqd:'eq',eqf:'eq',plans:'plans',pf:'plans',pm:'plans',wos:'wos',wo:'wos',cwo:'wos',my:'wos',load:'wos',cal:'wos',short:'wos',
             inv:'stock',stock:'stock',setup:'masters',masters:'masters',mmaster:'masters',teams:'masters',types:'masters',io:'io',users:'admin',audit:'admin',system:'admin'};
   var ORDER=[['dash','dash'],['eq','eq'],['plans','plans'],['wos','wos'],['inv','stock'],['setup','masters'],['io','io']];
   function data(){ try{ return JSON.parse(localStorage.getItem(K)||'null') }catch(e){ return null } }
@@ -1640,7 +1720,7 @@ html body aside.rail .xr.xr .xcol:hover{background:#F2F4F7!important;color:#1018
     gauge:'<path d="M4 18a9 9 0 1 1 16 0"/><path d="M12 13l4-4"/><circle cx="12" cy="13" r="1.3"/>',
     bars:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     alert:'<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
-    monitor:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M7 12l3-3 2 2 4-4"/>',
+    monitor:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M7 12l3-3 2 2 4-4"/>',play:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 9v6l5-3z"/>',
     sliders:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
     check:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
     search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
@@ -1693,7 +1773,10 @@ html body aside.rail .xr.xr .xcol:hover{background:#F2F4F7!important;color:#1018
       {k:'dm-qual',t:'Data Quality',ic:'shield',acc:'io',soon:'Missing, frozen and out-of-range tags, and manual entries that are late.'},
       {k:'dm-store',t:'Data Storage',ic:'archive',acc:'io',soon:'Where plant data is kept, for how long, and how much space it uses.'},
       {k:'dm-master',t:'Master Data',ic:'grid',page:'setup'}]},
-    {k:'ad',t:'Administration',ic:'cog',acc:['admin'],items:[
+    /* 24 Dec: Library is a module of its own, above Administration (was Administration › Library); the key stays ad-lib */
+    {k:'lib',t:'Library',ic:'play',acc:'library',items:[
+      {k:'ad-lib',t:'Videos',ic:'play',acc:'library',go:function(){ if(window.ORBIX_LIBRARY_OPEN) window.ORBIX_LIBRARY_OPEN() }}]},
+    {k:'ad',t:'Administration',ic:'cog',acc:'admin',items:[
       /* 23 Dec: same order as SandMan's Administration menu; Roles and the MyOrbix screens follow */
       {k:'ad-users',t:'User Management',ic:'users',acc:'admin',go:function(){ window.openAdminPage('users') }},
       {k:'ad-alert',t:'Alert Management',ic:'alert',acc:'admin',go:function(){ var a=document.querySelector('aside.rail .xit[data-m="admin"]'); if(a) a.click(); setTimeout(function(){ var c=document.querySelector('#v-admin .card[data-go="adTag"]'); if(c) c.click() },80) }},
@@ -1710,17 +1793,47 @@ html body aside.rail .xr.xr .xcol:hover{background:#F2F4F7!important;color:#1018
   var SHOW_PLANNED=false;
   function itemAcc(i){ if(i.soon&&!SHOW_PLANNED) return false; if(i.adminOnly&&!(window.ORBIX_CUSTOMER&&window.ORBIX_CUSTOMER.isAdmin)) return false; if(i.page) return acc(i.page); if(i.acc) return acc(i.acc); if(i.sub) return i.sub.some(itemAcc); return true }
 
+  /* 24 Dec: every entry has its own address, made from its names: Asset Performance › Maintenance › Command Centre is
+     /user/asset-performance/maintenance/command-centre. The address follows the page on screen, Back / Forward move
+     between pages, and opening or reloading an address shows its page. The server sends this same shell for any
+     /user/... address (server/myorbix-server.mjs); /user/dashboard is the sign-in landing and becomes the page's address. */
+  function slug(t){ return String(t).toLowerCase().replace(/&/g,' and ').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'') }
+  var BYPATH={}; Object.keys(ALLI).forEach(function(k){ var i=ALLI[k]; if(i.sub) return; i.path='/user/'+[i.g.t,i.parent&&i.parent.t,i.t].filter(Boolean).map(slug).join('/'); BYPATH[i.path]=k });
+  BYPATH['/user/administration/library']='ad-lib';   /* 24 Dec: old address of Library (now /user/library/videos) */
+  function pathKey(){ return BYPATH[location.pathname.replace(/\/+$/,'').toLowerCase()]||'' }
+  var goTo=null, replaceNext=true;   /* goTo: the page the address asks for, until it is on screen (the address waits for it) */
+  function syncUrl(k){
+    if(goTo){ if(where()===goTo.k||Date.now()-goTo.t>12000){ goTo=null; if(k!==pathKey()) replaceNext=true } else return }   /* the page really on screen, not only the highlighted entry */
+    var i=ALLI[k]; if(!i||!i.path) return;
+    if(location.pathname===i.path){ replaceNext=false; return }
+    try{ history[replaceNext||!pathKey()?'replaceState':'pushState']({k:k},'',i.path+location.search) }catch(e){}
+    replaceNext=false;
+    var nt=document.getElementById('ntBtn'); if(nt) nt.href=location.href.split('#')[0] }
+  /* open the page an address names: on load (once the shell can open it) and on Back / Forward */
+  function follow(k,tries){ var i=ALLI[k]; if(!i) return; tries=tries||0; goTo={k:k,t:Date.now()};
+    if(where()===k){ goTo=null; return }
+    if(!itemAcc(i)||(i.page&&!window.ORBIX_MNT_GO)){ if(tries<24){ setTimeout(function(){ if(goTo&&goTo.k===k) follow(k,tries+1) },250); return } goTo=null; replaceNext=true; return }
+    open(i,tries+1);   /* (byAddress: the try; only the first is written to the activity log) */
+    /* 24 Dec: some pages cannot open until the shell has loaded what they need (Data Connection waits for the line):
+       if the page is not on screen yet, it is asked again, so a reload stays on the page instead of the start page */
+    if(tries<24) setTimeout(function(){ if(goTo&&goTo.k===k&&where()!==k) follow(k,tries+1) },400) }
+  window.addEventListener('popstate',function(){ var k=pathKey(); if(k&&k!==where()) follow(k) });
+
   /* actions */
-  function twin(factory){ var b=document.querySelector('aside.rail .xit[data-m="cockpit"]'); if(b) b.click(); setTimeout(function(){ var v=document.getElementById('v-cockpit'); if(!v||!v.classList.contains('on')) return; if(factory) v.classList.add('plant-on'); else if(window.ORBIX_PLANT) window.ORBIX_PLANT('loop'); else v.classList.remove('plant-on') },60) }
+  /* 24 Dec: the asked view is chosen before the Digital Twin opens, so Process View never shows Factory View first */
+  function twin(factory){ var v=document.getElementById('v-cockpit'), b=document.querySelector('aside.rail .xit[data-m="cockpit"]');
+    function apply(){ if(!v||!v.classList.contains('on')) return; if(factory) v.classList.add('plant-on'); else if(window.ORBIX_PLANT) window.ORBIX_PLANT('loop'); else v.classList.remove('plant-on') }
+    window.__dtWant=factory?'factory':'loop'; if(v) v.classList.toggle('plant-on',!!factory);
+    try{ if(b) b.click() } finally { apply(); setTimeout(function(){ apply(); window.__dtWant=null },60) } }
   function usersTab(tab){ if(window.openUsersTab) window.openUsersTab(tab) }
   var soonV=document.createElement('section'); soonV.className='view'; soonV.id='v-soon'; soonV.innerHTML='<div class="sn"></div>';
   var adm=document.getElementById('v-admin'); if(adm) adm.parentNode.insertBefore(soonV,adm);
   var cur='';
   function soon(i){ soonV.querySelector('.sn').innerHTML='<i>'+I(i.ic||(i.parent&&i.parent.ic)||i.g.ic)+'</i><small>'+esc(i.g.t)+(i.parent?' · '+esc(i.parent.t):'')+'</small><h2>'+esc(i.t)+'</h2><p>'+esc(i.soon)+'</p><em>Coming soon · being built</em>';
-    window.show('soon'); soonV.dataset.k=i.k; setTitle(i.g.t) }
+    window.show('soon'); soonV.dataset.k=i.k; setTitle(i) }
   /* activity log (super admin -> customer -> Activity): which module was opened; only names, never data */
   function report(i){ if(!window.ORBIX_CUSTOMER) return; try{ fetch('/api/activity',{method:'POST',credentials:'same-origin',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({module:(i.g&&i.g.t)||'',page:i.t||i.k})}).catch(function(){}) }catch(e){} }
-  function open(i){ if(!itemAcc(i)){ return } report(i); if(i.page){ if(window.ORBIX_MNT_GO) window.ORBIX_MNT_GO(i.page) } else if(i.go) i.go(); else if(i.soon) soon(i); closeFly(); setTimeout(sync,150); setTimeout(sync,900) }
+  function open(i,byAddress){ if(!itemAcc(i)){ return } if(!byAddress) goTo=null; pend={k:i.k,t:Date.now()}; if(!(byAddress>1)) report(i); if(i.page){ if(window.ORBIX_MNT_GO) window.ORBIX_MNT_GO(i.page) } else if(i.go) i.go(); else if(i.soon) soon(i); closeFly(); sync(); setTimeout(sync,150); setTimeout(sync,900) }
 
   /* state: which groups are open */
   var OPEN={dt:true,ap:true,'ap-mnt':true,pa:true,dm:true,ad:true}; try{ var sv=JSON.parse(localStorage.getItem('oxNavOpen')||'null'); if(sv) OPEN=sv }catch(e){}
@@ -1753,22 +1866,36 @@ html body aside.rail .xr.xr .xcol:hover{background:#F2F4F7!important;color:#1018
   document.addEventListener('keydown',function(e){ if(e.key==='Escape'){ closeFly(); closeMenu() } });
 
   /* where am I → highlight the entry, open its group, set the top-bar title */
-  function setTitle(t){ var h=document.querySelector('header.hb .hbt'); if(h&&h.textContent!==t) h.textContent=t }
+  /* 24 Dec: the title names the page itself, after its module (Asset Performance › Command Centre). Older code still
+     writes the module name into the title; the watcher puts the page name back straight away. */
+  var tItem=null, tSeen=null;
+  function paintTitle(){ var h=document.querySelector('header.hb .hbt'); if(!h) return;
+    if(h!==tSeen){ tSeen=h; new MutationObserver(paintTitle).observe(h,{childList:true,characterData:true,subtree:true}) }
+    if(!tItem||h.textContent===tItem.g.t+'›'+tItem.t) return;
+    h.innerHTML='<span class="hbt-g">'+esc(tItem.g.t)+'</span><span class="hbt-s" aria-hidden="true">›</span>'+esc(tItem.t) }
+  function setTitle(i){ tItem=i||null; paintTitle() }
+  (function(){ var st=document.createElement('style'); st.textContent='header.hb .hbt .hbt-g{color:#667085;font-weight:500}header.hb .hbt .hbt-s{margin:0 8px;color:#98A2B3;font-weight:400}'; document.head.appendChild(st) })();
   var HK={dash:'ap-cc',overview:'ap-cc',eq:'ap-eq',eqd:'ap-eq',eqf:'ap-eq',wos:'ap-wo',wo:'ap-wo',cwo:'ap-wo',my:'ap-wo',short:'ap-wo',load:'ap-wo',cal:'ap-wo',plans:'ap-plan',pf:'ap-plan',stock:'ap-inv',io:'dm-int',audit:'ad-audit',system:'ad-sys',users:'ad-roles'};
   function where(){ var v=document.querySelector('.view.on'), id=v?v.id:'';
+    if(id==='v-cockpit'&&v.classList.contains('adm-on')){ if(document.body.classList.contains('mnt-tab')) return ''; var at=(document.getElementById('adTitle')||{}).textContent||''; return /alert/i.test(at)?'ad-alert':'ad-plant' }
     if(id==='v-cockpit') return v.classList.contains('plant-on')?'dt-factory':'dt-process';
     if(id==='v-ploop') return 'dt-factory';
     if(id==='v-conn') return 'dm-conn';
+    if(id==='v-library') return 'ad-lib';
     if(id==='v-trace') return 'ad-plant';   /* Component traceability lives under Administration › MyOrbix Engine */ if(id==='v-data') return 'dm-src'; if(id==='v-admin') return 'ad-plant'; if(id==='v-soon') return soonV.dataset.k||'';
     if(id==='v-sadm') return {users:'ad-users',access:'ad-users',info:'ad-info',holidays:'ad-hol'}[window.__admPage]||'ad-users';
     if(id==='v-adusr'){ try{ var ot=document.getElementById('auF').contentDocument.documentElement.dataset.onlyTab; return ot==='roles'?'ad-roles':ot==='users'?'ad-users':'ad-plant' }catch(e){ return 'ad-users' } }
     if(id==='v-mnt'){ try{ var w=document.getElementById('mnF').contentWindow; if(/legacy\.html/.test(w.location.pathname)) return 'dm-master'; return HK[(w.location.hash||'').slice(1)]||'ap-cc' }catch(e){} }
     return '' }
   window.ORBIX_NAV_SYNC=function(){ setTimeout(sync,0) };
-  function sync(){ var k=where(); if(k!==cur){ cur=k; }
+  /* 24 Dec: a click shows its entry at once (highlight, title, address); the page on screen takes over when it has
+     opened, or after 3 s if it never reports itself */
+  var pend=null;
+  function sync(){ var k=where(); if(pend){ if(k===pend.k||Date.now()-pend.t>3000) pend=null; else k=pend.k } if(k!==cur){ cur=k; }
     [].forEach.call(nav.querySelectorAll('.oni'),function(b){ var on=b.dataset.i===k; b.classList.toggle('on',on); if(on) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current') });
     var i=ALLI[k]; [].forEach.call(nav.querySelectorAll('.ong'),function(g){ g.classList.toggle('cur',!!i&&i.g.k===g.dataset.g) });
-    if(i){ setTitle(i.g.t); if(OPEN[i.g.k]===false){ var gh=nav.querySelector('.ong[data-g="'+i.g.k+'"] .ong-h'); if(gh) gh.setAttribute('aria-expanded','true') } if(i.parent){ var sh=nav.querySelector('[data-s="'+i.parent.k+'"]'); if(sh) sh.setAttribute('aria-expanded','true') } }
+    syncUrl(k); setTitle(i);
+    if(i){ if(OPEN[i.g.k]===false){ var gh=nav.querySelector('.ong[data-g="'+i.g.k+'"] .ong-h'); if(gh) gh.setAttribute('aria-expanded','true') } if(i.parent){ var sh=nav.querySelector('[data-s="'+i.parent.k+'"]'); if(sh) sh.setAttribute('aria-expanded','true') } }
     var dtt=document.querySelector('.dt-tabs [data-dt="loop"]'); if(dtt&&dtt.textContent!=='Process View') dtt.textContent='Process View';
     greet(i&&i.g.k==='ap') }
   /* 17 Dec: "Good morning, Ravi" on the right of the top bar while a Maintenance page is open (name of the signed-in user) */
@@ -1812,9 +1939,49 @@ html body aside.rail .xr.xr .xcol:hover{background:#F2F4F7!important;color:#1018
   /* the ☰ button's name follows the panel state */
   function colLabel(){ var c=xr.querySelector('.xcol'); if(!c) return; var t=document.body.classList.contains('rc')?'Expand the side panel':'Collapse the side panel'; if(c.getAttribute('aria-label')!==t){ c.setAttribute('aria-label',t); c.title=t; c.setAttribute('data-tip',t); c.setAttribute('aria-expanded',String(!document.body.classList.contains('rc'))) } }
   new MutationObserver(colLabel).observe(document.body,{attributes:true,attributeFilter:['class']}); colLabel();
+  (function(){ var k=pathKey(); if(k) goTo={k:k,t:Date.now()} })();   /* the address waits for its page (opened below) */
   render();
+  if(goTo) setTimeout(function(){ if(goTo) follow(goTo.k) },0);
   window.addEventListener('storage',function(e){ if(e.key==='orbix-mnt-v2'||e.key==='orbix-mnt-v2-who') render() });
   setTimeout(render,900); setTimeout(render,2500);
+})();
+</script>
+<style id="hdr-line">
+/* 24 Dec: top bar a little shorter (60 -> 56 px), side-bar logo a little bigger; both bands 56 px so their bottom lines meet */
+html body header.hb{height:56px!important;min-height:56px!important;max-height:56px!important;box-sizing:border-box}
+html body:not(.rc) aside.rail .xr.xr .xh{height:56px!important;min-height:56px!important;box-sizing:border-box!important;padding-top:0!important;padding-bottom:0!important}
+html body.navgl aside.rail .xr.xr .xh a>img{width:46px!important;height:46px!important}
+html body aside.rail .xr.xr .xh .oxw img.oxwl{width:146px!important}
+html body:not(.rc) aside.rail .xr.xr .xh{gap:6px!important}
+/* 24 Dec: no Factory View / Process View switch in the top bar; both pages are in the side menu under Digital Twin */
+html body header.hb .dt-tabs,html body.dt-on header.hb .dt-tabs{display:none!important}
+/* 24 Dec: the divider between the side bar and the page runs the full height, through the logo / top-bar band too.
+   Drawn on top, on the same pixel as the side bar's own border, so nothing inside can hide it */
+@media (min-width:761px){
+  html body aside.rail{position:relative}
+  html body aside.rail::after{content:"";position:absolute;top:0;bottom:0;right:-1px;width:1px;background:#DCDEE0;pointer-events:none;z-index:5}
+}
+/* 24 Dec: side menu scrollbar: no arrow buttons; a slim thumb that shows only while the pointer is over the menu */
+@supports selector(::-webkit-scrollbar){
+  html body aside.rail .xr .xsc{scrollbar-width:auto!important;scrollbar-color:auto!important;scrollbar-gutter:stable}
+  html body aside.rail .xr .xsc::-webkit-scrollbar{width:8px}
+  html body aside.rail .xr .xsc::-webkit-scrollbar-thumb{background-color:transparent;border:2px solid transparent;background-clip:padding-box;border-radius:8px}
+  html body aside.rail .xr .xsc:hover::-webkit-scrollbar-thumb{background-color:#D0D5DD}
+  html body aside.rail .xr .xsc::-webkit-scrollbar-thumb:hover{background-color:#98A2B3}
+}
+</style>
+<script>
+/* 24 Dec: the side bar's logo area ends on the same line as the top bar (both the same height, whatever the top bar holds) */
+(function(){
+  function sync(){ var h=document.querySelector('header.hb'), x=document.querySelector('aside.rail .xr .xh'); if(!h||!x) return;
+    if(document.body.classList.contains('rc')){ x.style.removeProperty('height'); return }
+    var px=Math.round(h.getBoundingClientRect().height); if(px<40) return;
+    x.style.setProperty('box-sizing','border-box','important'); x.style.setProperty('height',px+'px','important') }
+  window.ORBIX_SYNC_HEADER=sync;
+  if(window.ResizeObserver){ var ro=new ResizeObserver(sync), seen=null;
+    setInterval(function(){ var h=document.querySelector('header.hb'); if(h&&h!==seen){ seen=h; ro.observe(h) } sync() },1000) }
+  else setInterval(sync,1000);
+  addEventListener('resize',sync); document.addEventListener('DOMContentLoaded',sync); sync();
 })();
 </script>
 </body>

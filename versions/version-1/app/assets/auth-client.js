@@ -5,8 +5,8 @@
   if (window.ORBIX_LOGIN_SUBMIT) return;
   function next() {
     var n = new URLSearchParams(location.search).get('next') || '';
-    // a page file, or the app home /user/dashboard (as SandMan); anything else -> /user/dashboard
-    return (/^[\w\-./]*\.html([?#].*)?$/.test(n) || /^\/?user\/dashboard([?#].*)?$/.test(n)) && n.indexOf('//') < 0 ? '/' + n.replace(/^\/+/, '') : '/user/dashboard';
+    // a page file, or an app page /user/... (/user/dashboard is the home, as SandMan); anything else -> /user/dashboard
+    return (/^[\w\-./]*\.html([?#].*)?$/.test(n) || /^\/?user(\/[a-z0-9-]+){1,4}\/?([?#].*)?$/.test(n)) && n.indexOf('//') < 0 ? '/' + n.replace(/^\/+/, '') : '/user/dashboard';
   }
   window.ORBIX_LOGIN_SUBMIT = function (c) {
     return fetch('/api/login', {

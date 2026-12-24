@@ -27,3 +27,8 @@ orbix.cors.allowed_origins=https://www.example.com,http://192.168.1.11:8000
 # (base64; 64 hex characters also work). Keep a copy in a safe place: without it, saved passwords
 # cannot be read and must be typed again.
 orbix.secret.key=
+
+# Optional: folder for the backups the server takes before it changes a database (default: db-backups next to
+# myorbix-db), and the mysqldump program if it is not found by itself.
+# orbix.db.backup_dir=C:/Orbix-db-backups
+# orbix.db.mysqldump=C:/Program Files/MySQL/MySQL Server 8.0/bin/mysqldump.exe
