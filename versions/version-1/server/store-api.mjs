@@ -22,7 +22,13 @@ const HEARTBEAT_MS = 25000
 const STREAM_MAX_MS = 60 * 60 * 1000 // the browser reconnects (and is checked for its session again)
 
 /** @param {{ central, customerPools, log }} deps */
-export function createStoreApi ({ central, customerPools, log }) {
+// 24 Dec: names for the Activity log
+const STORE_NAMES = Object.freeze({
+  'orbix-mpm-v1': 'Maintenance', 'orbix-mnt-v2': 'Master data / store stock', 'orbix-matcheck': 'Material check',
+  'orbix.kpi.v1': 'KPI', oxTrace8: 'Traceability', 'sandman-templates': 'Studio templates', 'sandman-equip-lib': 'Studio own equipment', 'sandman-gw': 'Studio gateways'
+})
+
+export function createStoreApi ({ central, customerPools, log, activity = null }) {
   async function poolOf (customerPkey) {
     const [[c]] = await central.query('SELECT db_properties FROM customers WHERE pkey = ?', [customerPkey])
     if (!c?.db_properties) throw Object.assign(new Error('Your company has no database yet. Ask MyOrbix support.'), { status: 409 })
@@ -96,6 +102,12 @@ export function createStoreApi ({ central, customerPools, log }) {
       const n = await savePart(await poolOf(user.customerPkey), k[1], changes, by(user))
       if (n) broadcast(user.customerPkey, { t: 'store', key: k[1], changes, client: String(req.headers['x-orbix-client'] || '').slice(0, 40) || null, by: by(user).name })
       if (n) log(`customer ${user.customerPkey}: ${k[1]} saved (${n} part${n === 1 ? '' : 's'}) by ${user.userName}`)
+      if (n) {
+        const parts = Object.keys(changes).sort()
+        const what = parts.slice(0, 6).join(', ') + (parts.length > 6 ? ` and ${parts.length - 6} more` : '')
+        activity?.saved(req, { by: { type: 'customer_user', pkey: user.userPkey }, customerPkey: user.customerPkey, action: `store.${k[1]}`.slice(0, 60),
+          summary: `${STORE_NAMES[k[1]] || k[1]} saved: ${what}`, repeatKey: parts.join('|') })
+      }
       sendJson(res, 200, { ok: true, saved: n })
       return true
     }

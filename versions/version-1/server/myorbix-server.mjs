@@ -163,7 +163,7 @@ const liveSourcesApi = createLiveSourcesApi({ central, customerPools, loopsApi, 
 // 24 Dec: alerts of published loops, checked on the server and e-mailed by the loop's Plant & Configuration (alerts-api.mjs)
 const alertsApi = createAlertsApi({ central, customerPools, loopsApi, liveSourcesApi, log })
 const sopRunsApi = createSopRunsApi({ central, customerPools, loopsApi, log })
-const storeApi = createStoreApi({ central, customerPools, log })
+const storeApi = createStoreApi({ central, customerPools, log, activity })
 const maintMailApi = createMaintMailApi({ central, customerPools, storeApi, log })
 const subscriptionMailApi = createSubscriptionMailApi({ central, log })
 const adminApi = createAdminApi({ central, customerPools, access, log })
@@ -358,6 +358,64 @@ function sendConsole (res) {
   return sendFile(res, join(APP, 'mosa', 'home.html'), { 'X-Frame-Options': 'DENY', 'Cache-Control': 'no-store' })
 }
 
+// ---- every save in Activity (24 Dec) ---------------------------------------------
+// Routes that write a row of their own (users, roles, customer admin, equipment, data connections, store) mark the
+// request; any other save that succeeds gets one line here, so every change in the app and the console is kept.
+const NOT_LOGGED = /^\/(?:mosa\/)?api\/(?:login|logout|forgot|change-password|activity|store|connections)(?:\/|$)/
+const VERB = { POST: 'saved', PUT: 'saved', PATCH: 'changed', DELETE: 'deleted' }
+const SAVE_TEXT = [
+  [/^\/api\/loops\/\d+\/([\w-]+)\/publish$/, (m) => `Loop ${m[1]} published`],
+  [/^\/api\/loops\/\d+\/([\w-]+)\/versions\/(\d+)\/restore$/, (m) => `Loop ${m[1]}: version ${m[2]} restored`],
+  [/^\/api\/loops\/\d+\/([\w-]+)(?:\/draft)?$/, (m, v) => `Loop ${m[1]} draft ${v}`],
+  [/^\/api\/loops\/\d+\/([\w-]+)\/checks$/, (m, v) => `Loop ${m[1]} checks ${v}`],
+  [/^\/api\/company$/, (m, v) => `Company details ${v}`],
+  [/^\/api\/logo\/remove$/, () => 'Company logo removed'],
+  [/^\/api\/logo$/, () => 'Company logo uploaded'],
+  [/^\/api\/holidays\/\d+\/delete$/, () => 'Holiday deleted'],
+  [/^\/api\/holidays/, (m, v) => `Holidays ${v}`],
+  [/^\/api\/data-sources\/(?:\d+\/)?test$/, () => 'Data source tested'],
+  [/^\/api\/data-sources/, (m, v) => `Data source ${v}`],
+  [/^\/api\/live-sources\/\d+\/ds_\d+\/test$/, () => 'Live source tested'],
+  [/^\/api\/live-sources/, (m, v) => `Live sources ${v}`],
+  [/^\/api\/sop-runs\/\d+\/([\w-]+)$/, (m, v) => `SOP run ${v} (${m[1]})`],
+  [/^\/api\/alerts\/\d+\/([\w-]+)\/(check|trigger|clear)$/, (m) => `Alert ${m[2] === 'clear' ? 'cleared' : m[2] === 'trigger' ? 'triggered' : 'checked'} (${m[1]})`],
+  [/^\/api\/maint-mail/, () => 'Maintenance e-mail sent'],
+  [/^\/api\/store-files/, () => 'Maintenance file uploaded'],
+  [/^\/api\/invite\/[\w-]+\/(approve_full|approve_lite|reject)$/, (m) => m[1] === 'reject' ? 'Access request rejected' : 'Access request approved'],
+  [/^\/api\/team\/roles/, (m, v) => `Roles ${v}`],
+  [/^\/api\/team/, (m, v) => `Users ${v}`],
+  [/^\/mosa\/api\/customers\/\d+\/([a-z-]+)(?:\/(\d+))?/, (m, v) => `${m[1].charAt(0).toUpperCase() + m[1].slice(1).replace(/-/g, ' ')}${m[2] ? ' ' + m[2] : ''} ${v}`],
+  [/^\/mosa\/api\/customers$/, () => 'Customer added'],
+  [/^\/mosa\/api\/modules/, (m, v) => `Modules ${v}`],
+  [/^\/mosa\/api\/library\/sections\/modules$/, () => 'Video library: a section added for each module'],
+  [/^\/mosa\/api\/library\/sections/, (m, v) => `Video library section ${v}`],
+  [/^\/mosa\/api\/library\/videos/, (m, v) => `Video ${v}`],
+  [/^\/mosa\/api\/requests\/(\d+)\/status$/, (m) => `Request ${m[1]}: status changed`],
+  [/^\/mosa\/api\/equipment\/thumb\/([\w-]+)$/, (m) => `Equipment ${m[1]}: library picture saved`]
+]
+function saveText (method, path) {
+  const v = VERB[method] || 'changed'
+  for (const [re, f] of SAVE_TEXT) { const m = re.exec(path); if (m) return f(m, v) }
+  return `${path.replace(/^\/(?:mosa\/)?api\//, '').replace(/\//g, ' › ')} ${v}`
+}
+function logEverySave (req, res, method, path) {
+  if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS' || NOT_LOGGED.test(path)) return
+  const isConsole = path.startsWith('/mosa/api/')
+  if (!isConsole && !path.startsWith('/api/')) return
+  const who = isConsole ? adminOf(req).admin : userOf(req).user
+  if (!who) return
+  res.on('finish', () => {
+    if (res.statusCode >= 300 || req.activityNoted) return
+    const cm = /^\/mosa\/api\/customers\/(\d{1,9})/.exec(path)
+    activity.saved(req, {
+      by: isConsole ? { type: 'super_admin', pkey: who.pkey } : { type: 'customer_user', pkey: who.userPkey },
+      customerPkey: isConsole ? (cm ? Number(cm[1]) : null) : who.customerPkey,
+      action: path.replace(/^\/(?:mosa\/)?api\//, '').replace(/\/\d+/g, '').replace(/\//g, '.').slice(0, 60) || 'save',
+      summary: saveText(method, path)
+    })
+  })
+}
+
 // ---- routing -------------------------------------------------------------------
 async function route (req, res) {
   const url = new URL(req.url, 'http://localhost')
@@ -370,6 +428,7 @@ async function route (req, res) {
     if (u) res.on('finish', () => { if (res.statusCode < 300) storeApi.broadcast(u.customerPkey, { t: 'api', path }) })
   }
 
+  logEverySave(req, res, method, path)
   if (liveReload && method === 'GET' && liveReload.handle(req, res, path)) return
   if (path === '/' && method === 'GET') return sendLeadPage(res, 'landing.html')
   if (method === 'GET' && LEAD_PAGES.includes(path.slice(1)) && path !== '/landing.html') return sendLeadPage(res, path.slice(1))

@@ -15,6 +15,8 @@ const agent = (req) => req.headers['user-agent'] ?? null
 export function createActivityLog ({ central, log, idleMs }) {
   const safe = (what, p) => p.catch((err) => log(`activity log: ${what} not saved - ${err.message}`))
   const pageLimit = createRateLimit(PAGE_LIMIT)
+  const SAVE_REPEAT_MS = 5 * 60 * 1000 // 24 Dec: see saved()
+  const recent = new Map()
 
   return Object.freeze({
     /** For createSessionStore({ onEnd }). */
@@ -54,6 +56,7 @@ export function createActivityLog ({ central, log, idleMs }) {
 
     /** A change by a customer admin (me) or MPM (admin): one line a person can read. */
     change (req, { by, customerPkey, action, userPkey = null, summary }) {
+      if (req) req.activityNoted = true // 24 Dec: the catch-all in the server then adds no second row
       safe(action, (async () => {
         let who = ''
         if (userPkey) {
@@ -65,6 +68,18 @@ export function createActivityLog ({ central, log, idleMs }) {
           summary: who ? `${summary}: ${who}` : summary, ip: req ? ip(req) : null
         })
       })())
+    },
+
+    /** 24 Dec: any other save (store, loops, company, videos …). The same save by the same person within
+     *  SAVE_REPEAT_MS is one row, so autosaves do not fill the table. */
+    saved (req, { by, customerPkey, action, summary, repeatKey = '' }) {
+      if (req) req.activityNoted = true
+      const key = `${by.type}:${by.pkey}:${customerPkey}:${action}:${repeatKey || summary}`
+      const now = Date.now(), last = recent.get(key)
+      if (last && now - last < SAVE_REPEAT_MS) return
+      recent.set(key, now)
+      if (recent.size > 5000) for (const [k, t] of recent) if (now - t > SAVE_REPEAT_MS) recent.delete(k)
+      safe(action, recordChange(central, { by, customerPkey, action, summary, ip: req ? ip(req) : null }))
     },
 
     /** POST /api/activity from the app's side menu. Returns true when handled. */
