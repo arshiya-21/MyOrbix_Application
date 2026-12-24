@@ -254,7 +254,14 @@ function pubHook(w, d) { if (w.__oxPub) return; w.__oxPub = 1;
 function traceRefresh() { try { var t = document.getElementById('trF').contentWindow; t && t.dbRefresh && t.dbRefresh(); } catch (e) {} }
 window.oxOpenSourcesFromTrace = function () { window.__oxBackTrace = 1; ORBIX_OPEN('dSrc', 'Data sources'); };
 function barHook(w, d) { if (w.__oxBarH) return; var s = d.createElement('script'); s.textContent = BAR_JS; d.body.appendChild(s); s.remove() }
-function setPub(on) { document.body.classList.toggle('pub-on', !!on); if (!on) document.body.classList.remove('hb-open'); hbLabel() }
+/* 24 Dec: Publish view hides the menu only while Process View is on screen (the Studio stays in it in the background for view-only users) */
+function ckOn() { var v = document.getElementById('v-cockpit'); return !!(v && v.classList.contains('on')) }
+function setPub(on) { if (on && !ckOn()) on = false; document.body.classList.toggle('pub-on', !!on); if (!on) document.body.classList.remove('hb-open'); hbLabel() }
+(function () { var v = document.getElementById('v-cockpit'); if (!v) return;
+  new MutationObserver(function () {
+    if (!ckOn()) { if (document.body.classList.contains('pub-on')) setPub(false); return }
+    try { var sb = document.getElementById('app').contentDocument.body; if (sb && sb.classList.contains('present')) setPub(true) } catch (e) {}
+  }).observe(v, { attributes: true, attributeFilter: ['class'] }) })();
 function hbLabel() { document.getElementById('hbTab').textContent = document.body.classList.contains('hb-open') ? '▴ Hide header' : '▾ Show header' }
 window.addEventListener('message', function (e) { if (!e.data) return; if (e.data.ox === 'pub') setPub(e.data.on); else if (e.data.ox === 'fs') toggleFull(); else if (e.data.ox === 'hd') { document.body.classList.toggle('hb-open'); hbLabel() } });
 document.getElementById('hbTab').onclick = function () { document.body.classList.toggle('hb-open'); hbLabel() };
