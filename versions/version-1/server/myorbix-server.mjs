@@ -57,6 +57,8 @@ import { createRegisterPage } from './register-page.mjs'
 import { createJoinPage } from './join-page.mjs'
 import { createResetPage } from './reset-page.mjs'
 import { createActivityLog } from './activity-log.mjs'
+import { clientIp } from './client-ip.mjs'
+import { requestOwnPasswordReset } from '../../../myorbix-db/lib/password-reset.js'
 import { loadMailConfig, createTransport, createMailWorker, requeueStuck } from '../../../myorbix-db/lib/mailer.js'
 import { MIME, parseCookies, cookie, safeFilePath, readJson, createRateLimit, createFailureLimit, send, sendJson as json, COMPRESSIBLE, MIN_COMPRESS_BYTES, pickEncoding, compress } from './http-util.mjs'
 
@@ -80,13 +82,18 @@ const USER_HOME = '/user/dashboard' // as SandMan: after sign-in users land on /
 // each one is the same app shell, which opens the page the address names (app/index.html, "every entry has its own address").
 const USER_PAGE_RE = /^\/user\/[a-z0-9-]{1,60}(?:\/[a-z0-9-]{1,60}){0,3}\/?$/
 const PROTECTED = [USER_PAGE_RE, /^\/admin\.html$/, /^\/index\.html$/, /^\/studio\.html$/, /^\/plant\.html$/, /^\/trace\.html$/, /^\/mnt(\/|$)/]
-const AUTH_SCRIPT = '<script src="/assets/auth-client.js"></script>'
+const AUTH_SCRIPT = '<script src="/assets/auth-client.js?v=2"></script>'
 
 const cfg = loadConfig(join(DB_DIR, 'orbix-context.xml'), join(DB_DIR, 'orbix.properties'))
 // CORS (as SandMan CleanCorsFilter): the server's own addresses plus orbix.cors.allowed_origins in orbix.properties
 const CORS_ORIGINS = [...new Set([PUBLIC_URL, `http://localhost:${PORT}`, `http://127.0.0.1:${PORT}`,
   ...parseOrigins(parseProperties(readFileSync(join(DB_DIR, 'orbix.properties'), 'utf8'))['orbix.cors.allowed_origins'])].map((o) => o.toLowerCase()))]
 const cors = createCors({ allowed: CORS_ORIGINS })
+// Support address the app's 'Contact MPM' links open: orbix.support.mail in orbix.properties, else support@myorbix.ai
+const SUPPORT_MAIL = (() => {
+  const v = String(parseProperties(readFileSync(join(DB_DIR, 'orbix.properties'), 'utf8'))['orbix.support.mail'] ?? '').trim()
+  return /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(v) ? v : 'support@myorbix.ai'
+})()
 // 24 Dec: every database follows its schema file at each start: schema/central-extra.sql (central, created when
 // missing) and schema/customer-schema.sql (every customer's <name>_orbix). Change the file, restart, done.
 const schemaSql = await readFile(join(DB_ROOT, cfg.schemaFile), 'utf8')
@@ -124,6 +131,9 @@ const saSessions = createSessionStore({ idleMs: SA_IDLE_MS, ...sessionFile('supe
 // one address trying many user names. Right sign-ins do not count, so an office on one line is not blocked.
 const loginFails = createFailureLimit({ max: 30, windowMs: 15 * 60 * 1000 })
 const TOO_MANY = 'Too many wrong sign-ins from this network. Wait 15 minutes and try again.'
+// "Forgot password?" asks per address (each user also gets at most 3 links an hour: lib/password-reset.js)
+const forgotLimit = createRateLimit({ max: 10, windowMs: 15 * 60 * 1000 })
+const FORGOT_TOO_MANY = 'Too many requests from this network. Wait 15 minutes and try again.'
 /** Runs a sign-in; a wrong one counts against the address. */
 async function guarded (key, signIn) {
   try { return await signIn() } catch (err) { if (err instanceof AuthError) loginFails.fail(key); throw err }
@@ -277,6 +287,22 @@ async function userLogin (req, res) {
     'Set-Cookie': [cookie(USER_COOKIE, sid, { path: '/', sameSite: 'Lax', maxAgeSec: body.remember ? REMEMBER_SEC : null }), clearSaCookie()]
   })
 }
+/** "Forgot password?": the same answer whatever happens, so nobody can find out which accounts exist. */
+async function forgotPassword (req, res) {
+  if (!forgotLimit(`forgot:${req.socket.remoteAddress}`)) return json(res, 429, { error: FORGOT_TOO_MANY })
+  const body = await readJson(req)
+  try {
+    const results = await requestOwnPasswordReset(central, { who: body.who, baseUrl: PUBLIC_URL, ip: clientIp(req) })
+    for (const r of results) {
+      const summary = r.sent ? 'Asked for a password reset link' : `Asked for a password reset link, not sent (${r.reason === 'limit' ? 'more than 3 in an hour' : 'no e-mail address'})`
+      log(`customer ${r.customerPkey} user ${r.userPkey}: ${summary}`)
+      activity.change(req, { by: { type: 'customer_user', pkey: r.userPkey }, customerPkey: r.customerPkey, action: 'user.password', userPkey: r.userPkey, summary })
+    }
+  } catch (err) {
+    log(`forgot password: ${err.message}`)
+  }
+  json(res, 200, { ok: true })
+}
 const publicUser = (u) => ({
   userName: u.userName, name: u.name, email: u.email, isAdmin: u.isAdmin, customerName: u.customerName,
   mustChangePassword: u.mustChangePassword
@@ -294,7 +320,7 @@ async function sendApp (res, user) {
   const storeJson = JSON.stringify({ c: user.customerPkey, ok: stored != null, data: stored || {} }).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, (c) => (c === '\u2028' ? '\\u2028' : '\\u2029'))
   const page = html
     .replace('<head>', () => `<head>\n<base href="/">\n<script>window.ORBIX_STORE=${storeJson}</script>\n<script src="/assets/orbix-db-store.js?v=20261224"></script>`)
-    .replace('</head>', `${accessScript(acc, user, team, lines)}\n</head>`)
+    .replace('</head>', `${accessScript(acc, user, team, lines, SUPPORT_MAIL)}\n</head>`)
   send(res, 200, live(page), {
     'Content-Type': 'text/html; charset=utf-8', 'X-Frame-Options': 'SAMEORIGIN', 'Cache-Control': 'no-store'
   })
@@ -360,6 +386,7 @@ async function route (req, res) {
   if (path === '/login' || path === '/login.html') return redirect(res, `/home${url.search}`)
   if (path === '/home.html' || path === '/landing.html') return redirect(res, `/${url.search}`)
   if (path === '/api/login' && method === 'POST') return userLogin(req, res)
+  if (path === '/api/forgot' && method === 'POST') return forgotPassword(req, res)
   if (path === '/api/logout' && method === 'POST') {
     userSessions.destroy(userOf(req).sid)
     return json(res, 200, { ok: true }, { 'Set-Cookie': clearUserCookie() })

@@ -193,7 +193,7 @@ form{margin-top:28px}
 
   document.getElementById('forgot').addEventListener('click',function(){ err.classList.remove('on'); ok.classList.remove('on');
     var e=em.value.trim(); if(!EMAIL.test(e)){ mark(em,true); err.textContent='Enter your user name or email first, then choose "Forgot password?".'; err.classList.add('on'); em.focus(); return }
-    Promise.resolve(window.ORBIX_FORGOT(e)).then(function(){ ok.textContent='If '+e+' is registered, we have emailed a link to set a new password. The link works for one hour.'; ok.classList.add('on') },
+    Promise.resolve(window.ORBIX_FORGOT(e)).then(function(){ ok.textContent='If this account exists, we have emailed a link to set a new password. The link works once, for 24 hours. Check your spam folder if it does not arrive in a few minutes.'; ok.classList.add('on') },
       function(x){ err.textContent=(x&&x.message)||'Could not send the reset email. Please try again.'; err.classList.add('on') }) });
 
   f.addEventListener('submit',function(e){ e.preventDefault(); err.classList.remove('on');

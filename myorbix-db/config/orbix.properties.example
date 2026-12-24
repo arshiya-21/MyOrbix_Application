@@ -32,3 +32,6 @@ orbix.secret.key=
 # myorbix-db), and the mysqldump program if it is not found by itself.
 # orbix.db.backup_dir=C:/Orbix-db-backups
 # orbix.db.mysqldump=C:/Program Files/MySQL/MySQL Server 8.0/bin/mysqldump.exe
+
+# Address the app's "Contact MPM" links open (renewal notice). Blank or missing = support@myorbix.ai
+#orbix.support.mail=support@myorbix.ai

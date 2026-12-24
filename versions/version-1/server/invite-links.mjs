@@ -9,8 +9,10 @@ import { AuthError } from '../../../myorbix-db/lib/auth.js'
 
 const ROUTE_RE = /^\/api\/invite\/([A-Za-z0-9_-]{43})\/(approve_full|approve_lite|reject)$/
 const LIMIT = { max: 30, windowMs: 10 * 60 * 1000 } // per address
+// Referrer-Policy same-origin (24 Dec, was no-referrer): the token in the address still never goes to another site, and the
+// form's POST carries this server's Origin; with no-referrer browsers send 'Origin: null' and CORS refused it (403).
 export const HEADERS = Object.freeze({
-  'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer',
+  'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'same-origin',
   'X-Robots-Tag': 'noindex, nofollow', 'X-Frame-Options': 'DENY',
   'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'self'; img-src 'self'"
 })

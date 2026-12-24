@@ -1,5 +1,7 @@
 /* MyOrbix side panel, as SandMan's menubar:
    - My Profile, Change Password and Log Out icons under the signed-in user
+   - 24 Dec: the company logo in place of the initials (initials when MPM has set no logo);
+     no Change Password button inside My Profile (the lock icon is right beside it)
    Added by server/access.mjs to the app shell (/user/dashboard). Profile data comes from GET /api/me.
    All text is set with textContent. */
 (function () {
@@ -34,6 +36,20 @@
     'html body aside.rail .xr.xr .ra-acts svg{width:17px!important;height:17px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important}',
     /* collapsed side panel (72px): icons stacked */
     'html body.rc aside.rail .xr.xr .ra-acts{flex-direction:column!important;align-items:center!important;padding:0 0 12px!important}',
+    /* company logo instead of the initials */
+    'html body aside.rail .xr.xr .xme .xav.ra-logo{width:76px!important;height:48px!important;border-radius:10px!important;background:#fff!important;background-image:none!important;border:1px solid #E4E7EC!important;box-shadow:none!important;padding:4px 6px!important;overflow:hidden!important;box-sizing:border-box!important}',
+    /* 24 Dec: with a logo the footer is one block: logo on the left over two rows; name and role, then the icons; the menu top right */
+    'html body:not(.rc) aside.rail .xr.xr.ra-haslogo .xft{display:grid!important;grid-template-columns:84px minmax(0,1fr) auto!important;grid-template-rows:auto auto!important;column-gap:12px!important;row-gap:8px!important;align-items:center!important;padding:14px 12px 14px 16px!important}',
+    'html body:not(.rc) aside.rail .xr.xr.ra-haslogo .xme{display:contents!important}',
+    'html body:not(.rc) aside.rail .xr.xr.ra-haslogo .xme .xav.ra-logo{grid-column:1!important;grid-row:1 / 3!important;width:84px!important;height:80px!important;padding:6px!important}',
+    'html body:not(.rc) aside.rail .xr.xr.ra-haslogo .xme>div{grid-column:2;grid-row:1;align-self:end;min-width:0}',
+    'html body:not(.rc) aside.rail .xr.xr.ra-haslogo .xme>div b,html body:not(.rc) aside.rail .xr.xr.ra-haslogo .xme>div small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    'html body:not(.rc) aside.rail .xr.xr.ra-haslogo .xme .xkeb{grid-column:3;grid-row:1;justify-self:end;align-self:center}',
+    'html body:not(.rc) aside.rail .xr.xr.ra-haslogo .ra-acts{grid-column:2 / 4!important;grid-row:2!important;justify-self:start;padding:0!important;gap:5px!important}',
+    'html body:not(.rc) aside.rail .xr.xr.ra-haslogo .ra-acts button{width:32px!important}',
+    'html body.rc aside.rail .xr.xr .xme .xav.ra-logo{width:44px!important;height:36px!important;padding:3px!important}html body.rc aside.rail .xr.xr.ra-haslogo .ra-acts{padding-left:0!important}',
+    'html body aside.rail .xr.xr .xme .xav.ra-logo img{display:block;width:100%;height:100%;object-fit:contain}',
+    '.ra-dlg .av.ra-logo{background:#fff!important;background-image:none!important;border:1px solid #E4E7EC;box-shadow:none!important;padding:4px;box-sizing:border-box;overflow:hidden}.ra-dlg .av.ra-logo img{width:100%;height:100%;object-fit:contain}',
     /* My Profile */
     '.ra-dlg{border:0;border-radius:12px;padding:0;width:min(420px,calc(100vw - 32px));box-shadow:0 24px 60px -16px rgba(16,24,40,.45);font-family:Inter,system-ui,sans-serif;color:#101828}',
     '.ra-dlg::backdrop{background:rgba(16,24,40,.45)}',
@@ -62,13 +78,13 @@
     var name = el('h3', null, 'My Profile'); name.id = 'raPName';
     var sub = el('small', null, 'Loading…');
     who.appendChild(name); who.appendChild(sub);
+    putLogo(av); // at once, not after /api/me: no empty circle first
     hd.appendChild(av); hd.appendChild(who); dlg.appendChild(hd);
     var dl = el('dl'); dlg.appendChild(dl);
     var err = el('p', 'err'); dlg.appendChild(err);
     var ft = el('div', 'ft');
-    var pw = el('button', null, 'Change Password'); pw.type = 'button'; pw.addEventListener('click', changePassword);
     var close = el('button', 'pri', 'Close'); close.type = 'button'; close.addEventListener('click', function () { dlg.close(); });
-    ft.appendChild(pw); ft.appendChild(close); dlg.appendChild(ft);
+    ft.appendChild(close); dlg.appendChild(ft);
     dlg.showModal(); close.focus();
 
     fetch('/api/me', { credentials: 'same-origin' }).then(function (r) {
@@ -79,7 +95,7 @@
       var u = b.user || {};
       name.textContent = u.name || u.userName || 'My Profile';
       sub.textContent = u.isAdmin ? 'Company Administrator' : 'User';
-      av.textContent = String(u.name || u.userName || '?').split(/\s+/).map(function (p) { return p.charAt(0); }).join('').slice(0, 2).toUpperCase();
+      if (!putLogo(av)) av.textContent = String(u.name || u.userName || '?').split(/\s+/).map(function (p) { return p.charAt(0); }).join('').slice(0, 2).toUpperCase();
       [['User Name', u.userName], ['Name', u.name], ['Email', u.email], ['Company', u.customerName], ['Role', u.isAdmin ? 'Company Administrator' : 'User']]
         .forEach(function (f) { dl.appendChild(el('dt', null, f[0])); dl.appendChild(el('dd', null, f[1] || '-')); });
     }).catch(function (x) { sub.textContent = ''; err.textContent = x.message; });
@@ -99,10 +115,24 @@
     return row;
   }
 
+  /** The customer's logo (set by MPM) into an avatar box; false when there is none. */
+  function putLogo(box) {
+    var C = window.ORBIX_CUSTOMER, v = C && C.logoVersion;
+    if (!v || !box) return false;
+    if (box.querySelector('img')) return true;
+    var i = document.createElement('img');
+    i.src = '/api/logo?v=' + encodeURIComponent(v); i.alt = (C.customer || 'Company') + ' logo';
+    i.onerror = function () { box.classList.remove('ra-logo'); i.remove(); box.textContent = box.dataset.ini || ''; };
+    box.dataset.ini = box.textContent; box.textContent = ''; box.classList.add('ra-logo'); box.appendChild(i);
+    return true;
+  }
+
   // ---- put them in the side panel (it is built after load; rebuilt panels get them again) ------------
   function place() {
     var me = document.querySelector('aside.rail .xr .xme');
-    if (!me || me.parentNode.querySelector('.ra-acts')) return;
+    if (!me) return;
+    if (putLogo(me.querySelector('.xav'))) { var xr = me.closest('.xr'); if (xr) xr.classList.add('ra-haslogo'); }
+    if (me.parentNode.querySelector('.ra-acts')) return;
     me.parentNode.insertBefore(actions(), me.nextSibling);
   }
   function start() {

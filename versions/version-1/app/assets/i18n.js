@@ -30,12 +30,18 @@
   function doAttrs(el) { if (!el.getAttribute) return; ATTRS.forEach(function (a) { var v = el.getAttribute(a); if (v == null) return; var s = el.__oxa || (el.__oxa = {}), r = s[a]; if (!r || v !== r.v) r = s[a] = { o: v }; var t = L === 'en' ? null : tr(r.o, L), nv = t == null ? r.o : t; r.v = nv; if (nv !== v) el.setAttribute(a, nv) }) }
   function walk(root) { if (!root) return; if (root.nodeType === 3) { if (!skip(root.parentElement)) doText(root); return } if (root.nodeType !== 1 || skip(root)) return; doAttrs(root);
     var doc = root.ownerDocument, w = doc.createTreeWalker(root, 5, { acceptNode: function (n) { if (n.nodeType === 1) return skip(n) ? 2 : (doAttrs(n), 3); return n.nodeValue.trim() ? 1 : 3 } }), n; while ((n = w.nextNode())) doText(n) }
+  var CJK = 'html[lang=zh] body,html[lang=ja] body{font-family:Inter,"Noto Sans SC","Noto Sans JP","PingFang SC","Hiragino Sans","Microsoft YaHei","Yu Gothic",system-ui,sans-serif}';
+  /* 24 Dec: every same-origin frame of the app (Maintenance, Factory View, Traceability, Administration, frames inside them) follows the picker */
+  function adopt(f) { try { var d = f.contentDocument; if (!d || !d.body || d.location.href === 'about:blank') return; if (!d.getElementById('ox-i18n-cjk')) { var st = d.createElement('style'); st.id = 'ox-i18n-cjk'; st.textContent = CJK; d.head.appendChild(st) } watch(d) } catch (e) { /* other origin: not ours to translate */ } }
+  function hookFrame(f) { if (f.__oxH) return adopt(f); f.__oxH = 1; f.addEventListener('load', function () { adopt(f) }); adopt(f) }
+  function frames(n) { if (!n || n.nodeType !== 1) return; if (n.tagName === 'IFRAME') hookFrame(n); else if (n.querySelectorAll) [].forEach.call(n.querySelectorAll('iframe'), hookFrame) }
   function watch(doc) { if (!doc || doc.__oxI18n) return; doc.__oxI18n = 1; DOCS.push(doc); var q = [], qa = [], sch = false;
-    new MutationObserver(function (ms) { if (!used) return; ms.forEach(function (m) { if (m.type === 'characterData') { if (m.target.nodeValue !== m.target.__oxv) q.push(m.target) } else if (m.type === 'childList') { for (var i = 0; i < m.addedNodes.length; i++) q.push(m.addedNodes[i]) } else qa.push(m.target) });
+    frames(doc.documentElement);
+    new MutationObserver(function (ms) { ms.forEach(function (m) { for (var i = 0; i < m.addedNodes.length; i++) frames(m.addedNodes[i]) }); if (!used) return; ms.forEach(function (m) { if (m.type === 'characterData') { if (m.target.nodeValue !== m.target.__oxv) q.push(m.target) } else if (m.type === 'childList') { for (var i = 0; i < m.addedNodes.length; i++) q.push(m.addedNodes[i]) } else qa.push(m.target) });
       if (!sch) { sch = true; (doc.defaultView || window).requestAnimationFrame(function () { sch = false; var a = q, b = qa; q = []; qa = []; a.forEach(function (x) { if (x.isConnected) walk(x) }); b.forEach(function (x) { if (x.isConnected && !skip(x)) doAttrs(x) }) }) } })
       .observe(doc.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
     doc.documentElement.lang = L; if (used) walk(doc.body) }
-  function all() { refreshProt(); DOCS.forEach(function (d) { try { d.documentElement.lang = L; walk(d.body) } catch (e) {} }); paintSwitch() }
+  function all() { refreshProt(); DOCS = DOCS.filter(function (d) { return !!d.defaultView }); DOCS.forEach(function (d) { try { d.documentElement.lang = L; walk(d.body) } catch (e) {} }); paintSwitch() }
   /* ---- Claude fills what the dictionary does not cover ---- */
   var mt = null, busy = false;
   function miss(k) { if (L === 'en' || (FAIL[L] && FAIL[L][k])) return; (MISS[L] = MISS[L] || {})[k] = 1; if (!mt && !busy) mt = setTimeout(flush, 1800) }
@@ -63,8 +69,9 @@
   function set(l) { L = l; used = used || l !== 'en'; try { localStorage.setItem(KEY, l) } catch (e) {} if (l !== 'en') pullDb(l).then(all); all() }
   var css = document.createElement('style'); css.textContent = '.oxl{position:relative;display:inline-flex}.oxl:has(>.oxl-b){aspect-ratio:auto;height:auto;line-height:normal;vertical-align:middle}.oxl-b{display:inline-flex!important;align-items:center;gap:6px;cursor:pointer;font:inherit}.oxl-m{position:absolute;right:0;top:calc(100% + 6px);z-index:200;min-width:190px;background:#fff;border:1px solid #E3E8EF;border-radius:10px;padding:5px;box-shadow:0 14px 34px -12px rgba(15,23,42,.3)}.oxl-m button{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:7px;font:500 14px Inter,system-ui,sans-serif;color:#1F2937;cursor:pointer}.oxl-m button:hover{background:#EEF1F5}.oxl-m button.on{background:#EAF0F7;font-weight:600}.oxl-login{position:fixed;top:14px;right:16px}.oxl-login .oxl-b{background:#fff;border:1px solid #E3E8EF;border-radius:999px;padding:6px 12px;color:#374151;font-size:13.5px}html[lang=zh] body,html[lang=ja] body{font-family:Inter,"Noto Sans SC","Noto Sans JP","PingFang SC","Hiragino Sans","Microsoft YaHei","Yu Gothic",system-ui,sans-serif}';
   document.head.appendChild(css);
-  window.ORBIX_I18N = { lang: function () { return L }, set: set, watch: watch, mount: mountSwitch, t: function (s) { return L === 'en' ? s : (tr(s, L) || s) } };
+  window.ORBIX_I18N = { lang: function () { return L }, set: set, watch: watch, mount: mountSwitch, t: function (s) { return L === 'en' ? s : (tr(s, L) || s) },
+    missing: function () { var o = {}; [MISS[L], FAIL[L]].forEach(function (m) { Object.keys(m || {}).forEach(function (k) { o[k] = 1 }) }); return Object.keys(o) } };
   function start() { watch(document); var r = document.querySelector('.hb .r'); if (r) mountSwitch(r, r.querySelector('.chip.pl') || r.firstChild); else if (document.querySelector('main.card')) mountSwitch(document.body, null, 'oxl-login'); if (L !== 'en') pullDb(L).then(all) }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
-  window.I18N_HOOK = function (w, d) { try { var st = d.createElement('style'); st.textContent = 'html[lang=zh] body,html[lang=ja] body{font-family:Inter,"Noto Sans SC","Noto Sans JP","PingFang SC","Hiragino Sans","Microsoft YaHei","Yu Gothic",system-ui,sans-serif}'; d.head.appendChild(st); refreshProt(); watch(d) } catch (e) {} };
+  window.I18N_HOOK = function (w, d) { try { var st = d.createElement('style'); st.textContent = CJK; d.head.appendChild(st); refreshProt(); watch(d) } catch (e) {} };
 })();

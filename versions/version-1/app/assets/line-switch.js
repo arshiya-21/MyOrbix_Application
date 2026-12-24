@@ -3,8 +3,8 @@
    ('orbix-line#c<customer>#u<user>'); the Studio reads the same key through /api/studio-context.js.
    One line: its name is shown, no dropdown. Several lines: a dropdown of the line names (no "Line" label); changing it
    reopens the Studio and the Factory View for that line.
-   Licence ring beside it, as SandMan's side-panel licence (menubar.jsp): days left for the chosen line's subscription,
-   or the customer's plan when the line has no dates of its own. Green, amber from 30 days left, red "Expired". */
+   Order: line, greeting, language, then the licence pill (SandMan's side-panel licence, menubar.jsp): days left (end date on hover) for the chosen line's subscription,
+   or the customer's plan when the line has no dates of its own. Ring with the days left inside (Orbix green), red "Expired". */
 (function () {
   'use strict';
   var C = window.ORBIX_CUSTOMER;
@@ -34,21 +34,31 @@
     var host = document.querySelector('header.hb .r');
     if (!host || document.getElementById('oxLine') || !LINES.length) return;
     var css = document.createElement('style');
-    css.textContent = '.oxline{display:inline-flex;align-items:center;gap:6px;font:500 13px Inter,system-ui,sans-serif;color:#475467;margin-right:6px;white-space:nowrap}' +
-      '.oxline b{color:#101828;font-weight:600}.oxline select{font:600 13px Inter,system-ui,sans-serif;color:#101828;border:1px solid #D0D5DD;border-radius:6px;padding:5px 26px 5px 10px;background:#fff;cursor:pointer;max-width:200px}' +
-      '.oxline select:focus-visible{outline:2px solid #7C9C24;outline-offset:1px}' +
-      '.oxlic{display:inline-flex;align-items:center;gap:7px;margin-right:10px;font:500 12px/1.1 Inter,system-ui,sans-serif;color:#475467;white-space:nowrap}' +
-      '.oxlic svg{flex:none;transform:rotate(-90deg)}.oxlic .bk{fill:none;stroke:#EAECF0;stroke-width:4}.oxlic .pg{fill:none;stroke:#7C9C24;stroke-width:4;stroke-linecap:round}' +
-      '.oxlic b,.oxlic span{display:block}.oxlic b{color:#101828;font-weight:700;font-size:13px}.oxlic.warn .pg{stroke:#DC8A00}.oxlic.warn b{color:#B54708}' +
-      '.oxlic.over .pg{stroke:#D92D20}.oxlic.over b{color:#D92D20}@media (max-width:700px){.oxlic span{display:none}}';
+    // 24 Dec: pills in the top bar, in this order: line, licence, then the greeting and language (index.html)
+    css.textContent =
+      '.oxline{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px 0 12px;border:1px solid #EAECF0;border-radius:999px;background:#F2F4F7;' +
+        'font:600 13.5px Inter,system-ui,sans-serif;color:#101828;white-space:nowrap;position:relative;box-sizing:border-box}' +
+      '.oxline .fi{flex:none;color:#667085}.oxline b{font-weight:600}' +
+      '.oxline select{appearance:none;-webkit-appearance:none;border:0;background:transparent;font:inherit;color:inherit;padding:0 22px 0 0;cursor:pointer;max-width:180px;height:36px}' +
+      '.oxline .cv{position:absolute;right:12px;pointer-events:none;color:#475467}' +
+      '.oxline:focus-within{outline:2px solid #7C9C24;outline-offset:1px}' +
+      '.oxlic{display:inline-flex;align-items:center;gap:9px;height:40px;padding:0 14px 0 4px;margin-left:4px;border:1px solid #E4E7EC;border-radius:999px;background:#fff;' +
+        'font:600 13.5px Inter,system-ui,sans-serif;color:#101828;white-space:nowrap;box-sizing:border-box}' +
+      '.oxlic .rg{position:relative;width:32px;height:32px;flex:none}.oxlic svg{display:block}' +
+      '.oxlic .nm{position:absolute;inset:0;display:grid;place-items:center;font:600 12px/1 Inter,system-ui,sans-serif;color:#3F5A17;font-variant-numeric:tabular-nums;letter-spacing:-.02em}.oxlic .nm.sm{font-size:10.5px}' +
+      '.oxlic b{font-weight:600}.oxlic .bk{fill:none;stroke:#EAECF0;stroke-width:2.5}.oxlic .pg{fill:none;stroke:#7C9C24;stroke-width:2.5;stroke-linecap:round}' +
+      '.oxlic.over .pg{stroke:#D92D20}.oxlic.over .nm{color:#B42318}.oxlic.over b{color:#B42318}' +
+      '@media (max-width:700px){.oxline .fi{display:none}.oxline{padding:0 10px;min-width:0}.oxline select,.oxline b{max-width:96px;overflow:hidden;text-overflow:ellipsis}.oxlic{padding:0 10px 0 4px;gap:6px}}';
     document.head.appendChild(css);
+    var FACTORY = '<svg class="fi" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V10l5 3V10l5 3V10l5 3V4h3v17z"/><path d="M7 17h2M11 17h2M15 17h2"/></svg>';
+    var CHEVRON = '<svg class="cv" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
     var box = document.createElement('label');
     box.className = 'oxline'; box.id = 'oxLine';
     if (LINES.length === 1) {
-      box.innerHTML = '<b></b>';
+      box.innerHTML = FACTORY + '<b></b>';
       box.querySelector('b').textContent = LINES[0].name;
     } else {
-      box.innerHTML = '<select aria-label="Foundry line"></select>';
+      box.innerHTML = FACTORY + '<select aria-label="Foundry line"></select>' + CHEVRON;
       var sel = box.querySelector('select');
       LINES.forEach(function (l) { var o = document.createElement('option'); o.value = String(l.pkey); o.textContent = l.name; sel.appendChild(o); });
       sel.value = String(current());
@@ -62,9 +72,9 @@
     mountLicence(host, box);
   }
 
-  var WARN_DAYS = 30;
-  var RING_R = 11;
+  var RING_R = 14.5;
   var RING_LEN = 2 * Math.PI * RING_R;
+  function dayMs(ymd) { var p = String(ymd).split('-'); return Date.UTC(+p[0], +p[1] - 1, +p[2]); }
   /** The licence of the chosen line, else the customer's plan, else null. */
   function licence() {
     var v = current();
@@ -73,31 +83,41 @@
     var s = C.subscription;
     return s && s.endDate ? { what: 'Plan ' + s.plan, startDate: s.startDate, endDate: s.endDate, daysLeft: s.daysLeft } : null;
   }
-  function dayMs(ymd) { var p = String(ymd).split('-'); return Date.UTC(+p[0], +p[1] - 1, +p[2]); }
   function fmt(ymd) { var p = String(ymd).split('-'); return +p[2] + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+p[1] - 1] + ' ' + p[0]; }
-  /** Fills the ring: share of the licence period used, as SandMan's progress circle. */
+  /** Days left in a ring that shows the share of the licence period left (Orbix green); red once ended. */
   function drawLicence(el) {
     var l = licence();
     el.hidden = !l;
     if (!l) return;
-    var total = Math.max(1, Math.round((dayMs(l.endDate) - dayMs(l.startDate)) / 864e5));
     var left = Math.max(0, Number(l.daysLeft) || 0);
     var over = Number(l.daysLeft) < 0;
-    var used = over ? 1 : Math.min(1, Math.max(0, (total - left) / total));
-    el.className = 'oxlic' + (over ? ' over' : left <= WARN_DAYS ? ' warn' : '');
-    el.querySelector('.pg').setAttribute('stroke-dasharray', (used * RING_LEN).toFixed(1) + ' ' + RING_LEN.toFixed(1));
-    el.querySelector('b').textContent = over ? 'Expired' : left + (left === 1 ? ' Day Left' : ' Days Left');
-    el.querySelector('span').textContent = over ? 'Ended ' + fmt(l.endDate) : 'Renew by ' + fmt(l.endDate);
+    var total = Math.max(1, Math.round((dayMs(l.endDate) - dayMs(l.startDate)) / 864e5));
+    var share = over ? 1 : Math.min(1, left / total);
+    el.className = 'oxlic' + (over ? ' over' : '');
+    el.querySelector('.pg').setAttribute('stroke-dasharray', Math.max(2, share * RING_LEN).toFixed(1) + ' ' + RING_LEN.toFixed(1));
+    var num = el.querySelector('.nm');
+    num.textContent = over ? '0' : String(left);
+    num.className = 'nm' + (left > 99 ? ' sm' : ''); // three digits still fit inside the ring
+    el.querySelector('b').textContent = over ? 'Expired' : left === 1 ? 'Day Left' : 'Days Left';
+    el.setAttribute('aria-label', over ? 'Subscription expired' : left + (left === 1 ? ' day' : ' days') + ' left');
     el.title = l.what + ' subscription ' + (over ? 'ended on ' : 'ends on ') + fmt(l.endDate) + '. Contact MPM to renew.';
+  }
+  /** Order: line, greeting, language, then the licence. */
+  function placeLicence(host, el) {
+    var lang = host.querySelector(':scope > .oxl');
+    if (lang && lang.nextSibling !== el) host.insertBefore(el, lang.nextSibling);
   }
   function mountLicence(host, box) {
     if (document.getElementById('oxLic')) return;
     var el = document.createElement('div');
     el.id = 'oxLic';
     el.setAttribute('role', 'status');
-    el.innerHTML = '<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle class="bk" cx="14" cy="14" r="' + RING_R + '"></circle>' +
-      '<circle class="pg" cx="14" cy="14" r="' + RING_R + '"></circle></svg><div><b></b><span></span></div>';
-    host.insertBefore(el, box);
+    el.innerHTML = '<span class="rg" aria-hidden="true"><svg width="32" height="32" viewBox="0 0 32 32"><circle class="bk" cx="16" cy="16" r="' + RING_R + '"></circle>' +
+      '<circle class="pg" cx="16" cy="16" r="' + RING_R + '" transform="rotate(-90 16 16)"></circle></svg><span class="nm"></span></span><b></b>';
+    host.insertBefore(el, box.nextSibling);
+    placeLicence(host, el);
+    // the language picker is added later (i18n.js): keep the licence last, after it
+    try { new MutationObserver(function () { placeLicence(host, el); }).observe(host, { childList: true }); } catch (e) { /* old browser: stays after the line */ }
     drawLicence(el);
     window.addEventListener('orbix-line-changed', function () { drawLicence(el); });
   }

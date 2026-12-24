@@ -1,5 +1,5 @@
 // Customer logo: upload, show and remove. Used by the super admin console (/mosa/api/customers/<pkey>/logo)
-// and by the signed-in customer (/api/logo: everyone may see it, only the customer admin may change it).
+// and by the signed-in customer (/api/logo: everyone may see it; only the super admin may change it).
 import { readFileBody, readJson, send, sendJson } from './http-util.mjs'
 import { MAX_LOGO_BYTES, saveLogo, removeLogo, getLogo } from '../../../myorbix-db/lib/logo.js'
 
@@ -42,7 +42,7 @@ export function createLogoApi ({ central, access, log }) {
     'POST /logo/remove': async (req, res, pkey, admin) => { await remove(req, pkey, admin.userName); sendJson(res, 200, { ok: true }) }
   }
 
-  /** /api/logo and /api/logo/remove for a signed-in customer user. Returns true when handled. */
+  /** /api/logo for a signed-in customer user: GET shows the logo; changing it is refused (super admin only). Returns true when handled. */
   async function forUser (req, res, path, method, user) {
     if (path !== '/api/logo' && path !== '/api/logo/remove') return false
     if (!user) { sendJson(res, 401, { error: 'Sign in first.' }); return true }
@@ -50,12 +50,9 @@ export function createLogoApi ({ central, access, log }) {
       sendLogoImage(res, await getLogo(central, user.customerPkey))
       return true
     }
+    // 24 Dec: only MPM changes the logo, in the super admin console (POST /mosa/api/customers/:id/logo); users only see it
     if (method !== 'POST') { sendJson(res, 405, { error: 'Method not allowed.' }); return true }
-    if (!user.isAdmin) { sendJson(res, 403, { error: 'Only your company admin can change the logo.' }); return true }
-    if (user.mustChangePassword) { sendJson(res, 403, { error: 'Choose a new password first.' }); return true }
-    if (path === '/api/logo') await upload(req, user.customerPkey, user.userName)
-    else await remove(req, user.customerPkey, user.userName)
-    sendJson(res, 200, { ok: true })
+    sendJson(res, 403, { error: 'The company logo is set by MPM. Contact MPM to change it.' })
     return true
   }
 

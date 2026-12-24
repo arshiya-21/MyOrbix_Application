@@ -63,16 +63,16 @@ export function createAccessCache (central) {
 }
 
 /** <script> that hands the customer's access to the app shell before its own scripts run. */
-export function accessScript (access, user, team, foundryLines = []) {
+export function accessScript (access, user, team, foundryLines = [], supportMail = 'support@myorbix.ai') {
   const data = {
     modules: access.modules, subscription: access.subscription, lines: access.lines, lineLicences: access.lineLicences || [], customer: user.customerName,
     logoVersion: access.logoVersion, isAdmin: Boolean(user.isAdmin), me: team.me, team,
-    customerPkey: user.customerPkey, userPkey: user.userPkey, foundryLines
+    customerPkey: user.customerPkey, userPkey: user.userPkey, foundryLines, supportMail
   }
   const json = JSON.stringify(data).replace(/</g, '\\u003c')
-  return `<script>window.ORBIX_CUSTOMER=${json};</script>\n<script src="/assets/team-map.js"></script>\n<script src="/assets/customer-plan.js" defer></script>\n<script src="/assets/customer-logo.js" defer></script>
-<script src="/assets/line-switch.js" defer></script>
+  return `<script>window.ORBIX_CUSTOMER=${json};</script>\n<script src="/assets/team-map.js"></script>\n<script src="/assets/customer-plan.js?v=4" defer></script>
+<script src="/assets/line-switch.js?v=6" defer></script>
 <script src="/assets/plant-connections.js" defer></script>
 <script src="/assets/video-library.js" defer></script>
-<script src="/assets/rail-account.js" defer></script>`
+<script src="/assets/rail-account.js?v=4" defer></script>`
 }
