@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="/assets/ox-inf.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/frutiger.css">
-<link rel="stylesheet" href="/mosa/console.css?v=7">
+<link rel="stylesheet" href="/mosa/console.css?v=10">
 <link rel="stylesheet" href="/mosa/signin.css?v=1">
 </head>
 <body>
@@ -155,6 +155,17 @@
         <dl class="kv" id="reqData"></dl>
         <div class="grid">
           <div class="f"><label for="reqSet">Status</label><select id="reqSet"></select></div>
+          <div class="f full meet" id="reqMeet" hidden>
+            <p class="sub">Demo meeting, India time (IST). Saving e-mails these details to <b id="reqMeetTo"></b>, and again only if they change.</p>
+            <div class="grid">
+              <div class="f"><label for="reqMeetDate">Meeting date</label><input id="reqMeetDate" type="date"></div>
+              <div class="f"><label for="reqMeetTime">Start time (IST)</label><input id="reqMeetTime" type="time" step="300"></div>
+              <div class="f"><label for="reqMeetMin">Duration</label><select id="reqMeetMin"><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60" selected>1 hour</option><option value="90">1 hour 30 minutes</option><option value="120">2 hours</option><option value="180">3 hours</option></select></div>
+              <div class="f"><label for="reqMeetKind">Meeting on</label><select id="reqMeetKind"><option value="google_meet">Google Meet</option><option value="teams">Microsoft Teams</option><option value="zoom">Zoom</option><option value="link">Other online link</option><option value="place">In person</option></select></div>
+              <div class="f full"><label for="reqMeetWhere" id="reqMeetWhereLab">Meeting link</label><textarea id="reqMeetWhere" rows="2" maxlength="4000" placeholder="Paste the meeting link, or the whole invite from Google Calendar / Teams / Zoom"></textarea><small class="hint" id="reqMeetHint"></small></div>
+              <div class="f full" id="reqMeetDialBox"><label for="reqMeetDial">Dial-in (optional)</label><input id="reqMeetDial" maxlength="200" placeholder="(US) +1 505-585-4076, PIN: 678 386 613#"></div>
+            </div>
+          </div>
           <div class="f full"><label for="reqNote">Note for the team</label><textarea id="reqNote" maxlength="1000" rows="3" placeholder="Who called, what was agreed, the demo date…"></textarea></div>
         </div>
         <div class="msg err" data-err></div>
@@ -320,7 +331,7 @@
           <p class="sub">Each line lives in the customer's database (production_line, in its plant) with a copy in orbix_dev (customer_line), linked by customer pkey and line pkey.</p>
           <div class="panel scroll">
             <table>
-              <thead><tr><th>Line pkey</th><th>Name</th><th>Description</th><th>Status</th><th></th></tr></thead>
+              <thead><tr><th>Line pkey</th><th>Name</th><th>Description</th><th>Start date</th><th>End date</th><th>Days left</th><th>Status</th><th></th></tr></thead>
               <tbody id="lineRows"></tbody>
             </table>
           </div>
@@ -531,10 +542,10 @@
   </main>
 </div>
 
-<script src="/mosa/console.js?v=5"></script>
+<script src="/mosa/console.js?v=7"></script>
 <script src="/mosa/console-plan.js"></script>
 <script src="/mosa/console-logo.js"></script>
-<script src="/mosa/console-requests.js"></script>
+<script src="/mosa/console-requests.js?v=5"></script>
 <script src="/mosa/console-dashboard.js"></script>
 <script src="/mosa/console-users.js?v=2"></script>
 <script src="/mosa/console-activity.js?v=4"></script>

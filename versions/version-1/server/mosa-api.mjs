@@ -6,7 +6,7 @@ import {
   setAdminLocked, validateAdminDetails, updateAdminDetails
 } from '../../../myorbix-db/lib/auth.js'
 import {
-  getCustomer, validateNewCustomer, createCustomer, addLine, setLineActive, validateDbSettings, testDbSettings,
+  getCustomer, validateNewCustomer, createCustomer, addLine, updateLine, setLineActive, validateDbSettings, testDbSettings,
   saveDbSettings, setCustomerActive, validateCustomerDetails, updateCustomerDetails
 } from '../../../myorbix-db/lib/customers.js'
 import {
@@ -59,6 +59,12 @@ export function createMosaApi (deps) {
       const linePkey = await addLine(deps, pkey, await readJson(req), admin.userName)
       log(`customer ${pkey} line ${linePkey} added by ${admin.userName}`)
       sendJson(res, 201, { linePkey })
+    },
+    'POST /lines/:id': async (req, res, pkey, admin, [lineId]) => {
+      await updateLine(deps, pkey, lineId, await readJson(req), admin.userName)
+      access.forget(pkey) // the app shows line names (line dropdown, licence ring)
+      log(`customer ${pkey} line ${lineId} renamed / described by ${admin.userName}`)
+      ok(res)
     },
     'POST /lines/:id/active': async (req, res, pkey, admin, [lineId]) => {
       const active = Boolean((await readJson(req)).active)

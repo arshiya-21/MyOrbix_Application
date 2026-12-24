@@ -67,3 +67,6 @@ versions/version-1/.runtime/
 
 # Database backups taken by the server before it changes a database
 db-backups/
+
+# Local start guide (kept on this computer only)
+HOW-TO-START.txt

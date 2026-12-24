@@ -52,6 +52,17 @@
     b.addEventListener('click', function (e) { e.stopPropagation(); onClick(); });
     return b;
   }
+  /** On / off slider (role=switch): on = enabled. Clicking asks onToggle(makeOn); the list is redrawn after a change. */
+  function activeSwitch(isOn, forWhom, onToggle) {
+    var label = isOn ? 'Enabled - click to disable' : 'Disabled - click to enable';
+    var b = el('button', 'sw' + (isOn ? ' on' : ''));
+    b.type = 'button'; b.title = label;
+    b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(isOn));
+    b.setAttribute('aria-label', 'Customer active - ' + forWhom);
+    b.appendChild(el('span', 'knob'));
+    b.addEventListener('click', function (e) { e.stopPropagation(); onToggle(!isOn); });
+    return b;
+  }
   // the customer's own pages (SandMan opens each setting as a page of its own)
   var SECTIONS = { details: 'Customer Details', database: 'DB Settings', lines: 'Line Settings', modules: 'Modules',
     subscription: 'Customer Subscription', admin: 'Customer Admin', users: 'Users', activity: 'User Activity' };
@@ -184,9 +195,7 @@
       Object.keys(SECTIONS).forEach(function (k) {
         acts.appendChild(iconBtn(k, SECTIONS[k], c.name, function () { openCustomer(c.pkey, '', k); }));
       });
-      acts.appendChild(c.isActive
-        ? iconBtn('disable', 'Disable customer', c.name, function () { setActive(c, false); }, 'warn')
-        : iconBtn('enable', 'Enable customer', c.name, function () { setActive(c, true); }));
+      acts.appendChild(activeSwitch(c.isActive, c.name, function (makeOn) { setActive(c, makeOn); }));
       tr.appendChild(acts);
       tb.appendChild(tr);
     });
@@ -372,22 +381,59 @@
   });
 
   // lines tab
+  /** Days left of a line's subscription: amber from 30 days, red once ended, as the Subscription tab. */
+  function daysLeft(days) {
+    if (days == null) return el('span', 'none', 'No dates');
+    if (days < 0) return chip('bad', 'Ended ' + (-days) + 'd ago');
+    if (days <= 30) return chip('warn', days + (days === 1 ? ' day' : ' days'));
+    return document.createTextNode(days + ' days');
+  }
   function renderLines(c) {
     var tb = $('lineRows'); tb.textContent = '';
-    if (!c.lines.length) { var tr0 = el('tr'); var td0 = el('td', 'empty', 'No lines yet.'); td0.colSpan = 5; tr0.appendChild(td0); tb.appendChild(tr0); }
+    if (!c.lines.length) { var tr0 = el('tr'); var td0 = el('td', 'empty', 'No lines yet.'); td0.colSpan = 8; tr0.appendChild(td0); tb.appendChild(tr0); }
     c.lines.forEach(function (l) {
       var tr = el('tr');
       tr.appendChild(el('td', 'mono', String(l.linePkey)));
-      tr.appendChild(el('td', null, l.name));
-      tr.appendChild(el('td', l.description ? null : 'none', l.description || '—'));
+      // name, description and subscription dates are edited in the row; Save stores what changed
+      var nm = el('input'); nm.value = l.name; nm.maxLength = 160; nm.setAttribute('aria-label', 'Name of line ' + l.linePkey);
+      var ds = el('input'); ds.value = l.description || ''; ds.maxLength = 500; ds.placeholder = 'Optional'; ds.setAttribute('aria-label', 'Description of line ' + l.linePkey);
+      var tnm = el('td', 'ln-name'); tnm.appendChild(nm); tr.appendChild(tnm);
+      var tds = el('td', 'ln-desc'); tds.appendChild(ds); tr.appendChild(tds);
+      // subscription dates: same save as the Subscription tab (line-dates)
+      var sd = el('input'); sd.type = 'date'; sd.value = l.startDate || ''; sd.setAttribute('aria-label', 'Start date for ' + l.name);
+      var ed = el('input'); ed.type = 'date'; ed.value = l.endDate || ''; ed.setAttribute('aria-label', 'End date for ' + l.name);
+      var tsd = el('td', 'dt'); tsd.appendChild(sd); tr.appendChild(tsd);
+      var ted = el('td', 'dt'); ted.appendChild(ed); tr.appendChild(ted);
+      var tdl = el('td'); tdl.appendChild(daysLeft(l.daysLeft)); tr.appendChild(tdl);
       var st = el('td'); st.appendChild(l.isActive ? chip('on', 'Active') : chip('off', 'Inactive')); tr.appendChild(st);
-      var act = el('td'); var b = el('button', 'btn ghost small', l.isActive ? 'Make inactive' : 'Make active'); b.type = 'button';
+      var act = el('td'); act.style.whiteSpace = 'nowrap';
+      var sv = el('button', 'btn small', 'Save'); sv.type = 'button';
+      sv.addEventListener('click', function () {
+        var err = $('tab-lines').querySelector('[data-err]');
+        var name = nm.value.trim(), desc = ds.value.trim();
+        var detailsChanged = name !== l.name || desc !== (l.description || '');
+        var datesChanged = sd.value !== (l.startDate || '') || ed.value !== (l.endDate || '');
+        if (!name) { show(err, 'Enter the name of line ' + l.linePkey + '.'); nm.focus(); return; }
+        if (datesChanged && (!sd.value || !ed.value)) { show(err, 'Choose both dates for ' + name + '.'); return; }
+        if (datesChanged && ed.value < sd.value) { show(err, 'The end date of ' + name + ' is before its start date.'); return; }
+        if (!detailsChanged && !datesChanged) { show(err, 'Nothing changed for ' + name + '.'); return; }
+        run($('tab-lines'), sv, 'Saving…', function () {
+          var base = 'customers/' + current.pkey;
+          var first = detailsChanged ? api('POST', base + '/lines/' + l.linePkey, { name: name, description: desc }) : Promise.resolve();
+          return first
+            .then(function () { return datesChanged ? api('POST', base + '/line-dates/' + l.pkey, { startDate: sd.value, endDate: ed.value }) : null; })
+            .then(function () { return reload('Saved ' + name + '.'); });
+        });
+      });
+      act.appendChild(sv);
+      var b = el('button', 'btn ghost small', l.isActive ? 'Make inactive' : 'Make active'); b.type = 'button';
       b.addEventListener('click', function () {
         run($('tab-lines'), b, 'Saving…', function () {
           return api('POST', 'customers/' + current.pkey + '/lines/' + l.linePkey + '/active', { active: !l.isActive })
             .then(function () { return reload('Line "' + l.name + '" is now ' + (l.isActive ? 'inactive' : 'active') + '.'); });
         });
       });
+      b.style.marginLeft = '6px';
       act.appendChild(b); tr.appendChild(act); tb.appendChild(tr);
     });
     $('lName').value = ''; $('lDesc').value = '';

@@ -86,7 +86,7 @@ export function createRequestsApi ({ central, log, baseUrl, captcha = null }) {
     const m = STATUS_RE.exec(path)
     if (m && method === 'POST') {
       const result = await setRequestStatus(central, Number(m[1]), await readJson(req), admin.userName)
-      log(`request ${m[1]} set to ${result.status} by ${admin.userName}`)
+      log(`request ${m[1]} set to ${result.status} by ${admin.userName}${result.mailedTo ? ' (meeting e-mail queued)' : ''}`)
       sendJson(res, 200, { ok: true, ...result })
       return true
     }

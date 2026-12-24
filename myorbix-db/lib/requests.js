@@ -5,6 +5,7 @@
 import { randomBytes } from 'node:crypto'
 import { AuthError } from './auth.js'
 import { newToken, tokenHash, inviteLinks, inviteRequestedMail } from './invite-mail.js'
+import { demoRegisteredMail, demoAlertMail, demoScheduledMail, validateMeeting } from './demo-mail.js'
 
 export const REQUEST_TYPES = Object.freeze(['invite', 'demo', 'updates'])
 /** The statuses each type can have, in the order they are used. */
@@ -218,9 +219,10 @@ export async function saveRequest (central, r, { ip = null, baseUrl = null } = {
     }
     const mail = token
       ? { to: NOTIFY_TO, ...inviteRequestedMail(r, reference, inviteLinks(baseUrl, token)) }
-      : notificationFor(r, reference)
-    await conn.query('INSERT INTO mail_outbox (to_email, subject, body, body_html, request_pkey) VALUES (?,?,?,?,?)',
-      [mail.to, mail.subject, mail.body, mail.html ?? null, pkey])
+      : r.type === 'demo' ? demoAlertMail(r, reference, NOTIFY_TO, baseUrl) : notificationFor(r, reference)
+    await queueMail(conn, mail, pkey)
+    // as SandMan's request_demo: the person who booked gets a "request registered" e-mail at once
+    if (r.type === 'demo') await queueMail(conn, demoRegisteredMail(r), pkey) // links to the public site, never a local address
     await conn.commit()
     return { pkey, reference }
   } catch (err) {
@@ -230,6 +232,10 @@ export async function saveRequest (central, r, { ip = null, baseUrl = null } = {
     conn.release()
   }
 }
+
+const queueMail = (conn, mail, requestPkey) => conn.query(
+  'INSERT INTO mail_outbox (to_email, subject, body, body_html, request_pkey) VALUES (?,?,?,?,?)',
+  [mail.to, mail.subject, mail.body, mail.html ?? null, requestPkey])
 
 const parseList = (v) => { if (v == null) return null; if (Array.isArray(v)) return v; try { const a = JSON.parse(v); return Array.isArray(a) ? a : null } catch { return null } }
 const parseDetails = (v) => { if (v == null) return {}; if (typeof v === 'object') return v; try { return JSON.parse(v) } catch { return {} } }
@@ -247,6 +253,8 @@ export async function listRequests (central, { type = '', status = '' } = {}) {
             r.department, r.source_of_info, r.email, r.phone, r.company, r.company_phone, r.website, r.industry, r.address_1, r.address_2,
             r.country, r.city, r.state, r.zip, r.company_size, r.plants, r.process_type, r.current_systems, r.additional_info, r.timeline,
             r.personal_invite, r.details, r.source_page, r.admin_note, r.handled_on, r.handled_by, r.created_on,
+            DATE_FORMAT(r.meeting_at, '%Y-%m-%d') AS meeting_date, DATE_FORMAT(r.meeting_at, '%H:%i') AS meeting_time, r.meeting_where,
+            r.meeting_minutes, r.meeting_kind, r.meeting_dial,
             (SELECT o.status FROM mail_outbox o WHERE o.request_pkey = r.pkey ORDER BY o.pkey DESC LIMIT 1) AS mail_status
        FROM site_request r WHERE ${where.join(' AND ')} ORDER BY r.created_on DESC, r.pkey DESC LIMIT 500`, args)
   return rows.map((r) => ({
@@ -256,7 +264,10 @@ export async function listRequests (central, { type = '', status = '' } = {}) {
     address1: r.address_1, address2: r.address_2, country: r.country, city: r.city, state: r.state, zip: r.zip,
     companySize: r.company_size, plants: r.plants, processType: r.process_type, currentSystems: parseList(r.current_systems),
     additionalInfo: r.additional_info, timeline: r.timeline, personalInvite: r.personal_invite === 1, details: parseDetails(r.details), page: r.source_page, note: r.admin_note, handledOn: r.handled_on, handledBy: r.handled_by,
-    createdOn: r.created_on, mailStatus: r.mail_status, approvedFull: r.approved_full == null ? null : r.approved_full === 1
+    createdOn: r.created_on, mailStatus: r.mail_status, approvedFull: r.approved_full == null ? null : r.approved_full === 1,
+    meeting: r.meeting_date
+      ? { date: r.meeting_date, time: r.meeting_time, where: r.meeting_where, minutes: r.meeting_minutes, kind: r.meeting_kind, dial: r.meeting_dial }
+      : null
   }))
 }
 
@@ -278,17 +289,45 @@ export function validateStatusChange (type, body) {
   return Object.freeze({ status, note: note || null })
 }
 
-/** Changes a request's status and note. Approved / rejected invites cannot be changed again. */
+/**
+ * Changes a request's status and note. Approved / rejected invites cannot be changed again.
+ * A demo set to Scheduled needs the meeting (date, time, link or place); the person is e-mailed the details,
+ * and e-mailed again only when the meeting changes. Returns { status, mailedTo } (mailedTo null: no e-mail).
+ */
 export async function setRequestStatus (central, pkey, body, byUser) {
-  const [[row]] = await central.query('SELECT request_type, status FROM site_request WHERE pkey = ? AND deleted = 0', [pkey])
+  const [[row]] = await central.query(
+    `SELECT request_type, status, reference, email, full_name, details, meeting_where, meeting_minutes, meeting_kind, meeting_dial,
+            DATE_FORMAT(meeting_at, '%Y-%m-%d %H:%i:00') AS meeting_at
+       FROM site_request WHERE pkey = ? AND deleted = 0`, [pkey])
   if (!row) throw Object.assign(new AuthError('Request not found.'), { status: 404 })
   const { status, note } = validateStatusChange(row.request_type, body)
   if (FINAL.includes(row.status) && status !== row.status) {
     throw new AuthError(`This request was already ${row.status}. It cannot be changed.`)
   }
-  const [res] = await central.query(
-    `UPDATE site_request SET status = ?, admin_note = ?, handled_on = NOW(), handled_by = ?, last_updated_by = ?, version = version + 1
-      WHERE pkey = ? AND deleted = 0 AND status = ?`, [status, note, byUser, byUser, pkey, row.status])
-  if (!res.affectedRows) throw new AuthError('Someone changed this request at the same time. Reload and try again.')
-  return { status }
+  const meeting = row.request_type === 'demo' && status === 'scheduled' ? validateMeeting(body) : null
+  const isSameMeeting = Boolean(meeting && row.status === 'scheduled' && row.meeting_at === meeting.at && row.meeting_where === meeting.where &&
+    row.meeting_minutes === meeting.minutes && row.meeting_kind === meeting.kind && (row.meeting_dial ?? null) === meeting.dial)
+  const conn = await central.getConnection()
+  try {
+    await conn.beginTransaction()
+    const [res] = await conn.query(
+      `UPDATE site_request SET status = ?, admin_note = ?, ${meeting ? 'meeting_at = ?, meeting_where = ?, meeting_minutes = ?, meeting_kind = ?, meeting_dial = ?, ' : ''}handled_on = NOW(),
+              handled_by = ?, last_updated_by = ?, version = version + 1
+        WHERE pkey = ? AND deleted = 0 AND status = ?`,
+      [status, note, ...(meeting ? [meeting.at, meeting.where, meeting.minutes, meeting.kind, meeting.dial] : []), byUser, byUser, pkey, row.status])
+    if (!res.affectedRows) throw new AuthError('Someone changed this request at the same time. Reload and try again.')
+    const mailedTo = meeting && !isSameMeeting ? row.email : null
+    if (mailedTo) {
+      const format = parseDetails(row.details).format
+      const isChange = row.status === 'scheduled' && row.meeting_at != null
+      await queueMail(conn, demoScheduledMail({ fullName: row.full_name, email: row.email, format }, row.reference, meeting, isChange), pkey)
+    }
+    await conn.commit()
+    return { status, mailedTo }
+  } catch (err) {
+    await conn.rollback()
+    throw err
+  } finally {
+    conn.release()
+  }
 }

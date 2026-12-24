@@ -289,6 +289,23 @@ CREATE TABLE line_subscription (
   CONSTRAINT ck_lsub_dates CHECK (end_date >= start_date)
 ) ENGINE=InnoDB;
 
+-- Subscription reminder emails already sent (lib/subscription-alert.js, server/subscription-mail-api.mjs): one row per
+-- milestone and end date, so none is sent twice. A renewal changes end_date, so the reminders start again.
+CREATE TABLE IF NOT EXISTS subscription_reminder (
+  pkey             INT           NOT NULL AUTO_INCREMENT,
+  customer_pkey    INT           NOT NULL COMMENT 'customers.pkey',
+  kind             VARCHAR(10)   NOT NULL COMMENT 'line = line_subscription, plan = customer_subscription',
+  ref_pkey         INT           NOT NULL COMMENT 'line_subscription.pkey or customer_subscription.pkey',
+  end_date         DATE          NOT NULL COMMENT 'the end date the reminder was about',
+  milestone        SMALLINT      NOT NULL COMMENT 'days left: 30, 15, 7, 3, 1, 0, or -1 = the day after the end',
+  sent_to          VARCHAR(1000) NULL     COMMENT 'the addresses it went to',
+  created_on       DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (pkey),
+  UNIQUE KEY uq_subrem (kind, ref_pkey, end_date, milestone),
+  KEY ix_subrem_customer (customer_pkey),
+  CONSTRAINT fk_subrem_customer FOREIGN KEY (customer_pkey) REFERENCES customers (pkey)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Subscription reminder emails already sent';
+
 -- The five modules. All start in Lite, so nothing changes for existing customers until the super admin decides.
 INSERT IGNORE INTO orbix_module (code, name, description, is_lite_version, sort_order, created_by) VALUES
   ('twin',  'Digital Twin',    'Live plant drawing (Studio) and Factory View', 1, 1, 'migration'),
@@ -336,6 +353,11 @@ CREATE TABLE IF NOT EXISTS site_request (
   source_ip        VARCHAR(64)   NULL,
   consent_on       DATETIME      NULL,
   admin_note       VARCHAR(1000) NULL,
+  meeting_at       DATETIME      NULL,                 -- demo: meeting start (IST), set when the request is Scheduled
+  meeting_where    VARCHAR(500)  NULL,                 -- demo: meeting link, or the place for an office / plant visit
+  meeting_minutes  SMALLINT      NULL,                 -- demo: meeting length in minutes
+  meeting_kind     VARCHAR(20)   NULL,                 -- demo: google_meet | teams | zoom | link | place
+  meeting_dial     VARCHAR(200)  NULL,                 -- demo: dial-in numbers and PIN from the pasted invite
   handled_on       DATETIME      NULL,
   handled_by       VARCHAR(160)  NULL,
   created_on       DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,

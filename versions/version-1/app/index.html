@@ -348,7 +348,7 @@ document.querySelectorAll('[data-go]').forEach(function (c) { c.onclick = functi
 show('cockpit');
 setInterval(function () { clk.textContent = new Date().toLocaleTimeString('en-GB') }, 1000);
 </script>
-<script src="assets/i18n-dict.js"></script><script src="assets/i18n.js"></script><script src="assets/orbix-config.js"></script><link rel="stylesheet" href="assets/katex/katex.min.css"><script src="assets/katex/katex.min.js"></script><script src="assets/kpi.js?v=2"></script>
+<script src="assets/i18n-dict.js"></script><script src="assets/i18n.js?v=3"></script><script src="assets/orbix-config.js"></script><link rel="stylesheet" href="assets/katex/katex.min.css"><script src="assets/katex/katex.min.js"></script><script src="assets/kpi.js?v=2"></script>
 <style>
 /* option A: light side bar with names; the logo, plant and user move into it */
 #shw{flex:1;min-height:0;display:flex}
@@ -1684,7 +1684,7 @@ html body aside.rail .xr.xr .on-nav .onsub-l .oni.on{background:#F2F4F7!importan
 html body aside.rail .xr.xr .on-nav .onsub-h{background:#1F2937!important;color:#fff!important;font:600 14px Inter,system-ui,sans-serif!important;border-radius:8px!important;padding:0 10px!important}
 html body aside.rail .xr.xr .on-nav .onsub-h:hover{background:#111827!important}
 html body.rc aside.rail .xr.xr .on-nav .ong-h{padding:0!important}
-/* greeting in the top bar on Maintenance (Asset Performance) pages */
+/* greeting in the top bar on every page */
 .hb-greet{display:none;align-items:center;margin-right:14px;padding-right:14px;border-right:1px solid #D0D5DD;font:500 14px Inter,system-ui,sans-serif;color:#344054;white-space:nowrap;line-height:20px}
 body.ox-greet .hb-greet{display:inline-flex}
 @media (max-width:760px){body.ox-greet .hb-greet{display:none}}
@@ -1897,8 +1897,8 @@ html body aside.rail .xr.xr .xcol:hover{background:#F2F4F7!important;color:#1018
     syncUrl(k); setTitle(i);
     if(i){ if(OPEN[i.g.k]===false){ var gh=nav.querySelector('.ong[data-g="'+i.g.k+'"] .ong-h'); if(gh) gh.setAttribute('aria-expanded','true') } if(i.parent){ var sh=nav.querySelector('[data-s="'+i.parent.k+'"]'); if(sh) sh.setAttribute('aria-expanded','true') } }
     var dtt=document.querySelector('.dt-tabs [data-dt="loop"]'); if(dtt&&dtt.textContent!=='Process View') dtt.textContent='Process View';
-    greet(i&&i.g.k==='ap') }
-  /* 17 Dec: "Good morning, Ravi" on the right of the top bar while a Maintenance page is open (name of the signed-in user) */
+    greet(true) }
+  /* "Good morning, Ravi" on the right of the top bar on every page (24 Dec: was Maintenance pages only; name of the signed-in user) */
   var gEl=null;
   function greet(on){ var r=document.querySelector('header.hb .r'); if(!r) return;
     if(!gEl){ gEl=document.createElement('span'); gEl.className='hb-greet'; gEl.setAttribute('aria-live','off') }

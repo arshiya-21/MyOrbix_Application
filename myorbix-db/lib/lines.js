@@ -34,6 +34,16 @@ export async function insertLine (db, plantId, name) {
   return { id: res.insertId, added: true }
 }
 
+/** Renames a line. Returns 'ok', 'missing' (no such line) or 'taken' (another line of its plant has that name). */
+export async function renameLine (db, lineId, name) {
+  const [[line]] = await db.query('SELECT plant_id FROM production_line WHERE id = ?', [lineId])
+  if (!line) return 'missing'
+  const [[same]] = await db.query('SELECT id FROM production_line WHERE plant_id = ? AND name = ? AND id <> ?', [line.plant_id, name, lineId])
+  if (same) return 'taken'
+  await db.query('UPDATE production_line SET name = ? WHERE id = ?', [name, lineId])
+  return 'ok'
+}
+
 /** All lines of the customer database, for the central copy. */
 export async function listLines (db) {
   const [rows] = await db.query('SELECT id, name, is_active FROM production_line ORDER BY sort_order, id')

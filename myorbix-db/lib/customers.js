@@ -6,7 +6,7 @@ import mysql from 'mysql2/promise'
 import { AuthError } from './auth.js'
 import { DB_NAME_RE, onboardCustomer } from './onboard.js'
 import { parseJdbcUrl, secureOptions } from './db.js'
-import { ensurePlant, insertLine, listLines, updateLineActive } from './lines.js'
+import { ensurePlant, insertLine, listLines, updateLineActive, renameLine } from './lines.js'
 
 export const DB_SUFFIX = '_orbix'
 const MAX_LINE = 160
@@ -59,8 +59,12 @@ export async function getCustomer (central, pkey) {
       WHERE c.pkey = ? AND c.deleted = 0`, [pkey])
   if (!c) throw new AuthError('That customer does not exist.')
   const [lines] = await central.query(
-    `SELECT pkey, line_pkey, name, description, is_active FROM customer_line
-      WHERE customer_pkey = ? AND deleted = 0 ORDER BY line_pkey`, [pkey])
+    `SELECT l.pkey, l.line_pkey, l.name, l.description, l.is_active,
+            DATE_FORMAT(s.start_date, '%Y-%m-%d') AS start_date, DATE_FORMAT(s.end_date, '%Y-%m-%d') AS end_date,
+            IF(s.pkey IS NULL, NULL, DATEDIFF(s.end_date, CURDATE())) AS days_left
+       FROM customer_line l
+       LEFT JOIN line_subscription s ON s.customer_line_pkey = l.pkey AND s.deleted = 0
+      WHERE l.customer_pkey = ? AND l.deleted = 0 ORDER BY l.line_pkey`, [pkey])
   const [[{ users }]] = await central.query(
     'SELECT COUNT(*) AS users FROM users WHERE customer_pkey = ? AND deleted = 0', [pkey])
   const info = Object.fromEntries(Object.entries(INFO_FIELDS).map(([k, [col]]) => [k, c[col] ?? '']))
@@ -69,7 +73,10 @@ export async function getCustomer (central, pkey) {
     createdOn: c.created_on, createdBy: c.created_by, users, info,
     logo: c.logo_v != null ? { version: Number(c.logo_v), fileName: c.logo_file_name ?? 'logo' } : null,
     db: dbView(c.db_properties),
-    lines: lines.map((l) => ({ pkey: l.pkey, linePkey: l.line_pkey, name: l.name, description: l.description ?? '', isActive: l.is_active === 1 })),
+    lines: lines.map((l) => ({
+      pkey: l.pkey, linePkey: l.line_pkey, name: l.name, description: l.description ?? '', isActive: l.is_active === 1,
+      startDate: l.start_date ?? null, endDate: l.end_date ?? null, daysLeft: l.days_left ?? null // subscription dates (line_subscription)
+    })),
     admin: c.a_pkey
       ? {
           pkey: c.a_pkey, userName: c.a_user, firstName: c.a_first ?? '', lastName: c.a_last ?? '', email: c.a_email ?? '',
@@ -157,6 +164,26 @@ export async function addLine ({ central, customerPools }, customerPkey, { name,
      ON DUPLICATE KEY UPDATE name = VALUES(name), description = VALUES(description)`,
     [customerPkey, id, n, d || null, actor])
   return id
+}
+
+/** Changes a line's name (customer database and orbix_dev) and description (orbix_dev). */
+export async function updateLine ({ central, customerPools }, customerPkey, linePkey, { name, description }, actor) {
+  const n = clean(name)
+  const d = clean(description)
+  fail([
+    ...(!n || n.length > MAX_LINE ? [`Line name is required (up to ${MAX_LINE} characters).`] : []),
+    ...(d.length > 500 ? ['Description is longer than 500 characters.'] : [])
+  ])
+  const [[c]] = await central.query('SELECT db_properties FROM customers WHERE pkey = ? AND deleted = 0', [customerPkey])
+  if (!c?.db_properties) throw new AuthError('That customer does not exist or has no database.')
+  const [[cl]] = await central.query('SELECT pkey FROM customer_line WHERE customer_pkey = ? AND line_pkey = ? AND deleted = 0', [customerPkey, linePkey])
+  if (!cl) throw new AuthError('That line does not exist.')
+  const result = await renameLine(customerPools.get(customerPkey, c.db_properties), linePkey, n)
+  if (result === 'missing') throw new AuthError('That line does not exist in the customer database.')
+  if (result === 'taken') throw new AuthError(`Line "${n}" already exists for this customer.`)
+  await central.query(
+    'UPDATE customer_line SET name = ?, description = ?, last_updated_by = ? WHERE pkey = ?',
+    [n, d || null, actor, cl.pkey])
 }
 
 /** Turns a line on or off, in the customer database and in orbix_dev. */

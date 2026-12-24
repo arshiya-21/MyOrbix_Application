@@ -43,6 +43,7 @@ import { createLiveSourcesApi } from './live-sources-api.mjs'
 import { createAlertsApi } from './alerts-api.mjs'
 import { createStoreApi } from './store-api.mjs'
 import { createMaintMailApi } from './maint-mail-api.mjs'
+import { createSubscriptionMailApi } from './subscription-mail-api.mjs'
 import { createSopRunsApi } from './sop-runs-api.mjs'
 import { forgetConnection, closeAll as closePlantPools } from '../../../myorbix-db/lib/plant-reader.js'
 import { loadSecretKey, seal as sealSecret, open as openSecret } from '../../../myorbix-db/lib/secret-box.js'
@@ -154,6 +155,7 @@ const alertsApi = createAlertsApi({ central, customerPools, loopsApi, liveSource
 const sopRunsApi = createSopRunsApi({ central, customerPools, loopsApi, log })
 const storeApi = createStoreApi({ central, customerPools, log })
 const maintMailApi = createMaintMailApi({ central, customerPools, storeApi, log })
+const subscriptionMailApi = createSubscriptionMailApi({ central, log })
 const adminApi = createAdminApi({ central, customerPools, access, log })
 const captcha = loadCaptchaConfig(join(DB_DIR, 'orbix.properties'))
 const LEAD_SCRIPT = leadScript(captcha)
@@ -498,9 +500,10 @@ async function startMail () {
 startMail().catch((err) => log(`mail: not started - ${err.message}`))
 alertsApi.start()
 maintMailApi.start()
+subscriptionMailApi.start()
 
 const shutdown = () => { userSessions.flush(); saSessions.flush(); closeServer() }
 // open live-update streams are ended first, or server.close would wait for them
-const closeServer = () => { storeApi.stop(); server.close(async () => { mailWorker?.stop(); alertsApi.stop(); maintMailApi.stop(); await closePlantPools(); await central.end(); await customerPools.closeAll(); process.exit(0) }) }
+const closeServer = () => { storeApi.stop(); server.close(async () => { mailWorker?.stop(); alertsApi.stop(); maintMailApi.stop(); subscriptionMailApi.stop(); await closePlantPools(); await central.end(); await customerPools.closeAll(); process.exit(0) }) }
 process.on('SIGINT', shutdown)
 process.on('SIGTERM', shutdown)

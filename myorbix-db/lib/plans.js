@@ -220,6 +220,6 @@ export async function customerAccess (central, customerPkey) {
     subscription: sub ? { plan: sub.plan, startDate: sub.start_date, endDate: sub.end_date, daysLeft: sub.days_left, warn: warn(sub.days_left) } : null,
     lines: lines.filter((l) => warn(l.daysLeft)).map((l) => ({ name: l.name, endDate: l.endDate, daysLeft: l.daysLeft })),
     // every active line with its own dates: the licence rings in the side panel (SandMan: one ring per line)
-    lineLicences: lines.map((l) => ({ name: l.name, startDate: l.startDate, endDate: l.endDate, daysLeft: l.daysLeft }))
+    lineLicences: lines.map((l) => ({ linePkey: l.linePkey, name: l.name, startDate: l.startDate, endDate: l.endDate, daysLeft: l.daysLeft }))
   })
 }

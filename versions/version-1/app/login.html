@@ -180,7 +180,7 @@ form{margin-top:28px}
   var wasOut=p.get('out')==='1'; try{ if(sessionStorage.getItem('orbix_out')==='1'){ wasOut=true; sessionStorage.removeItem('orbix_out') } }catch(e){}
   if(p.has('out')){ p.delete('out'); history.replaceState(null,'',location.pathname+(p.toString()?'?'+p:'')+location.hash) }
   /* signing out just shows the sign-in page: no "You have signed out" note */
-  if(p.get('next')){ ok.textContent=ok.textContent||'Sign in to continue.'; ok.classList.add('on') }
+  /* opened from a page that needs sign-in (?next=...): just the form, no "Sign in to continue" note */
 
   var f=document.getElementById('login'), em=document.getElementById('email'), pw=document.getElementById('pw'), err=document.getElementById('err'), go=document.getElementById('go');
   var EMAIL=/^\S{3,}$/; /* the sign-in id is the user name (as SandMan); name kept so the rest of the page is unchanged */

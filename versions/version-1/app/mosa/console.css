@@ -303,3 +303,23 @@ td.nowrap{white-space:nowrap}
 table.sgrid.eq-ptbl td.eq-name b{display:block}table.sgrid.eq-ptbl td.eq-name small{color:var(--mu);font-size:12px}
 .eq-pform{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:12px 14px;border:1px solid var(--ln);border-radius:8px;background:#FAFAF7}
 .eq-pform label{font-weight:700;margin:0}.eq-pform input{width:260px;max-width:100%;margin:0}
+
+/* enable / disable slider in the customer list */
+.sw{position:relative;display:inline-block;vertical-align:middle;width:38px;height:22px;margin-left:8px;padding:0;border:0;border-radius:999px;background:#C9CBC4;cursor:pointer;transition:background .18s}
+.sw .knob{position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .18s}
+.sw.on{background:var(--gd)}
+.sw.on .knob{transform:translateX(16px)}
+.sw:hover{background:#B5B8AF}.sw.on:hover{background:var(--gdd)}
+.sw:focus-visible{outline:2px solid var(--gd);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.sw,.sw .knob{transition:none}}
+/* demo meeting fields in a request */
+.meet{padding:12px 14px;border:1px solid #D6E3AE;border-radius:8px;background:var(--g-soft)}
+.meet[hidden]{display:none}
+.meet .sub{margin:0 0 10px;font-size:13px;color:var(--gdd)}
+.meet .grid{margin:0}
+
+/* Line Settings: name, description and subscription dates edited in the row */
+#lineRows input{height:36px;padding:0 10px;border:1px solid #CFCFC9;border-radius:6px;font:inherit;font-size:14px;width:100%;min-width:110px;box-sizing:border-box;background:#fff}
+#lineRows input:focus{outline:none;border-color:var(--gd);box-shadow:0 0 0 3px rgba(86,118,26,.13)}
+#lineRows .ln-desc input{min-width:170px}
+#lineRows input[type=date]{min-width:140px}
